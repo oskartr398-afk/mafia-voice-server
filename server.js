@@ -218,7 +218,7 @@ function handle(ws, data) {
     const room = makeRoom(pid, clean(data.name, 20), data.settings || {});
     ws.roomId = room.id; ws.playerId = pid; ws.worldPlayerId = pid; ws.worldName = clean(data.name, 20) || "المضيف";
     room.players.push({ id: pid, name: clean(data.name, 20) || "المضيف", seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
-    broadcast(room); broadcastWorld(); return;
+    broadcast(room); return;
   }
   if (type === "world_join") {
     if (!pid) return sendError(ws, "معرّف اللاعب غير صالح.");
@@ -263,7 +263,7 @@ function handle(ws, data) {
       const existing = player(publicRoom, pid); existing.connected = true; existing.name = name;
     }
     ws.roomId = publicRoom.id; ws.playerId = pid;
-    broadcast(publicRoom); broadcastWorld();
+    broadcast(publicRoom);
     return;
   }
   const room = roomFor(data.roomId || ws.roomId);
