@@ -46,7 +46,7 @@
     });
   }
   async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
-  function enterRoom() { $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
+  function enterRoom() { $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
   function render() {
     if (!room) return;
