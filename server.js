@@ -160,12 +160,12 @@ function action(room, ws, data) {
     if (p.role === "mafia" && target.role === "mafia") return sendError(ws, "لا يمكنك استهداف زميلك في المافيا.");
     room.actions[p.id] = { type: expected, targetId: target.id };
     note(room, "تم استلام إجراء ليلي سري.");
-    const required = room.players.filter(x => x.alive && ["mafia","doctor","detective"].includes(x.role));
+    const required = room.players.filter(x => x.alive && x.connected && ["mafia","doctor","detective"].includes(x.role));
     if (required.every(x => room.actions[x.id])) resolveNight(room);
   } else if (room.phase === "day" && data.action === "vote") {
     if (!target || !target.alive || target.id === p.id) return sendError(ws, "اختر لاعباً حياً آخر للتصويت له.");
     room.votes[p.id] = target.id;
-    if (alive(room).every(x => room.votes[x.id])) resolveVote(room);
+    if (alive(room).filter(x => x.connected).every(x => room.votes[x.id])) resolveVote(room);
   } else return sendError(ws, "لا يمكن تنفيذ هذا الإجراء في هذه المرحلة.");
   broadcast(room);
 }
@@ -249,6 +249,7 @@ wss.on("connection", ws => {
     if (!room || !ws.playerId) return;
     const p = player(room, ws.playerId);
     if (p) p.connected = false;
+    if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
     broadcast(room);
   });
 });
