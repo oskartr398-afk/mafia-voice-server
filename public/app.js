@@ -64,7 +64,8 @@
       const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
       return '<div class="player-card '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
     }).join("");
-    for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video){video.srcObject=stream;video.play().catch(()=>{});}}\n    if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
+    for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video){video.srcObject=stream;video.play().catch(()=>{});}}
+    if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
     $("nextBtn").classList.toggle("hidden", !["night","day"].includes(room.phase) || !isHost);
@@ -121,7 +122,9 @@
     const pc = new RTCPeerConnection(rtcConfig);
     peers.set(remoteId,pc);
     const audioTransceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
-    if(localMicStream){const track=localMicStream.getAudioTracks()[0];if(track)await audioTransceiver.sender.replaceTrack(track);}\n    const videoTransceiver=pc.addTransceiver("video",{direction:"sendrecv"});\n    if(localCameraStream){const track=localCameraStream.getVideoTracks()[0];if(track)await videoTransceiver.sender.replaceTrack(track);}
+    if(localMicStream){const track=localMicStream.getAudioTracks()[0];if(track)await audioTransceiver.sender.replaceTrack(track);}
+    const videoTransceiver=pc.addTransceiver("video",{direction:"sendrecv"});
+    if(localCameraStream){const track=localCameraStream.getVideoTracks()[0];if(track)await videoTransceiver.sender.replaceTrack(track);}
     pc.onicecandidate = e => { if(e.candidate) send("rtc_signal",{targetId:remoteId,signal:{candidate:e.candidate}}); };
     pc.ontrack = e => {
       let stream=remoteStreams.get(remoteId);
