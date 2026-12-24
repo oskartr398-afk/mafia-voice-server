@@ -129,5 +129,19 @@
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
   $("soundBtn").addEventListener("click",()=>toast("الصوت الجماعي المباشر غير متاح بعد بهذه النسخة."));
   $("playerName").value=savedName;
-  if (localStorage.getItem("mafiaAquaRoom")) ensureConnection().catch(()=>toast("تعذر استعادة اتصال الغرفة. حاول إعادة الاتصال."));
+  $("welcomeName").value=savedName;
+  $("enterAppBtn").addEventListener("click", async()=>{
+    const name=$("welcomeName").value.trim();
+    if(!name) return toast("اكتب اسمك أولاً حتى يتعرف عليك أصدقاؤك.");
+    myName=name;
+    localStorage.setItem("mafiaAquaName",name);
+    $("playerName").value=name;
+    $("welcomeView").classList.add("hidden");
+    if(localStorage.getItem("mafiaAquaRoom")) {
+      try { await ensureConnection(); }
+      catch(e) { $("homeView").classList.remove("hidden"); toast("تعذر استعادة الغرفة. يمكنك إنشاء غرفة أو الانضمام برمز."); }
+    } else {
+      $("homeView").classList.remove("hidden");
+    }
+  });
 })();
