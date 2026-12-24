@@ -7,7 +7,7 @@
   const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
   const savedName = localStorage.getItem("mafiaAquaName") || "";
-  let reconnectTimer = null;
+  let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
     mafia:["♠","المافيا","أنت من المافيا. اختروا ضحية سراً، وحاولوا إقناع المدينة أنكم أبرياء."],
     doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
@@ -321,6 +321,21 @@
     try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
     catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
   });
+  function setHubPage(pageId){
+    const allowed=["hubHomePage","worldPlayPage","globalChatPage","gameRulesPage"];
+    const target=allowed.includes(pageId)?pageId:"hubHomePage";
+    allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
+    document.querySelectorAll("[data-hub-page]").forEach(button=>{
+      if(button.classList.contains("hub-nav-item"))button.classList.toggle("active",button.dataset.hubPage===target);
+    });
+    $("appDashboard").dataset.hubActive=target;
+    if(target==="globalChatPage")$("worldChatInput").focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  $("appDashboard").addEventListener("click",event=>{
+    const button=event.target.closest("[data-hub-page]");
+    if(button){setHubPage(button.dataset.hubPage);return;}
+  });
   $("openLobbyBtn").addEventListener("click",()=>{
     $("appDashboard").classList.add("hidden");
     $("homeView").classList.remove("hidden");
@@ -328,12 +343,13 @@
   $("backDashboardBtn").addEventListener("click",()=>{
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
+    setHubPage("hubHomePage");
   });
-  $("showRulesBtn").addEventListener("click",()=>{
-    const panel=$("dashboardRulesMore");
-    panel.classList.toggle("hidden");
-    $("showRulesBtn").textContent=panel.classList.contains("hidden")?"عرض قواعد اللعبة ←":"إخفاء القواعد ↑";
+  $("openPrivateRoomBtn").addEventListener("click",()=>{
+    $("appDashboard").classList.add("hidden");
+    $("homeView").classList.remove("hidden");
   });
+  setHubPage("hubHomePage");
   $("resumeRoomBtn").addEventListener("click",async()=>{
     try { await ensureConnection(); }
     catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
