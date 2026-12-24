@@ -3,11 +3,16 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.21.0",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
   }
 }
