@@ -296,6 +296,23 @@
     try { await ensureConnection(); }
     catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
   });
+  const seatNames={4:"4 لاعبين",5:"5 لاعبين",6:"6 لاعبين",7:"7 لاعبين",8:"8 لاعبين",9:"9 لاعبين",10:"10 لاعبين",11:"11 لاعباً",12:"12 لاعباً"};
+  function chooseSeats(value){
+    const count=Number(value);
+    $("maxPlayers").value=String(count);
+    $("seatSummary").textContent=seatNames[count]||seatNames[10];
+    document.querySelectorAll(".seat-option").forEach(button=>{
+      const active=Number(button.dataset.seats)===count;
+      button.classList.toggle("selected",active);
+      button.setAttribute("aria-pressed",active?"true":"false");
+    });
+  }
+  $("seatPicker").addEventListener("click",event=>{
+    const button=event.target.closest(".seat-option");
+    if(!button)return;
+    chooseSeats(button.dataset.seats);
+  });
+  chooseSeats($("maxPlayers").value);
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   $("enterAppBtn").addEventListener("click", async()=>{
