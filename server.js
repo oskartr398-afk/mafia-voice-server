@@ -68,7 +68,7 @@ function publicRoom(room, viewerId) {
     chat: room.chat.slice(-40), log: room.log.slice(-25),
     myRole: me && room.phase !== "lobby" ? me.role : null,
     mafiaTeammates: mafiaIds,
-    myAction: room.actions[viewerId] || null,
+    myAction: room.actions[viewerId] || null, myVoteTarget: room.votes[viewerId] || null,
     voteCount: Object.keys(room.votes).length
   };
 }
