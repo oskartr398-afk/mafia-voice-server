@@ -28,6 +28,8 @@
       ws = new WebSocket(proto + "//" + location.host);
       ws.onopen = () => {
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
+        const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
+        if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName}));
         const savedRoom = localStorage.getItem("mafiaAquaRoom");
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
         resolve();
@@ -52,6 +54,19 @@
   async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
   function enterRoom() { $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
+  function renderWorld(world) {
+    if (!world) return;
+    $("worldOnlineCount").textContent = String(world.onlineCount || 0);
+    const rooms = world.publicRooms || [];
+    $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
+      '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>غرفة عامة</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
+    ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. اضغط «العب الآن مع العالم» لإنشاء أول غرفة.</div>';
+    const messages = world.messages || [];
+    $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
+      '<div class="world-chat-line"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div>'
+    ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
+    $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
+  }
   function render() {
     if (!room) return;
     const me = room.players.find(p => p.id === playerId);
@@ -278,6 +293,29 @@
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
+  $("worldChatForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const message=$("worldChatInput").value.trim();
+    if(!message)return;
+    send("world_chat",{message});
+    $("worldChatInput").value="";
+  });
+  $("quickMatchBtn").addEventListener("click",async()=>{
+    myName=myName||localStorage.getItem("mafiaAquaName")||"لاعب";
+    try{await ensureConnection();send("quick_match",{name:myName});}
+    catch(error){toast("تعذر الاتصال بالعالم. حاول مرة أخرى.");}
+  });
+  $("refreshWorldBtn").addEventListener("click",async()=>{
+    try{await ensureConnection();send("world_list",{name:myName||localStorage.getItem("mafiaAquaName")||"لاعب"});}
+    catch(error){toast("تعذر تحديث قائمة الغرف.");}
+  });
+  $("worldRooms").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-world-room]");
+    if(!button)return;
+    myName=myName||localStorage.getItem("mafiaAquaName")||"لاعب";
+    try{await ensureConnection();send("join_room",{roomId:button.dataset.worldRoom,name:myName});}
+    catch(error){toast("تعذر دخول الغرفة العامة.");}
+  });
   $("soundBtn").addEventListener("click",async()=>{
     try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
     catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
@@ -328,5 +366,7 @@
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
     $("resumeRoomBtn").classList.toggle("hidden",!localStorage.getItem("mafiaAquaRoom"));
+    try{await ensureConnection();send("world_join",{name:myName});}
+    catch(error){toast("تعذر الاتصال بالعالم حالياً. يمكنك المحاولة مجدداً.");}
   });
 })();
