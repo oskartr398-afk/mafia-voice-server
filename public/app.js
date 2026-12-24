@@ -164,7 +164,7 @@
     button.classList.add("pressed");
     try {
       if(!navigator.mediaDevices?.getUserMedia) throw new Error("المتصفح لا يدعم الميكروفون أو أن الاتصال غير آمن.");
-      if(!localMicStream) localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      if(!localMicStream) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
       const track=localMicStream.getAudioTracks()[0];
       if(!track) throw new Error("لم يتم العثور على مسار صوتي.");
       for(const pc of peers.values()){
