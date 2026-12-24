@@ -9,7 +9,7 @@
   <div class="ambient a1"></div><div class="ambient a2"></div>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-mark">M</span><span><b>MAFIA <i>AQUA</i></b><small>THE SOCIAL DEDUCTION GAME</small></span></a>
-    <div class="top-actions"><span class="online-dot"></span><span id="connectionLabel">غير متصل</span><button class="icon-btn" id="soundBtn" title="الصوت">♫</button></div>
+    <div class="top-actions"><span class="server-chip"><i></i><span><b>MAFIA AQUA · ME-01</b><small id="serverPing">PING -- ms</small></span></span><span class="online-dot"></span><span id="connectionLabel">غير متصل</span><button class="icon-btn" id="soundBtn" title="الصوت">♫</button></div>
   </header>
   <main class="shell">
     <section id="welcomeView" class="welcome-view">
@@ -51,29 +51,55 @@
           <div><span>♜</span><b>اكشف الحقيقة</b><small>لا تثق بأحد بسهولة</small></div>
         </div>
       </div>
-      <section class="world-panel glass" id="worldPanel">
-        <div class="world-heading">
-          <div><span class="card-kicker">MAFIA AQUA · GLOBAL</span><h2>عالم المافيا <em>العالمي</em></h2><p>قابل لاعبين من كل مكان وابدأ جولة جديدة.</p></div>
-          <div class="world-online"><i></i><strong id="worldOnlineCount">0</strong><small>متصل الآن</small></div>
+      <nav class="hub-nav" aria-label="قائمة عالم المافيا">
+        <button type="button" class="hub-nav-item active" data-hub-page="hubHomePage"><span>⌂</span><b>الرئيسية</b></button>
+        <button type="button" class="hub-nav-item" data-hub-page="worldPlayPage"><span>⚔</span><b>اللعب</b></button>
+        <button type="button" class="hub-nav-item" data-hub-page="globalChatPage"><span>✉</span><b>الدردشة</b><i class="hub-live-dot"></i></button>
+        <button type="button" class="hub-nav-item" data-hub-page="gameRulesPage"><span>♜</span><b>القواعد</b></button>
+      </nav>
+      <section class="hub-page" id="hubHomePage">
+        <div class="hub-welcome-strip"><div><span class="card-kicker">MAFIA AQUA NETWORK</span><b>مركز قيادة المدينة</b><small>اختر وجهتك وابدأ مغامرتك.</small></div><div class="hub-server-emblem">M</div></div>
+        <div class="hub-quick-grid">
+          <button type="button" class="hub-feature-card feature-play" data-hub-page="worldPlayPage"><span>⚔</span><b>العب مع العالم</b><small>انضم إلى مباراة عامة</small><i>←</i></button>
+          <button type="button" class="hub-feature-card feature-chat" data-hub-page="globalChatPage"><span>✉</span><b>الدردشة العالمية</b><small>تواصل مع اللاعبين</small><i>←</i></button>
+          <button type="button" class="hub-feature-card feature-rules" data-hub-page="gameRulesPage"><span>♜</span><b>دليل اللعبة</b><small>تعرف على الأدوار والقوانين</small><i>←</i></button>
         </div>
-        <button class="world-match-btn" id="quickMatchBtn"><span>⚔</span><b>العب الآن مع العالم</b><small>انضم تلقائياً إلى غرفة عامة</small><i>←</i></button>
-        <div class="world-rooms-head"><b>الغرف العامة</b><button type="button" id="refreshWorldBtn">تحديث ↻</button></div>
-        <div class="world-rooms" id="worldRooms"><div class="world-empty">جاري البحث عن غرف مفتوحة...</div></div>
-        <div class="world-chat-card">
-          <div class="world-chat-head"><div><b>الدردشة العالمية</b><small>تحدث مع مجتمع مافيا أكوا</small></div><span>LIVE <i></i></span></div>
+        <div class="hub-status-card"><span class="hub-status-pulse"></span><div><b>السيرفر يعمل</b><small>MAFIA AQUA · Middle East</small></div><strong id="hubPing">-- ms</strong><small>زمن الاستجابة</small></div>
+      </section>
+      <section class="hub-page hidden" id="worldPlayPage">
+        <div class="hub-page-heading"><span class="card-kicker">MULTIPLAYER MATCHMAKING</span><h2>ساحة <em>العالم</em></h2><p>اختر غرفة عامة أو دعنا نجد لك مباراة.</p></div>
+        <div class="world-panel glass" id="worldPanel">
+          <div class="world-heading">
+            <div><span class="card-kicker">MAFIA AQUA · GLOBAL</span><h2>اللاعبون حول العالم</h2><p>لاعبون من كل مكان ينتظرونك.</p></div>
+            <div class="world-online"><i></i><strong id="worldOnlineCount">0</strong><small>متصل الآن</small></div>
+          </div>
+          <button class="world-match-btn" id="quickMatchBtn"><span>⚔</span><b>العب الآن مع العالم</b><small>انضم تلقائياً إلى غرفة عامة</small><i>←</i></button>
+          <div class="world-rooms-head"><b>الغرف العامة</b><button type="button" id="refreshWorldBtn">تحديث ↻</button></div>
+          <div class="world-rooms" id="worldRooms"><div class="world-empty">جاري البحث عن غرف مفتوحة...</div></div>
+          <button type="button" class="hub-private-room-btn" id="openPrivateRoomBtn">＋ إنشاء غرفة خاصة للأصدقاء</button>
+        </div>
+      </section>
+      <section class="hub-page hidden" id="globalChatPage">
+        <div class="hub-page-heading"><span class="card-kicker">WORLDWIDE COMMUNITY</span><h2>الدردشة <em>العالمية</em></h2><p>غرفة واحدة تجمع لاعبي مافيا أكوا من كل مكان.</p></div>
+        <div class="world-chat-card hub-chat-standalone">
+          <div class="world-chat-head"><div><b>MAFIA AQUA · GLOBAL CHAT</b><small>تحدث مع مجتمع مافيا أكوا</small></div><span>LIVE <i></i></span></div>
           <div class="world-chat-messages" id="worldChatMessages" aria-live="polite"><div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div></div>
           <form class="world-chat-form" id="worldChatForm"><input id="worldChatInput" maxlength="180" placeholder="اكتب رسالة للجميع..." autocomplete="off"><button aria-label="إرسال رسالة عالمية">➤</button></form>
           <small class="world-chat-note">احترم اللاعبين. الرسائل عامة وتظهر للجميع.</small>
         </div>
+        <div class="hub-chat-rules"><span>✦</span><div><b>مجتمع آمن ومحترم</b><small>ممنوع السبام والإساءة ومشاركة المعلومات الشخصية.</small></div></div>
       </section>
-      <div class="dashboard-rules glass">
-        <div><span class="card-kicker">قبل أن تبدأ</span><h2>كيف تلعب؟</h2></div>
-        <p>المافيا تحاول السيطرة سراً، والطبيب يحمي، والمحقق يكشف الهويات. في النهار ناقشوا وصوّتوا معاً لإخراج المشتبه به.</p>
-        <button class="text-link" id="showRulesBtn">عرض قواعد اللعبة ←</button>
-        <div class="dashboard-rules-more hidden" id="dashboardRulesMore">
-          <ul><li><b>المافيا:</b> تختار ضحية كل ليلة.</li><li><b>الطبيب:</b> يحمي لاعباً من القتل.</li><li><b>المحقق:</b> يفحص لاعباً سراً.</li><li><b>المواطنون:</b> يناقشون ويصوّتون نهاراً.</li><li><b>الفوز:</b> المدينة تقضي على المافيا، والمافيا تفوز عندما تساوي الأحياء أو تتفوق عليهم.</li></ul>
+      <section class="hub-page hidden" id="gameRulesPage">
+        <div class="hub-page-heading"><span class="card-kicker">THE CITY CODE</span><h2>قوانين <em>المافيا</em></h2><p>اعرف دورك، العب بذكاء، ولا تكشف أسرارك.</p></div>
+        <div class="rules-directory">
+          <article><span class="rule-icon mafia-icon">♠</span><div><b>المافيا</b><p>تختار ضحية سراً كل ليلة وتحاول إخفاء هويتك نهاراً وإقناع المدينة ببراءتك.</p></div></article>
+          <article><span class="rule-icon doctor-icon">✚</span><div><b>الطبيب</b><p>يحمي لاعباً واحداً كل ليلة من محاولة القتل، ويمكنه حماية نفسه.</p></div></article>
+          <article><span class="rule-icon detective-icon">⌕</span><div><b>المحقق</b><p>يفحص لاعباً كل ليلة ليعرف إن كان من المافيا. نتيجة التحقيق سرية.</p></div></article>
+          <article><span class="rule-icon citizen-icon">◈</span><div><b>المواطنون</b><p>يناقشون الأدلة نهاراً ويصوت كل لاعب لإخراج المشتبه به.</p></div></article>
+          <article><span class="rule-icon win-icon">♜</span><div><b>طريقة الفوز</b><p>تفوز المدينة بالقضاء على المافيا، وتفوز المافيا عندما يصبح عددها مساوياً للأحياء الآخرين أو أكثر.</p></div></article>
         </div>
-      </div>
+        <div class="hub-rules-note">🌙 تبدأ الجولة بالليل ثم النهار. لكل لاعب صوت واحد في كل جولة، والتعادل يعني عدم إخراج أحد.</div>
+      </section>
     </section>
     <section id="homeView" class="hero-view hidden">
       <button class="back-dashboard" id="backDashboardBtn">← القائمة الرئيسية</button>
