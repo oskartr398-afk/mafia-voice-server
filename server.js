@@ -16,6 +16,8 @@ app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.h
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 const rooms = new Map();
+const worldChat = [];
+const WORLD_CHAT_LIMIT = 100;
 const ROOM_TTL = 6 * 60 * 60 * 1000;
 const MAX_CHAT = 180;
 
@@ -85,6 +87,24 @@ function note(room, text) {
   room.log = room.log.slice(-60);
 }
 function sendError(ws, message) { send(ws, { type: "error", message }); }
+function worldSnapshot() {
+  const online = new Map();
+  for (const client of wss.clients) {
+    if (client.readyState === WebSocket.OPEN && client.worldPlayerId) {
+      online.set(client.worldPlayerId, { id: client.worldPlayerId, name: client.worldName || "لاعب" });
+    }
+  }
+  const publicRooms = [...rooms.values()]
+    .filter(room => !room.settings.private && room.phase === "lobby" && room.players.length < room.settings.maxPlayers)
+    .map(room => ({ id: room.id, players: room.players.length, maxPlayers: room.settings.maxPlayers }));
+  return { onlineCount: online.size, onlinePlayers: [...online.values()].slice(0, 40), messages: worldChat.slice(-50), publicRooms };
+}
+function broadcastWorld() {
+  const world = worldSnapshot();
+  for (const client of wss.clients) {
+    if (client.readyState === WebSocket.OPEN && client.worldPlayerId) send(client, { type: "world_state", world });
+  }
+}
 function resetRound(room) {
   room.actions = {};
   room.votes = {};
@@ -199,6 +219,52 @@ function handle(ws, data) {
     room.players.push({ id: pid, name: clean(data.name, 20) || "المضيف", seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     broadcast(room); return;
   }
+  if (type === "world_join") {
+    if (!pid) return sendError(ws, "معرّف اللاعب غير صالح.");
+    ws.worldPlayerId = pid;
+    ws.worldName = clean(data.name, 20) || "لاعب";
+    send(ws, { type: "world_state", world: worldSnapshot() });
+    broadcastWorld();
+    return;
+  }
+  if (type === "world_list") {
+    if (!ws.worldPlayerId) { ws.worldPlayerId = pid; ws.worldName = clean(data.name, 20) || "لاعب"; }
+    send(ws, { type: "world_state", world: worldSnapshot() });
+    return;
+  }
+  if (type === "world_chat") {
+    if (!ws.worldPlayerId) return sendError(ws, "ادخل العالم أولاً.");
+    const now = Date.now();
+    if (now - (ws.lastWorldChatAt || 0) < 900) return sendError(ws, "تمهّل قليلاً قبل إرسال رسالة أخرى.");
+    const message = clean(data.message, MAX_CHAT);
+    if (!message) return;
+    ws.lastWorldChatAt = now;
+    worldChat.push({ id:id(), playerId:ws.worldPlayerId, name:ws.worldName || "لاعب", message, at:now });
+    if (worldChat.length > WORLD_CHAT_LIMIT) worldChat.splice(0, worldChat.length - WORLD_CHAT_LIMIT);
+    broadcastWorld();
+    return;
+  }
+  if (type === "quick_match") {
+    if (!pid) return sendError(ws, "معرّف اللاعب غير صالح.");
+    const name = clean(data.name, 20) || "لاعب";
+    ws.worldPlayerId = pid; ws.worldName = name;
+    let publicRoom = [...rooms.values()].find(candidate =>
+      !candidate.settings.private && candidate.phase === "lobby" &&
+      candidate.players.length < candidate.settings.maxPlayers &&
+      !candidate.players.some(existing => existing.id === pid)
+    );
+    if (!publicRoom) publicRoom = makeRoom(pid, name, { maxPlayers: 10, private: false });
+    if (!player(publicRoom, pid)) {
+      const used = publicRoom.players.map(existing => existing.seat);
+      const seat = Array.from({length:publicRoom.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
+      publicRoom.players.push({ id:pid, name, seat, alive:true, connected:true, ready:true, micOn:false, cameraOn:false, role:null });
+    } else {
+      const existing = player(publicRoom, pid); existing.connected = true; existing.name = name;
+    }
+    ws.roomId = publicRoom.id; ws.playerId = pid;
+    broadcast(publicRoom); broadcastWorld();
+    return;
+  }
   const room = roomFor(data.roomId || ws.roomId);
   if (!room) return sendError(ws, "الغرفة غير موجودة. تحقق من الرمز.");
   if (type === "join_room") {
@@ -212,7 +278,7 @@ function handle(ws, data) {
       const seat = Array.from({length:room.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
       room.players.push({ id: pid, name: clean(data.name, 20) || "لاعب", seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
-    ws.roomId = room.id; ws.playerId = pid; broadcast(room); return;
+    ws.roomId = room.id; ws.playerId = pid; broadcast(room); broadcastWorld(); return;
   }
   if (ws.roomId !== room.id || !player(room, ws.playerId)) return sendError(ws, "انضم للغرفة أولاً.");
   const p = player(room, ws.playerId);
@@ -222,7 +288,7 @@ function handle(ws, data) {
     if (room.hostId === p.id && room.players.length) room.hostId = room.players[0].id;
     if (!room.players.length) { clearPhaseTimer(room); rooms.delete(room.id); }
     else { if (room.phase !== "lobby" && room.phase !== "ended" && checkWinner(room)) {} broadcast(room); }
-    ws.roomId = null; ws.playerId = null; return;
+    ws.roomId = null; ws.playerId = null; broadcastWorld(); return;
   }
   if (type === "toggle_mic") { p.micOn = Boolean(data.micOn); broadcast(room); return; }
   if (type === "toggle_camera") { p.cameraOn = Boolean(data.cameraOn); broadcast(room); return; }
@@ -270,12 +336,14 @@ wss.on("connection", ws => {
   });
   ws.on("close", () => {
     const room = roomFor(ws.roomId);
-    if (!room || !ws.playerId) return;
-    const p = player(room, ws.playerId);
-    if (p) { p.connected = false; p.micOn = false; p.cameraOn = false; }
-    if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
-    if (room.phase !== "lobby" && room.phase !== "ended" && checkWinner(room)) {}
-    broadcast(room);
+    if (room && ws.playerId) {
+      const p = player(room, ws.playerId);
+      if (p) { p.connected = false; p.micOn = false; p.cameraOn = false; }
+      if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
+      if (room.phase !== "lobby" && room.phase !== "ended" && checkWinner(room)) {}
+      broadcast(room);
+    }
+    broadcastWorld();
   });
 });
 setInterval(() => {
