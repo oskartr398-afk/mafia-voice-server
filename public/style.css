@@ -172,3 +172,34 @@ body:before,body:after{background:#ff123f!important;opacity:.19!important;filter
  .player-card.speaking:before{inset:-9px;filter:blur(8px)}
 }
 @media(prefers-reduced-motion:reduce){.welcome-view:before,.app-dashboard:before,.hero-view:before,.player-card.speaking,.player-card.speaking:before,.player-card.speaking:after,.voice-dot.active{animation:none!important}}
+
+/* Premium cinematic player-count selector */
+.seat-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;margin-bottom:10px}
+.seat-picker-head .setting-label{margin:0!important;color:#f4dce1;font-size:13px;font-weight:700}
+.seat-picker-live{display:inline-flex;align-items:center;gap:6px;color:#ff899b;font:9px Orbitron,sans-serif;letter-spacing:.8px;padding:6px 9px;border:1px solid #ff4a603b;border-radius:30px;background:#ff24400d}
+.seat-picker-live i{width:6px;height:6px;border-radius:50%;background:#ff3858;box-shadow:0 0 10px #ff3858;animation:seatLivePulse 1.2s infinite}
+.settings-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.seat-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;direction:rtl;padding:12px;border:1px solid #ff536c2e;border-radius:17px;background:linear-gradient(145deg,#100b12eF,#090a10f5);box-shadow:inset 0 1px #ffffff08,0 14px 32px #0004;position:relative;isolation:isolate}
+.seat-picker:before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:radial-gradient(ellipse at 50% 0%,#ff1d3d16,transparent 68%);pointer-events:none}
+.seat-option{position:relative;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(145deg,#1a131b,#0d0d14);color:#bdaeb5;font-family:'IBM Plex Sans Arabic',sans-serif;cursor:pointer;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.seat-option:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,#ffffff0b 50%,transparent 80%);transform:translateX(-130%);transition:transform .45s}
+.seat-option:active{transform:scale(.95)}
+.seat-option:hover{border-color:#ff526c88;transform:translateY(-2px)}
+.seat-number{font:700 23px Orbitron,'IBM Plex Sans Arabic',sans-serif;letter-spacing:.5px;color:#e9dce0;line-height:1.2;text-shadow:0 2px 12px #000}
+.seat-label{font-size:10px;color:#927d87;line-height:1.4}
+.seat-option.selected{border-color:#ff536c;background:linear-gradient(145deg,#64172d,#260e1b 72%);color:#fff;box-shadow:0 0 0 1px #ff536c44,0 0 22px #ff214f38,inset 0 0 22px #ff214f1a}
+.seat-option.selected:before{transform:translateX(130%)}
+.seat-option.selected .seat-number{color:#fff;text-shadow:0 0 16px #ff617a,0 0 30px #ff214f88}
+.seat-option.selected .seat-label{color:#ffc1cb}
+.seat-check{position:absolute;top:5px;left:7px;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#ff526c;color:#fff;font:700 10px sans-serif;box-shadow:0 0 12px #ff214f88}
+.seat-summary{display:flex;align-items:center;gap:9px;margin-top:10px;padding:11px 13px;border:1px solid #ff536c2a;border-radius:12px;background:linear-gradient(90deg,#ff214f0c,#100d14);color:#a9939c;font-size:11px}
+.seat-summary-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#ff214f1b;color:#ff8799;font-size:16px}
+.seat-summary strong{margin-right:auto;color:#ffdbe1;font-size:12px}
+@keyframes seatLivePulse{50%{opacity:.45;box-shadow:0 0 2px #ff3858}}
+@media(max-width:760px){
+ .seat-picker{gap:8px;padding:10px}
+ .seat-option{min-height:62px;border-radius:11px}
+ .seat-number{font-size:22px}
+ .seat-picker-head{margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce){.seat-option,.seat-option:before,.seat-picker-live i{transition:none;animation:none}}
