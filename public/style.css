@@ -43,3 +43,20 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
 @keyframes speakerPulse{to{box-shadow:0 0 0 2px #54e6e688,0 0 34px #54e6e688}}
 @keyframes speakerHalo{to{transform:scale(1.08);opacity:0}}
 @media(max-width:760px){.welcome-card{padding:24px 18px}.rules-box{padding:14px}.rules-box ul{font-size:11px}}
+
+/* Hold-to-talk voice controls */
+.voice-panel{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(6,24,34,.92),rgba(8,35,46,.72));display:grid;grid-template-columns:1fr minmax(190px,240px);gap:14px;align-items:center}
+.voice-status{display:flex;align-items:center;gap:11px}
+.voice-status b,.voice-status small{display:block}
+.voice-status b{font-size:14px}.voice-status small{font-size:11px;color:var(--muted);margin-top:4px}
+.voice-dot{width:10px;height:10px;border-radius:50%;background:#587783;box-shadow:0 0 0 5px #58778318}
+.voice-dot.active{background:var(--green);box-shadow:0 0 0 5px #66e2b022,0 0 18px #66e2b0;animation:voiceDotPulse .8s infinite alternate}
+.ptt-button{grid-column:2;grid-row:1 / span 2;min-height:92px;border:1px solid #54e6e677;border-radius:17px;background:linear-gradient(145deg,#103d4b,#071b27);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-family:inherit;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+.ptt-button .mic-icon{font-size:25px;line-height:1.1}
+.ptt-button b{font-size:14px}.ptt-button small{font-size:10px;color:var(--muted)}
+.ptt-button:active,.ptt-button.pressed,.ptt-button.active{transform:scale(.97);border-color:var(--green);background:linear-gradient(145deg,#155b55,#092b32);box-shadow:0 0 0 3px #66e2b022,0 0 28px #66e2b055}
+.ptt-button.active .mic-icon{filter:drop-shadow(0 0 9px #66e2b0)}
+.ptt-button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.6)}
+.remote-audio{display:none}
+@keyframes voiceDotPulse{to{box-shadow:0 0 0 9px #66e2b000,0 0 22px #66e2b0}}
+@media(max-width:560px){.voice-panel{grid-template-columns:1fr 128px;padding:13px;gap:10px}.ptt-button{min-height:86px}.ptt-button b{font-size:12px}.ptt-button small{font-size:9px}}

@@ -3,6 +3,9 @@
   const savedId = localStorage.getItem("mafiaAquaPlayerId") || crypto.randomUUID();
   localStorage.setItem("mafiaAquaPlayerId", savedId);
   let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
+  let localMicStream = null, holdingTalk = false, micRequest = false, audioUnlocked = false;
+  const peers = new Map(), pendingIce = new Map();
+  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null;
   const roleInfo = {
@@ -42,6 +45,7 @@
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
         if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
+        if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
       };
     });
   }
@@ -58,7 +62,7 @@
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
     $("playersGrid").innerHTML = room.players.map(p => {
       const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
-      return '<div class="player-card '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><b>'+esc(p.name)+'</b><small>'+label+'</small></div>';
+      return '<div class="player-card '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':label)+'</small></div>';
     }).join("");
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
@@ -72,6 +76,13 @@
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
     renderActions(me);
+    $("pushToTalk").disabled = !me || !me.alive || room.phase === "ended";
+    $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : "الصوت الجماعي";
+    $("voiceHint").textContent = micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
+    $("voiceDot").classList.toggle("active", micOn);
+    $("pushToTalk").classList.toggle("active", micOn);
+    $("pushToTalk").setAttribute("aria-pressed", String(micOn));
+    syncPeers();
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
     $("chatMessages").innerHTML = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
@@ -97,6 +108,90 @@
       area.querySelectorAll("button").forEach(b=>b.disabled=true);
     }));
   }
+
+  function syncPeers() {
+    if (!room) return;
+    const ids = room.players.filter(p=>p.connected && p.id!==playerId).map(p=>p.id);
+    for (const [id,pc] of peers) if (!ids.includes(id)) { pc.close(); peers.delete(id); pendingIce.delete(id); const a=$("audio-"+id); if(a)a.remove(); }
+    for (const id of ids) if (!peers.has(id)) createPeer(id).catch(()=>{});
+  }
+  async function createPeer(remoteId) {
+    if (peers.has(remoteId)) return peers.get(remoteId);
+    const pc = new RTCPeerConnection(rtcConfig);
+    peers.set(remoteId,pc);
+    const audioTransceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
+    if(localMicStream){const track=localMicStream.getAudioTracks()[0];if(track)await audioTransceiver.sender.replaceTrack(track);}
+    pc.onicecandidate = e => { if(e.candidate) send("rtc_signal",{targetId:remoteId,signal:{candidate:e.candidate}}); };
+    pc.ontrack = e => {
+      let audio=$("audio-"+remoteId);
+      if(!audio){audio=document.createElement("audio");audio.id="audio-"+remoteId;audio.autoplay=true;audio.playsInline=true;$("remoteAudio").appendChild(audio);}
+      audio.srcObject=e.streams[0];
+      audio.play().catch(()=>{});
+    };
+    pc.onconnectionstatechange = () => {
+      if(["failed","closed"].includes(pc.connectionState)){pc.close();peers.delete(remoteId);}
+    };
+    if(playerId.localeCompare(remoteId)<0){
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      send("rtc_signal",{targetId:remoteId,signal:{description:pc.localDescription}});
+    }
+    return pc;
+  }
+  async function handleRtcSignal(msg) {
+    let pc=peers.get(msg.from);
+    if(!pc) pc=await createPeer(msg.from);
+    const signal=msg.signal||{};
+    if(signal.description){
+      await pc.setRemoteDescription(signal.description);
+      const queued=pendingIce.get(msg.from)||[];
+      for(const candidate of queued) await pc.addIceCandidate(candidate);
+      pendingIce.delete(msg.from);
+      if(signal.description.type==="offer"){
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        send("rtc_signal",{targetId:msg.from,signal:{description:pc.localDescription}});
+      }
+    } else if(signal.candidate){
+      if(pc.remoteDescription) await pc.addIceCandidate(signal.candidate);
+      else {const q=pendingIce.get(msg.from)||[];q.push(signal.candidate);pendingIce.set(msg.from,q);}
+    }
+  }
+  async function startTalking() {
+    if(holdingTalk || micRequest || !room) return;
+    holdingTalk=true; micRequest=true; audioUnlocked=true;
+    const button=$("pushToTalk");
+    button.classList.add("pressed");
+    try {
+      if(!navigator.mediaDevices?.getUserMedia) throw new Error("المتصفح لا يدعم الميكروفون أو أن الاتصال غير آمن.");
+      if(!localMicStream) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
+      const track=localMicStream.getAudioTracks()[0];
+      if(!track) throw new Error("لم يتم العثور على مسار صوتي.");
+      for(const pc of peers.values()){
+        const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==="audio");
+        if(transceiver && transceiver.sender.track!==track) await transceiver.sender.replaceTrack(track);
+      }
+      track.enabled=true;
+      if(!holdingTalk){track.enabled=false;return;}
+      micOn=true; send("toggle_mic",{micOn:true}); render();
+    } catch(e) {
+      holdingTalk=false; button.classList.remove("pressed");
+      toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من إعدادات المتصفح.":e.name==="NotFoundError"?"لم يتم العثور على ميكروفون متصل.":"تعذر تشغيل الميكروفون: "+e.message);
+    } finally { micRequest=false; }
+  }
+  function stopTalking() {
+    holdingTalk=false;
+    $("pushToTalk").classList.remove("pressed");
+    if(localMicStream) localMicStream.getAudioTracks().forEach(t=>t.enabled=false);
+    if(micOn){micOn=false;send("toggle_mic",{micOn:false});if(room)render();}
+  }
+  const ptt=$("pushToTalk");
+  ptt.addEventListener("pointerdown",e=>{if(ptt.disabled)return;e.preventDefault();try{ptt.setPointerCapture(e.pointerId);}catch{}startTalking();});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(type=>ptt.addEventListener(type,stopTalking));
+  window.addEventListener("blur",stopTalking);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTalking();});
+  document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement?.tagName)){e.preventDefault();startTalking();}});
+  document.addEventListener("keyup",e=>{if(e.code==="Space")stopTalking();});
   function updatePhaseClock() {
     const el=$("phaseClock"); if(!el || !room) return;
     if(!room.phaseEndsAt || !["night","day"].includes(room.phase)){el.textContent="--:--";el.classList.remove("urgent");return;}
@@ -122,12 +217,15 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{send("leave_room");room=null;localStorage.removeItem("mafiaAquaRoom");$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{stopTalking();for(const pc of peers.values())pc.close();peers.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}send("leave_room");room=null;localStorage.removeItem("mafiaAquaRoom");$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
-  $("soundBtn").addEventListener("click",()=>toast("الصوت الجماعي المباشر غير متاح بعد بهذه النسخة."));
+  $("soundBtn").addEventListener("click",async()=>{
+    try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
+    catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
+  });
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   $("enterAppBtn").addEventListener("click", async()=>{

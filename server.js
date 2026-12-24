@@ -271,7 +271,7 @@ wss.on("connection", ws => {
     const room = roomFor(ws.roomId);
     if (!room || !ws.playerId) return;
     const p = player(room, ws.playerId);
-    if (p) p.connected = false;
+    if (p) { p.connected = false; p.micOn = false; }
     if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
     if (room.phase !== "lobby" && room.phase !== "ended" && checkWinner(room)) {}
     broadcast(room);
