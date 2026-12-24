@@ -85,6 +85,11 @@
 <section class="voice-panel" aria-label="التحكم بالصوت">
 <div class="voice-status"><span class="voice-dot" id="voiceDot"></span><div><b id="voiceTitle">الصوت الجماعي</b><small id="voiceHint">اضغط باستمرار للتحدث</small></div></div>
 <button type="button" id="pushToTalk" class="ptt-button" aria-label="اضغط باستمرار للتحدث" aria-pressed="false"><span class="mic-icon">🎙</span><b>اضغط للتحدث</b><small>ارفع إصبعك لكتم الصوت</small></button>
+<div class="camera-controls">
+  <button type="button" id="cameraBtn" class="camera-btn" aria-pressed="false"><span>◉</span><b>تشغيل الكاميرا</b></button>
+  <span id="cameraHint">الكاميرا مغلقة</span>
+</div>
+<div class="local-camera hidden" id="localCameraWrap"><video id="localCamera" autoplay muted playsinline></video><span>معاينة الكاميرا</span></div>
 <div id="remoteAudio" class="remote-audio" aria-hidden="true"></div>
 </section>
           <div class="host-controls hidden" id="hostControls"><button class="primary-btn" id="startBtn">ابدأ اللعبة <span>→</span></button><button class="secondary-btn hidden" id="nextBtn">إنهاء المرحلة</button><button class="secondary-btn hidden" id="restartBtn">إعادة اللعب</button></div>
