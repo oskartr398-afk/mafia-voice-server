@@ -63,7 +63,7 @@ function publicRoom(room, viewerId) {
       id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected,
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
       isMafia: mafiaIds.includes(p.id), isHost: p.id === room.hostId,
-      ready: p.ready, micOn: p.micOn
+      ready: p.ready, micOn: p.micOn, cameraOn: p.cameraOn
     })),
     chat: room.chat.slice(-40), log: room.log.slice(-25),
     myRole: me && room.phase !== "lobby" ? me.role : null,
@@ -196,7 +196,7 @@ function handle(ws, data) {
     if (!pid) return sendError(ws, "معرّف اللاعب غير صالح.");
     const room = makeRoom(pid, clean(data.name, 20), data.settings || {});
     ws.roomId = room.id; ws.playerId = pid;
-    room.players.push({ id: pid, name: clean(data.name, 20) || "المضيف", seat: 1, alive: true, connected: true, ready: true, micOn: false, role: null });
+    room.players.push({ id: pid, name: clean(data.name, 20) || "المضيف", seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     broadcast(room); return;
   }
   const room = roomFor(data.roomId || ws.roomId);
@@ -210,7 +210,7 @@ function handle(ws, data) {
       if (room.players.length >= room.settings.maxPlayers) return sendError(ws, "الغرفة ممتلئة.");
       const used = room.players.map(p => p.seat);
       const seat = Array.from({length:room.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
-      room.players.push({ id: pid, name: clean(data.name, 20) || "لاعب", seat, alive: true, connected: true, ready: true, micOn: false, role: null });
+      room.players.push({ id: pid, name: clean(data.name, 20) || "لاعب", seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
     ws.roomId = room.id; ws.playerId = pid; broadcast(room); return;
   }
@@ -225,6 +225,7 @@ function handle(ws, data) {
     ws.roomId = null; ws.playerId = null; return;
   }
   if (type === "toggle_mic") { p.micOn = Boolean(data.micOn); broadcast(room); return; }
+  if (type === "toggle_camera") { p.cameraOn = Boolean(data.cameraOn); broadcast(room); return; }
   if (type === "chat") {
     if (!p.alive && room.phase !== "lobby" && room.phase !== "ended") return sendError(ws, "المقصيون لا يمكنهم المشاركة في نقاش الأحياء.");
     const message = clean(data.message, MAX_CHAT);
@@ -271,7 +272,7 @@ wss.on("connection", ws => {
     const room = roomFor(ws.roomId);
     if (!room || !ws.playerId) return;
     const p = player(room, ws.playerId);
-    if (p) { p.connected = false; p.micOn = false; }
+    if (p) { p.connected = false; p.micOn = false; p.cameraOn = false; }
     if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
     if (room.phase !== "lobby" && room.phase !== "ended" && checkWinner(room)) {}
     broadcast(room);

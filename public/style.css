@@ -99,3 +99,76 @@ body:before{top:8%;right:-18%}body:after{bottom:2%;left:-18%;animation-delay:-6.
 @keyframes redDrift{from{transform:translate3d(0,-20px,0) scale(.8);opacity:.08}to{transform:translate3d(35px,35px,0) scale(1.18);opacity:.2}}
 @media(max-width:760px){.app-dashboard{grid-template-columns:1fr;padding:28px 0}.dashboard-hero{padding:26px 17px}.dashboard-orbit{width:82px;height:82px}.dashboard-shortcuts{gap:6px}.dashboard-shortcuts>div{padding:12px 4px}.dashboard-shortcuts small{font-size:9px}.dashboard-rules{padding:20px}.dashboard-title{font-size:43px}.back-dashboard{margin-bottom:0}}
 @media(prefers-reduced-motion:reduce){.dashboard-hero:before,.dashboard-hero:after,.dashboard-orbit,.dashboard-orbit:before,.dashboard-orbit:after,body:before,body:after,.dashboard-rules:before{animation:none!important}}
+
+/* CINEMATIC RED EDITION — layered crimson atmosphere */
+:root{--red:#ff304f;--red-hot:#ff1744;--red-soft:#ff647c}
+body{background:radial-gradient(ellipse at 50% -15%,#35111d 0%,#130b13 34%,#070a10 72%,#03060b 100%)}
+body:before,body:after{background:#ff123f!important;opacity:.19!important;filter:blur(100px)!important}
+.ambient.a1{background:#ff173e;opacity:.19}.ambient.a2{background:#a30d31;opacity:.16}
+.topbar{background:rgba(10,7,13,.82);border-bottom-color:#ff40502b}
+.brand-mark{border-color:#ff4050;color:#ff647c;box-shadow:0 0 28px #ff173e44}
+.brand i,.top-actions .icon-btn{color:#ff647c}
+.shell{width:min(1160px,92vw)}
+.welcome-view,.app-dashboard,.hero-view{position:relative;isolation:isolate}
+.welcome-view:before,.app-dashboard:before,.hero-view:before{content:"";position:absolute;z-index:-1;inset:2% -12%;pointer-events:none;background:radial-gradient(ellipse at 22% 45%,#f20d351b,transparent 42%),radial-gradient(ellipse at 82% 60%,#ff21421b,transparent 38%);animation:crimsonBreath 5s ease-in-out infinite alternate}
+.welcome-card,.dashboard-hero,.dashboard-rules,.entry-card{background:linear-gradient(145deg,rgba(32,13,23,.94),rgba(9,11,18,.96));border-color:#ff4a603d;box-shadow:0 30px 100px #0009,0 0 55px #f0153012,inset 0 1px #ffffff0a}
+.welcome-emblem,.dashboard-orbit{border-color:#ff536c;box-shadow:0 0 32px #ff183e66,inset 0 0 28px #ff183e22}
+.welcome-title em,.dashboard-title em,.hero-copy h1 em{color:#ff647c;text-shadow:0 0 24px #ff183e88,0 0 60px #ff183e33}
+.eyebrow,.card-kicker{color:#ff8495}
+.eyebrow span:first-child{background:#ff3858;box-shadow:0 0 16px #ff214f}
+.dashboard-play,.primary-btn{background:linear-gradient(110deg,#9d1534,#fa3657 58%,#ff7181);color:#fff;box-shadow:0 9px 32px #e3133c44}
+.dashboard-play:hover,.primary-btn:hover{box-shadow:0 12px 42px #ff174e66}
+.secondary-btn{background:#25111b;border-color:#ff4d663d;color:#ff8294}
+.entry-card input,.join-row input,.chat-form input{background:#0c0b12;border-color:#ff4b5c30}
+.entry-card input:focus,.join-row input:focus,.chat-form input:focus{border-color:#ff536d;box-shadow:0 0 0 3px #ff304f1b}
+.hero-view{gap:6%;padding-top:clamp(35px,7vw,88px);padding-bottom:clamp(35px,7vw,88px)}
+.hero-copy h1{font-size:clamp(58px,8vw,96px);text-shadow:0 12px 45px #000}
+.hero-copy>p{color:#c0aab2}
+.hero-stats b{color:#ff7186;text-shadow:0 0 20px #ff214f55}
+.entry-card h2{font-size:30px}
+.dashboard-shortcuts>div{background:#100d15;border-color:#ff3d572e}
+.dashboard-shortcuts span{color:#ff647c;text-shadow:0 0 18px #ff214f}
+.dashboard-rules:before{background:#ff173e2e}
+.text-link{color:#ff8294}
+.room-head,.players-panel,.timer-panel,.chat-panel{background:linear-gradient(145deg,rgba(28,13,22,.94),rgba(9,11,18,.95));border-color:#ff4a6036}
+.room-head h2 strong,.chat-line b{color:#ff8294}
+.live-pill{color:#ff7186;border-color:#ff536c55}.live-pill i{background:#ff3858;box-shadow:0 0 12px #ff3858}
+.player-card{background:linear-gradient(145deg,#17101a,#0b0c13);border-color:#ff40502b}
+.player-card.me{border-color:#ff647c88;box-shadow:inset 0 0 25px #ff23400d}
+.avatar{background:linear-gradient(145deg,#5b182b,#21101b);color:#ff8294}
+.player-card.speaking{z-index:1;border-color:#ff254d;box-shadow:0 0 0 1px #ff254d88,0 0 25px #ff173e99,0 0 55px #ff173e44;animation:redSpeakerPulse .62s ease-in-out infinite alternate}
+.player-card.speaking:before{content:"";position:absolute;z-index:-1;inset:-14px;border-radius:inherit;background:radial-gradient(ellipse,#ff173e77 0%,#ff173e33 42%,transparent 74%);filter:blur(12px);animation:redSpeakerAura .8s ease-in-out infinite alternate}
+.player-card.speaking:after{border-color:#ff526c;box-shadow:0 0 24px #ff173e;animation:speakerHalo 1s linear infinite}
+@keyframes redSpeakerPulse{to{box-shadow:0 0 0 2px #ff526c,0 0 36px #ff173e,0 0 70px #ff173e55}}
+@keyframes redSpeakerAura{to{opacity:.45;transform:scale(1.14)}}
+@keyframes crimsonBreath{to{filter:saturate(1.5);opacity:.7;transform:scale(1.03)}}
+.voice-panel{background:linear-gradient(145deg,rgba(30,11,21,.96),rgba(10,9,15,.96));border-color:#ff4b623d;box-shadow:0 12px 42px #0007,inset 0 0 30px #ff19300b}
+.voice-dot.active{background:#ff3659;box-shadow:0 0 0 5px #ff365922,0 0 22px #ff214f;animation:redVoiceDot .65s infinite alternate}
+@keyframes redVoiceDot{to{box-shadow:0 0 0 10px #ff365900,0 0 28px #ff214f}}
+.ptt-button{background:linear-gradient(145deg,#4b1427,#160d17);border-color:#ff4a6380}
+.ptt-button:active,.ptt-button.pressed,.ptt-button.active{border-color:#ff3659;background:linear-gradient(145deg,#8b1c38,#2b101d);box-shadow:0 0 0 3px #ff365922,0 0 32px #ff214f66}
+.ptt-button.active .mic-icon{filter:drop-shadow(0 0 12px #ff3659)}
+.camera-controls{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.camera-btn{display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:12px;border:1px solid #ff526c66;background:#1b1019;color:#ffdce2;font:600 12px 'IBM Plex Sans Arabic';cursor:pointer;transition:.2s}
+.camera-btn span{font-size:19px;color:#ff7186}
+.camera-btn.active{background:linear-gradient(120deg,#8b1c38,#3b1223);border-color:#ff3659;box-shadow:0 0 24px #ff214f55}
+.camera-hint,#cameraHint{font-size:10px;color:#a78b96}
+.local-camera{grid-column:1/-1;position:relative;width:min(100%,320px);aspect-ratio:16/9;overflow:hidden;border:1px solid #ff526c88;border-radius:15px;background:#08070c;box-shadow:0 0 28px #ff173e33}
+.local-camera video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.local-camera span{position:absolute;bottom:8px;right:10px;padding:4px 8px;border-radius:7px;background:#08070cbf;color:#ffdce2;font-size:10px}
+.remote-video{display:none;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;margin:0 auto 8px;background:#08070c;transform:scaleX(-1)}
+.remote-video.visible{display:block;box-shadow:0 0 20px #ff214f44}
+.player-card.camera-live{border-color:#ff526c88}
+.target-btn:hover{border-color:#ff647c;color:#ff9aaa}
+.event-log p{border-right-color:#ff526c55;background:#110e16}
+.chat-form button{background:#ff526c;color:#fff}
+.toast{background:#25111b;border-color:#ff536c77}
+@media(max-width:760px){
+ .hero-view{padding:34px 0 40px;gap:24px}
+ .hero-copy h1{font-size:clamp(52px,14vw,76px)}
+ .entry-card{background:linear-gradient(145deg,rgba(32,13,23,.97),rgba(9,11,18,.98))}
+ .camera-controls{gap:8px}.camera-btn{flex:1;justify-content:center}
+ .local-camera{width:100%}
+ .player-card.speaking:before{inset:-9px;filter:blur(8px)}
+}
+@media(prefers-reduced-motion:reduce){.welcome-view:before,.app-dashboard:before,.hero-view:before,.player-card.speaking,.player-card.speaking:before,.player-card.speaking:after,.voice-dot.active{animation:none!important}}
