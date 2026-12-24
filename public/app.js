@@ -50,14 +50,14 @@
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
         if (msg.type === "world_state") renderWorld(msg.world);
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
       };
     });
   }
   async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
-  function enterRoom() { $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
+  function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
   function renderWorld(world) {
     if (!world) return;
@@ -80,13 +80,20 @@
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
     $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "day" ? "وقت النقاش والتصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
-    $("playersGrid").innerHTML = room.players.map(p => {
+    const grid = $("playersGrid");
+    const markup = room.players.map(p => {
       const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
       const tone=((Number(p.seat)||1)-1)%8;
       return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
     }).join("");
-    for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video){video.srcObject=stream;video.play().catch(()=>{});}}
-    if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
+    if(grid.dataset.markup !== markup){
+      const template=document.createElement("template"); template.innerHTML=markup;
+      const existing=new Map(Array.from(grid.children).map(el=>[el.dataset.player,el]));
+      for(const fresh of Array.from(template.content.children)){const old=existing.get(fresh.dataset.player);if(old){old.className=fresh.className;old.querySelector(".status").className=fresh.querySelector(".status").className;old.querySelector("video").className=fresh.querySelector("video").className;for(const tag of [".avatar","b","small"])old.querySelector(tag).textContent=fresh.querySelector(tag).textContent;existing.delete(fresh.dataset.player);}else grid.append(fresh);}
+      for(const old of existing.values())old.remove();grid.dataset.markup=markup;
+    }
+    for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video && video.srcObject!==stream){video.srcObject=stream;video.play().catch(()=>{});}}
+    if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo && ownVideo.srcObject!==localCameraStream){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
     $("nextBtn").classList.toggle("hidden", !["night","day"].includes(room.phase) || !isHost);
@@ -220,7 +227,7 @@
     try {
       if(!cameraOn){
         if(!navigator.mediaDevices?.getUserMedia) throw new Error("الكاميرا تحتاج متصفحاً آمناً يدعم الفيديو.");
-        if(!localCameraStream) localCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
+        if(!localCameraStream) localCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}},audio:false});
         const track=localCameraStream.getVideoTracks()[0];
         if(!track) throw new Error("لم يتم العثور على كاميرا.");
         for(const pc of peers.values()){
@@ -228,8 +235,8 @@
           if(transceiver) await transceiver.sender.replaceTrack(track);
         }
         track.enabled=true;cameraOn=true;
-        $("localCamera").srcObject=localCameraStream;
-        $("localCameraWrap").classList.remove("hidden");
+        
+        
         $("cameraHint").textContent="الكاميرا تعمل";
         button.innerHTML="<span>◉</span><b>إيقاف الكاميرا</b>";
         button.classList.add("active");button.setAttribute("aria-pressed","true");
@@ -333,8 +340,8 @@
       if(button.classList.contains("hub-nav-item"))button.classList.toggle("active",button.dataset.hubPage===target);
     });
     $("appDashboard").dataset.hubActive=target;
-    if(target==="globalChatPage")$("worldChatInput").focus({preventScroll:true});
-    window.scrollTo({top:0,behavior:"smooth"});
+
+    window.scrollTo({top:0,behavior:"instant"});
   }
   $("appDashboard").addEventListener("click",event=>{
     const button=event.target.closest("[data-hub-page]");
