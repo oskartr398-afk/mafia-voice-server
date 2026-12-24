@@ -101,7 +101,7 @@
     grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
     const capacity=room.settings.maxPlayers;
     grid.dataset.capacity=String(capacity);
-    const place=(el,seat)=>{const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(50+39*Math.sin(a))+"%";};
+    const seatColors=["#ff3159","#24b9ff","#37f58b","#ffce42","#b56cff","#ff873b","#00f5df","#ff79ce","#a8ef42","#777bff","#ffb8a1","#e5f5ff"];const place=(el,seat)=>{el.style.setProperty("--seat-voice",seatColors[(seat-1)%12]||seatColors[0]);const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(50+39*Math.sin(a))+"%";};
     grid.dataset.capacity=capacity;
     for(const p of room.players){const el=Array.from(grid.children).find(e=>e.dataset.player===p.id);if(el)place(el,Number(p.seat)||room.players.indexOf(p)+1);}
     for(let seat=1;seat<=capacity;seat++){if(room.players.some((p,i)=>(Number(p.seat)||i+1)===seat))continue;const el=document.createElement("div");el.className="empty-seat";el.textContent="+";el.setAttribute("aria-label","مقعد فارغ "+seat);place(el,seat);grid.append(el);}
