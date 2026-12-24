@@ -3,7 +3,7 @@
   const savedId = localStorage.getItem("mafiaAquaPlayerId") || crypto.randomUUID();
   localStorage.setItem("mafiaAquaPlayerId", savedId);
   let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
-  let localMicStream = null, holdingTalk = false, micRequest = false;
+  let localMicStream = null, holdingTalk = false, micRequest = false, audioUnlocked = false;
   const peers = new Map(), pendingIce = new Map();
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
   const savedName = localStorage.getItem("mafiaAquaName") || "";
@@ -119,7 +119,8 @@
     if (peers.has(remoteId)) return peers.get(remoteId);
     const pc = new RTCPeerConnection(rtcConfig);
     peers.set(remoteId,pc);
-    pc.addTransceiver("audio",{direction:"sendrecv"});
+    const audioTransceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
+    if(localMicStream){const track=localMicStream.getAudioTracks()[0];if(track)await audioTransceiver.sender.replaceTrack(track);}
     pc.onicecandidate = e => { if(e.candidate) send("rtc_signal",{targetId:remoteId,signal:{candidate:e.candidate}}); };
     pc.ontrack = e => {
       let audio=$("audio-"+remoteId);
@@ -158,7 +159,7 @@
   }
   async function startTalking() {
     if(holdingTalk || micRequest || !room) return;
-    holdingTalk=true; micRequest=true;
+    holdingTalk=true; micRequest=true; audioUnlocked=true;
     const button=$("pushToTalk");
     button.classList.add("pressed");
     try {
