@@ -92,13 +92,19 @@
       for(const fresh of Array.from(template.content.children)){const old=existing.get(fresh.dataset.player);if(old){old.className=fresh.className;old.querySelector(".status").className=fresh.querySelector(".status").className;old.querySelector("video").className=fresh.querySelector("video").className;for(const tag of [".avatar","b","small"])old.querySelector(tag).textContent=fresh.querySelector(tag).textContent;existing.delete(fresh.dataset.player);}else grid.append(fresh);}
       for(const old of existing.values())old.remove();grid.dataset.markup=markup;
     }
+    grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
+    const capacity=room.settings.maxPlayers;
+    const place=(el,seat)=>{const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(50+39*Math.sin(a))+"%";};
+    grid.dataset.capacity=capacity;
+    for(const p of room.players){const el=Array.from(grid.children).find(e=>e.dataset.player===p.id);if(el)place(el,Number(p.seat)||room.players.indexOf(p)+1);}
+    for(let seat=1;seat<=capacity;seat++){if(room.players.some((p,i)=>(Number(p.seat)||i+1)===seat))continue;const el=document.createElement("div");el.className="empty-seat";el.textContent="+";el.setAttribute("aria-label","مقعد فارغ "+seat);place(el,seat);grid.append(el);}
     for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video && video.srcObject!==stream){video.srcObject=stream;video.play().catch(()=>{});}}
     if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo && ownVideo.srcObject!==localCameraStream){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
     $("nextBtn").classList.toggle("hidden", !["night","day"].includes(room.phase) || !isHost);
     $("restartBtn").classList.toggle("hidden", room.phase !== "ended" || !isHost);
-    $("startBtn").disabled = room.players.length < 4;
+    $("startBtn").disabled = room.players.length < 6;
     const role = room.myRole;
     updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
@@ -119,7 +125,7 @@
   }
   function renderActions(me) {
     const area=$("actionArea");
-    if (!room || room.phase==="lobby") { area.innerHTML='<p class="muted">تحتاجون 4 لاعبين على الأقل. المضيف يبدأ عندما تكونون جاهزين.</p>'; return; }
+    if (!room || room.phase==="lobby") { area.innerHTML='<p class="muted">تحتاجون 6 لاعبين على الأقل. المضيف يبدأ عندما تكونون جاهزين.</p>'; return; }
     if (room.phase==="ended") { area.innerHTML='<div class="action-title">🏆 '+(room.winner==="town"?"فاز أهل المدينة!":"فازت المافيا!")+'</div>'; return; }
     if (!me || !me.alive) { area.innerHTML='<p class="muted">تم إقصاؤك. تابع مجريات اللعبة بصمت.</p>'; return; }
     const role=room.myRole;
@@ -286,7 +292,7 @@
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   $("createBtn").addEventListener("click", async()=>{
     myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
-    try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:Number($("maxPlayers").value)||10,private:true}}); }
+    try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("joinBtn").addEventListener("click", async()=>{
@@ -367,9 +373,9 @@
   });
   const seatNames={4:"4 لاعبين",5:"5 لاعبين",6:"6 لاعبين",7:"7 لاعبين",8:"8 لاعبين",9:"9 لاعبين",10:"10 لاعبين",11:"11 لاعباً",12:"12 لاعباً"};
   function chooseSeats(value){
-    const count=Number(value);
+    const count=[6,8,10,12].includes(Number(value))?Number(value):6;
     $("maxPlayers").value=String(count);
-    $("seatSummary").textContent=seatNames[count]||seatNames[10];
+    $("seatSummary").textContent=seatNames[count]||seatNames[6];
     document.querySelectorAll(".seat-option").forEach(button=>{
       const active=Number(button.dataset.seats)===count;
       button.classList.toggle("selected",active);
