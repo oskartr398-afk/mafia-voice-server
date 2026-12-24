@@ -13,3 +13,33 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
 .settings-select{width:100%;border:1px solid var(--line);background:#06141d;color:var(--text);border-radius:11px;padding:13px 14px;font:14px 'IBM Plex Sans Arabic';outline:none;margin:0 0 3px;appearance:auto}
 .settings-select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #54e6e611}
 .setting-label{margin-top:15px!important}
+
+/* Welcome / registration experience */
+.welcome-view{min-height:calc(100vh - 125px);display:grid;place-items:center;padding:36px 0}
+.welcome-card{width:min(620px,100%);padding:clamp(22px,5vw,42px);text-align:center;position:relative;overflow:hidden}
+.welcome-card:before{content:"";position:absolute;inset:-45%;background:conic-gradient(from 0deg,transparent 0 65%,#54e6e61a 76%,transparent 86%);animation:welcomeOrbit 13s linear infinite;pointer-events:none}
+.welcome-card>*{position:relative}
+.welcome-emblem{width:66px;height:66px;margin:0 auto 20px;display:grid;place-items:center;border:1px solid var(--cyan);border-radius:20px;color:var(--cyan);font:800 34px Orbitron;box-shadow:0 0 35px #54e6e633,inset 0 0 20px #54e6e611}
+.welcome-title{font-size:clamp(40px,8vw,62px);line-height:1.2;margin:15px 0}
+.welcome-title em{font-style:normal;color:var(--cyan);text-shadow:0 0 28px #54e6e655}
+.welcome-lead{color:var(--muted);font-size:14px;line-height:1.9;margin:0 0 22px}
+.welcome-card>label{display:block;text-align:right;color:var(--muted);font-size:12px;margin:0 0 8px}
+.welcome-card>input{width:100%;border:1px solid var(--line);background:#06141d;color:var(--text);border-radius:12px;padding:15px;font:15px 'IBM Plex Sans Arabic';outline:none;text-align:right;margin-bottom:18px}
+.welcome-card>input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #54e6e611}
+.rules-box{text-align:right;background:#061923a8;border:1px solid #54e6e622;border-radius:15px;padding:17px 19px;margin:4px 0 18px}
+.rules-heading{display:flex;justify-content:space-between;align-items:center;color:var(--cyan);margin-bottom:10px}
+.rules-heading span{font:10px Orbitron;letter-spacing:1px}
+.rules-heading b{font-size:15px}
+.rules-box ul{margin:0;padding-right:19px;color:#b8d0d8;font-size:12px;line-height:2}
+.rules-box li{padding:2px 0}
+.rules-box li b{color:var(--gold)}
+.rules-box>p{border-top:1px solid var(--line);padding-top:10px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.9}
+.welcome-card>.primary-btn{width:100%;justify-content:center}
+.welcome-footnote{display:block;color:#587783;font-size:10px;margin-top:14px}
+@keyframes welcomeOrbit{to{transform:rotate(360deg)}}
+/* Speaker halo foundation: activated only when a real voice activity signal is available. */
+.player-card.speaking{position:relative;border-color:var(--cyan);box-shadow:0 0 0 1px #54e6e655,0 0 24px #54e6e655;animation:speakerPulse .85s ease-in-out infinite alternate}
+.player-card.speaking:after{content:"";position:absolute;inset:-5px;border-radius:inherit;border:1px solid #54e6e688;box-shadow:0 0 18px #54e6e688;pointer-events:none;animation:speakerHalo 1.4s linear infinite}
+@keyframes speakerPulse{to{box-shadow:0 0 0 2px #54e6e688,0 0 34px #54e6e688}}
+@keyframes speakerHalo{to{transform:scale(1.08);opacity:0}}
+@media(max-width:760px){.welcome-card{padding:24px 18px}.rules-box{padding:14px}.rules-box ul{font-size:11px}}
