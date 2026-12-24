@@ -3,8 +3,8 @@
   const savedId = localStorage.getItem("mafiaAquaPlayerId") || crypto.randomUUID();
   localStorage.setItem("mafiaAquaPlayerId", savedId);
   let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
-  let localMicStream = null, holdingTalk = false, micRequest = false, audioUnlocked = false;
-  const peers = new Map(), pendingIce = new Map();
+  let localMicStream = null, localCameraStream = null, holdingTalk = false, micRequest = false, cameraRequest = false, audioUnlocked = false, cameraOn = false;
+  const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null;
@@ -62,7 +62,8 @@
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
     $("playersGrid").innerHTML = room.players.map(p => {
       const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
-      return '<div class="player-card '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
+      const tone=((Number(p.seat)||1)-1)%8;
+      return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
     }).join("");
     for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video){video.srcObject=stream;video.play().catch(()=>{});}}
     if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
@@ -136,7 +137,7 @@
         audio.srcObject=stream;audio.play().catch(()=>{});
       } else {
         const video=$("video-"+remoteId);
-        if(video){video.srcObject=stream;video.play().catch(()=>{});}
+        if(video){video.classList.add("visible");video.srcObject=stream;video.play().catch(()=>{});}
       }
       e.track.onended=()=>{stream.removeTrack(e.track);if(e.track.kind==="video"){const v=$("video-"+remoteId);if(v)v.classList.remove("visible");}};
     };
@@ -174,6 +175,7 @@
     holdingTalk=true; micRequest=true; audioUnlocked=true;
     const button=$("pushToTalk");
     button.classList.add("pressed");
+    button.setAttribute("aria-pressed","true");
     try {
       if(!navigator.mediaDevices?.getUserMedia) throw new Error("المتصفح لا يدعم الميكروفون أو أن الاتصال غير آمن.");
       if(!localMicStream) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
@@ -187,7 +189,7 @@
       if(!holdingTalk){track.enabled=false;return;}
       micOn=true; send("toggle_mic",{micOn:true}); render();
     } catch(e) {
-      holdingTalk=false; button.classList.remove("pressed");
+      holdingTalk=false; button.classList.remove("pressed");button.setAttribute("aria-pressed","false");
       toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من إعدادات المتصفح.":e.name==="NotFoundError"?"لم يتم العثور على ميكروفون متصل.":"تعذر تشغيل الميكروفون: "+e.message);
     } finally { micRequest=false; }
   }
@@ -235,6 +237,7 @@
   function stopTalking() {
     holdingTalk=false;
     $("pushToTalk").classList.remove("pressed");
+    $("pushToTalk").setAttribute("aria-pressed","false");
     if(localMicStream) localMicStream.getAudioTracks().forEach(t=>t.enabled=false);
     if(micOn){micOn=false;send("toggle_mic",{micOn:false});if(room)render();}
   }
