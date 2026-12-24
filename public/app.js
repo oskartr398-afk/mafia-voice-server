@@ -3,6 +3,7 @@
   const savedId = localStorage.getItem("mafiaAquaPlayerId") || crypto.randomUUID();
   localStorage.setItem("mafiaAquaPlayerId", savedId);
   let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
+  const savedName = localStorage.getItem("mafiaAquaName") || "";
   const roleInfo = {
     mafia:["♠","المافيا","أنت من المافيا. اختروا ضحية سراً، وحاولوا إقناع المدينة أنكم أبرياء."],
     doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
@@ -26,7 +27,7 @@
       ws.onclose = () => { $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on"); };
       ws.onmessage = event => {
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
-        if (msg.type === "room_state") { room = msg.room; showRoom(); render(); }
+        if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
         if (msg.type === "error") toast(msg.message);
         if (msg.type === "private_result") toast(msg.text);
       };
@@ -53,6 +54,7 @@
     $("restartBtn").classList.toggle("hidden", room.phase !== "ended" || !isHost);
     $("startBtn").disabled = room.players.length < 4;
     const role = room.myRole;
+    updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
     if (role && roleInfo[role]) {
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
@@ -74,22 +76,31 @@
       title=({mafia:"اختروا هدف المافيا",doctor:"اختر لاعباً لتحميه",detective:"اختر لاعباً للتحقيق معه"})[role] || "أنت مواطن — انتظر شروق الشمس";
     } else { action="vote"; title="صوّت لإخراج لاعب من المدينة"; }
     if (!action) { area.innerHTML='<p class="muted">'+title+'</p>'; return; }
+    const alreadyActed = action === "vote" ? Boolean(room.myVoteTarget) : Boolean(room.myAction);
     const targets=room.players.filter(p=>p.alive && p.id!==playerId && !(role==="mafia" && p.isMafia));
-    area.innerHTML='<div class="action-title">'+title+'</div><div class="target-list">'+targets.map(p=>'<button class="target-btn" data-target="'+p.id+'">'+esc(p.name)+'</button>').join("")+'</div>';
+    area.innerHTML='<div class="action-title">'+title+'</div><div class="target-list">'+targets.map(p=>'<button class="target-btn" data-target="'+p.id+'" '+(alreadyActed?'disabled':'')+' >'+esc(p.name)+'</button>').join("")+'</div>';
     area.querySelectorAll("[data-target]").forEach(btn=>btn.addEventListener("click",()=>{
       send(action==="vote"?"vote":"night_action", { action, targetId:btn.dataset.target });
       toast(action==="vote"?"تم تسجيل تصويتك.":"تم إرسال اختيارك السري.");
       area.querySelectorAll("button").forEach(b=>b.disabled=true);
     }));
   }
+  function updatePhaseClock() {
+    const el=$("phaseClock"); if(!el || !room) return;
+    if(!room.phaseEndsAt || !["night","day"].includes(room.phase)){el.textContent="--:--";el.classList.remove("urgent");return;}
+    const seconds=Math.max(0,Math.ceil((room.phaseEndsAt-Date.now())/1000));
+    el.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+    el.classList.toggle("urgent",seconds<=10);
+  }
+  setInterval(updatePhaseClock,250);
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   $("createBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"المضيف";
+    myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName);
     try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:10,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("joinBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"لاعب";
+    myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName);
     const code=$("roomCode").value.trim().toUpperCase();
     if(!code) return toast("اكتب رمز الغرفة أولاً.");
     try { await ensureConnection(); send("join_room",{roomId:code,name:myName}); }
@@ -99,10 +110,11 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{send("leave_room");room=null;$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{send("leave_room");room=null;localStorage.removeItem("mafiaAquaRoom");$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
-  $("soundBtn").addEventListener("click",()=>toast("المؤثرات الصوتية قيد التطوير."));
+  $("soundBtn").addEventListener("click",()=>toast("الصوت الجماعي المباشر غير متاح بعد بهذه النسخة."));
+  $("playerName").value=savedName;
 })();
