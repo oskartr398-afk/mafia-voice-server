@@ -324,3 +324,79 @@ body:after{background:#ff174f!important;opacity:.12!important;filter:blur(110px)
 .world-chat-form button{width:46px;flex:0 0 46px;border:0;border-radius:11px;background:linear-gradient(130deg,#087cb5,#36d1ed);color:#04131b;font-size:20px;cursor:pointer}
 .world-chat-note{display:block;margin-top:8px;color:#708895;font-size:9px;text-align:center}
 @media(max-width:520px){.world-panel{padding:15px;border-radius:20px}.world-heading{align-items:flex-start}.world-online{min-width:66px;padding:9px}.world-match-btn{min-height:70px;padding:11px}.world-chat-line{grid-template-columns:auto 1fr;gap:4px 8px}.world-chat-line time{grid-column:2;justify-self:end}.world-chat-messages{height:190px}}
+
+/* MAFIA AQUA — dedicated command-center navigation */
+.app-dashboard>.dashboard-hero,.app-dashboard>.hub-nav,.app-dashboard>.hub-page{grid-column:1/-1;min-width:0}
+.app-dashboard[data-hub-active]:not([data-hub-active="hubHomePage"])>.dashboard-hero{display:none}
+.hub-nav{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px;border:1px solid #49cafa42;border-radius:19px;background:linear-gradient(120deg,rgba(5,20,33,.96),rgba(16,10,24,.97));box-shadow:0 14px 40px #0008,0 0 28px #168dff12;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin:0 0 18px}
+.hub-nav-item{position:relative;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:12px;background:transparent;color:#92aab9;font:inherit;cursor:pointer;transition:all .2s}
+.hub-nav-item>span{font-size:19px;line-height:1}
+.hub-nav-item>b{font-size:10px;font-weight:700}
+.hub-nav-item.active{border-color:#4bd5ff75;background:linear-gradient(145deg,#0876a933,#0b263d);color:#9beaff;box-shadow:inset 0 1px #ffffff13,0 0 20px #168dff19}
+.hub-nav-item.active>span{text-shadow:0 0 14px #31caff}
+.hub-live-dot{position:absolute;top:9px;left:calc(50% - 20px);width:6px;height:6px;border-radius:50%;background:#ff5275;box-shadow:0 0 10px #ff5275}
+.hub-page{width:100%;min-width:0;animation:hubPageEnter .28s ease both}
+@keyframes hubPageEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hub-welcome-strip{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px 22px;border:1px solid #4bd5ff38;border-radius:19px;background:linear-gradient(115deg,#0b3149,#0b1725 62%,#200e1c);box-shadow:inset 0 1px #ffffff10,0 15px 40px #0005}
+.hub-welcome-strip>div:first-child{display:grid;gap:5px}
+.hub-welcome-strip b{font-size:19px;color:#effaff}
+.hub-welcome-strip small{font-size:11px;color:#91aebd}
+.hub-server-emblem{width:53px;height:53px;display:grid;place-items:center;border:1px solid #55d9ff;border-radius:16px;color:#78e5ff;font:800 26px Orbitron,sans-serif;box-shadow:0 0 25px #168dff28,inset 0 0 15px #168dff18}
+.hub-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.hub-feature-card{position:relative;min-height:155px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:17px;border:1px solid #48bde93d;border-radius:18px;background:linear-gradient(145deg,#0b1e2e,#0d111d 70%);color:#eafaff;text-align:right;cursor:pointer;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hub-feature-card:before{content:"";position:absolute;width:110px;height:110px;left:-42px;bottom:-48px;border-radius:50%;background:var(--feature-glow,#168dff);filter:blur(43px);opacity:.22}
+.hub-feature-card:active{transform:scale(.98)}
+.hub-feature-card>span{width:39px;height:39px;display:grid;place-items:center;border:1px solid currentColor;border-radius:12px;background:#ffffff08;color:var(--feature-color,#67dfff);font-size:20px;text-shadow:0 0 14px currentColor}
+.hub-feature-card>b{font-size:14px}
+.hub-feature-card>small{font-size:10px;color:#8ea8b8}
+.hub-feature-card>i{position:absolute;left:15px;bottom:17px;color:var(--feature-color,#67dfff);font-size:18px;font-style:normal}
+.feature-play{--feature-color:#65dcff;--feature-glow:#168dff}
+.feature-chat{--feature-color:#ff7793;--feature-glow:#ff174f;border-color:#ff55733c}
+.feature-rules{--feature-color:#c5a1ff;--feature-glow:#9c55ff;border-color:#9c70ff35}
+.hub-status-card{display:flex;align-items:center;gap:10px;margin-top:13px;padding:14px 16px;border:1px solid #55d9ff2b;border-radius:15px;background:#071522c9}
+.hub-status-card>div{display:grid;gap:3px}
+.hub-status-card>div b{font-size:12px;color:#dff8ff}
+.hub-status-card>div small,.hub-status-card>small{font-size:9px;color:#809baa}
+.hub-status-card>strong{margin-right:auto;color:#72e2ff;font:700 15px Orbitron,sans-serif}
+.hub-status-pulse{width:9px;height:9px;border-radius:50%;background:#55e0b1;box-shadow:0 0 13px #55e0b1;animation:worldPulse 1.8s infinite}
+.hub-page-heading{margin:4px 0 16px;padding:4px 2px}
+.hub-page-heading h2{margin:6px 0;color:#effaff;font-size:clamp(25px,5vw,34px)}
+.hub-page-heading h2 em{font-style:normal;color:#65dcff;text-shadow:0 0 20px #168dff55}
+.hub-page-heading p{margin:0;color:#91aab9;font-size:12px;line-height:1.8}
+.hub-page .world-panel{margin:0}
+.hub-private-room-btn{width:100%;margin-top:13px;padding:14px;border:1px solid #ff5a794c;border-radius:13px;background:linear-gradient(110deg,#3a1325,#1b1423);color:#ff9bb0;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.hub-chat-standalone{min-height:440px;display:flex;flex-direction:column;margin:0;padding:17px;border:1px solid #ff527144;border-radius:22px;background:linear-gradient(145deg,#0b1422,#130d1a);box-shadow:0 25px 65px #0007,0 0 35px #ff174f0b}
+.hub-chat-standalone .world-chat-messages{height:clamp(260px,48vh,520px);flex:1}
+.hub-chat-standalone .world-chat-form{margin-top:10px}
+.hub-chat-rules{display:flex;align-items:center;gap:11px;margin-top:13px;padding:13px 15px;border:1px solid #49cafa27;border-radius:14px;background:#081724}
+.hub-chat-rules>span{color:#73ddff;font-size:20px}
+.hub-chat-rules>div{display:grid;gap:3px}
+.hub-chat-rules b{font-size:11px;color:#dff8ff}
+.hub-chat-rules small{font-size:10px;color:#809baa}
+.rules-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.rules-directory article{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:16px;border:1px solid #48bde934;border-radius:16px;background:linear-gradient(145deg,#0b1d2c,#0e101b);box-shadow:inset 0 1px #ffffff08}
+.rules-directory article>div{min-width:0}
+.rule-icon{flex:0 0 39px;width:39px;height:39px;display:grid;place-items:center;border:1px solid currentColor;border-radius:12px;background:#ffffff08;font-size:19px}
+.rules-directory article b{display:block;margin:1px 0 5px;color:#effaff;font-size:13px}
+.rules-directory article p{margin:0;color:#91a9b8;font-size:11px;line-height:1.9}
+.mafia-icon{color:#ff718c}.doctor-icon{color:#63dcff}.detective-icon{color:#c3a1ff}.citizen-icon{color:#70dfb7}.win-icon{color:#ffc96d}
+.hub-rules-note{margin-top:13px;padding:14px;border:1px solid #eab85a35;border-radius:14px;background:#261c112e;color:#d8c39c;font-size:11px;line-height:1.9}
+.server-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #48caff38;border-radius:11px;background:#071c2a99}
+.server-chip>i{width:7px;height:7px;border-radius:50%;background:#54e1b0;box-shadow:0 0 10px #54e1b0}
+.server-chip>span{display:grid;gap:2px}
+.server-chip b{font:700 8px Orbitron,sans-serif;color:#b5eaff;letter-spacing:.5px;white-space:nowrap}
+.server-chip small{font:8px Orbitron,sans-serif;color:#75dfff}
+#hubPing.ping-good{color:#6be5b5}#hubPing.ping-high{color:#ff9b76}
+@media(max-width:760px){
+ .app-dashboard{grid-template-columns:1fr}
+ .hub-nav{top:5px;gap:5px;padding:6px;border-radius:15px}
+ .hub-nav-item{min-height:54px;border-radius:10px}
+ .hub-nav-item>span{font-size:18px}.hub-nav-item>b{font-size:9px}
+ .hub-quick-grid{gap:8px}
+ .hub-feature-card{min-height:140px;padding:12px 10px}
+ .hub-feature-card>b{font-size:12px}.hub-feature-card>small{font-size:9px}
+ .rules-directory{grid-template-columns:1fr}
+ .hub-chat-standalone{min-height:390px;padding:13px}
+ .server-chip{padding:6px 7px}.server-chip b{font-size:7px}
+}
+@media(max-width:390px){.hub-quick-grid{grid-template-columns:1fr}.hub-feature-card{min-height:105px}.server-chip{display:none}}

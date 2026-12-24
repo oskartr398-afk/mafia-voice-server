@@ -213,6 +213,7 @@ function action(room, ws, data) {
 function handle(ws, data) {
   const type = data.type;
   const pid = clean(data.playerId || ws.playerId, 40);
+  if (type === "ping") { send(ws, { type: "pong", clientSentAt: Number(data.clientSentAt) || 0, serverTime: Date.now() }); return; }
   if (type === "create_room") {
     if (!pid) return sendError(ws, "معرّف اللاعب غير صالح.");
     const room = makeRoom(pid, clean(data.name, 20), data.settings || {});

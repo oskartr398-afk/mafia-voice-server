@@ -7,7 +7,7 @@
   const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
   const savedName = localStorage.getItem("mafiaAquaName") || "";
-  let reconnectTimer = null;
+  let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
     mafia:["♠","المافيا","أنت من المافيا. اختروا ضحية سراً، وحاولوا إقناع المدينة أنكم أبرياء."],
     doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
@@ -30,12 +30,15 @@
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
         const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
         if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName}));
+        ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));
+        clearInterval(pingTimer); pingTimer=setInterval(()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));},5000);
         const savedRoom = localStorage.getItem("mafiaAquaRoom");
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
         resolve();
       };
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
       ws.onclose = () => {
+        clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
         if (localStorage.getItem("mafiaAquaRoom") || !$("appDashboard").classList.contains("hidden")) {
           clearTimeout(reconnectTimer);
@@ -46,6 +49,7 @@
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
         if (msg.type === "world_state") renderWorld(msg.world);
+        if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
@@ -321,6 +325,21 @@
     try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
     catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
   });
+  function setHubPage(pageId){
+    const allowed=["hubHomePage","worldPlayPage","globalChatPage","gameRulesPage"];
+    const target=allowed.includes(pageId)?pageId:"hubHomePage";
+    allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
+    document.querySelectorAll("[data-hub-page]").forEach(button=>{
+      if(button.classList.contains("hub-nav-item"))button.classList.toggle("active",button.dataset.hubPage===target);
+    });
+    $("appDashboard").dataset.hubActive=target;
+    if(target==="globalChatPage")$("worldChatInput").focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  $("appDashboard").addEventListener("click",event=>{
+    const button=event.target.closest("[data-hub-page]");
+    if(button){setHubPage(button.dataset.hubPage);return;}
+  });
   $("openLobbyBtn").addEventListener("click",()=>{
     $("appDashboard").classList.add("hidden");
     $("homeView").classList.remove("hidden");
@@ -328,12 +347,13 @@
   $("backDashboardBtn").addEventListener("click",()=>{
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
+    setHubPage("hubHomePage");
   });
-  $("showRulesBtn").addEventListener("click",()=>{
-    const panel=$("dashboardRulesMore");
-    panel.classList.toggle("hidden");
-    $("showRulesBtn").textContent=panel.classList.contains("hidden")?"عرض قواعد اللعبة ←":"إخفاء القواعد ↑";
+  $("openPrivateRoomBtn").addEventListener("click",()=>{
+    $("appDashboard").classList.add("hidden");
+    $("homeView").classList.remove("hidden");
   });
+  setHubPage("hubHomePage");
   $("resumeRoomBtn").addEventListener("click",async()=>{
     try { await ensureConnection(); }
     catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
