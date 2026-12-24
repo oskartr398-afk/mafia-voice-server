@@ -81,6 +81,7 @@ function broadcast(room) {
       send(ws, { type: "room_state", room: publicRoom(room, ws.playerId) });
     }
   }
+  broadcastWorld();
 }
 function note(room, text) {
   room.log.push({ text, at: Date.now() });
