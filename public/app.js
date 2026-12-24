@@ -211,7 +211,12 @@
         send("toggle_camera",{cameraOn:true});
       } else {
         cameraOn=false;
-        if(localCameraStream)localCameraStream.getVideoTracks().forEach(t=>t.enabled=false);
+        for(const pc of peers.values()){
+          const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==="video");
+          if(transceiver) await transceiver.sender.replaceTrack(null);
+        }
+        if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}
+        $("localCamera").srcObject=null;
         $("localCameraWrap").classList.add("hidden");
         $("cameraHint").textContent="الكاميرا مغلقة";
         button.innerHTML="<span>◉</span><b>تشغيل الكاميرا</b>";
