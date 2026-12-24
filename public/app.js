@@ -37,7 +37,7 @@
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
       ws.onclose = () => {
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
-        if (localStorage.getItem("mafiaAquaRoom")) {
+        if (localStorage.getItem("mafiaAquaRoom") || !$("appDashboard").classList.contains("hidden")) {
           clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(() => ensureConnection().catch(()=>{}), 1800);
         }
