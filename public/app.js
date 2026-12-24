@@ -94,6 +94,7 @@
     }
     grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
     const capacity=room.settings.maxPlayers;
+    grid.dataset.capacity=String(capacity);
     const place=(el,seat)=>{const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(50+39*Math.sin(a))+"%";};
     grid.dataset.capacity=capacity;
     for(const p of room.players){const el=Array.from(grid.children).find(e=>e.dataset.player===p.id);if(el)place(el,Number(p.seat)||room.players.indexOf(p)+1);}
