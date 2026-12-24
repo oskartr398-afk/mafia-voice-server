@@ -58,6 +58,7 @@
   }
   async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
   function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
+  let remoteMuted=false;
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
   function renderWorld(world) {
     if (!world) return;
@@ -173,7 +174,7 @@
       if(!stream.getTracks().some(t=>t.id===e.track.id)) stream.addTrack(e.track);
       if(e.track.kind==="audio"){
         let audio=$("audio-"+remoteId);
-        if(!audio){audio=document.createElement("audio");audio.id="audio-"+remoteId;audio.autoplay=true;audio.playsInline=true;$("remoteAudio").appendChild(audio);}
+        if(!audio){audio=document.createElement("audio");audio.id="audio-"+remoteId;audio.autoplay=true;audio.muted=remoteMuted;audio.playsInline=true;$("remoteAudio").appendChild(audio);}
         audio.srcObject=stream;audio.play().catch(()=>{});
       } else {
         const video=$("video-"+remoteId);
@@ -342,8 +343,11 @@
     catch(error){toast("تعذر دخول الغرفة العامة.");}
   });
   $("soundBtn").addEventListener("click",async()=>{
-    try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
-    catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
+    if(!room)return;
+    remoteMuted=!remoteMuted;
+    const btn=$("soundBtn");btn.textContent=remoteMuted?"🔇":"🔊";btn.setAttribute("aria-pressed",String(remoteMuted));btn.title=remoteMuted?"تشغيل أصوات اللاعبين":"كتم أصوات اللاعبين";
+    for(const audio of $("remoteAudio").querySelectorAll("audio")){audio.muted=remoteMuted;if(!remoteMuted)audio.play().catch(()=>{});}
+    toast(remoteMuted?"تم كتم أصوات اللاعبين":"تم تشغيل أصوات اللاعبين");
   });
   function setHubPage(pageId){
     const allowed=["hubHomePage","worldPlayPage","globalChatPage","gameRulesPage"];
