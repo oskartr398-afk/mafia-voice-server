@@ -552,3 +552,10 @@ input,textarea,[contenteditable="true"],[contenteditable="true"] *{-webkit-user-
 #roomView .chat-panel .chat-form{margin:0!important;padding:0!important;gap:5px!important;min-height:0!important}
 #roomView .chat-panel .chat-form input{height:36px!important;min-height:0!important;padding:5px 9px!important}
 #roomView .chat-panel .chat-form button{height:36px!important;min-height:36px!important;width:36px!important;padding:0!important}
+
+/* Seat-specific voice halo, including live camera seats */
+#roomView #playersGrid .player-card.speaking{--player-glow:var(--seat-voice,#ff3159);border-color:var(--player-glow)!important;box-shadow:0 0 9px var(--player-glow),0 0 25px var(--player-glow)!important;z-index:3;animation:none!important}
+#roomView #playersGrid .player-card.speaking:before{background:var(--player-glow)!important;opacity:.3;filter:blur(12px);animation:seatVoiceGlow .7s ease-in-out infinite alternate}
+#roomView #playersGrid .player-card.speaking:after{border:2px solid var(--player-glow)!important;box-shadow:0 0 14px var(--player-glow)!important;animation:seatVoiceGlow .7s ease-in-out infinite alternate}
+@keyframes seatVoiceGlow{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#roomView #playersGrid .player-card.speaking:before,#roomView #playersGrid .player-card.speaking:after{animation:none!important}}
