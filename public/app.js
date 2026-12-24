@@ -40,13 +40,13 @@
       ws.onmessage = event => {
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
-        if (msg.type === "error") toast(msg.message);
+        if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
       };
     });
   }
   async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
-  function enterRoom() { $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
+  function enterRoom() { $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
   function render() {
     if (!room) return;
@@ -129,5 +129,19 @@
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
   $("soundBtn").addEventListener("click",()=>toast("الصوت الجماعي المباشر غير متاح بعد بهذه النسخة."));
   $("playerName").value=savedName;
-  if (localStorage.getItem("mafiaAquaRoom")) ensureConnection().catch(()=>toast("تعذر استعادة اتصال الغرفة. حاول إعادة الاتصال."));
+  $("welcomeName").value=savedName;
+  $("enterAppBtn").addEventListener("click", async()=>{
+    const name=$("welcomeName").value.trim();
+    if(!name) return toast("اكتب اسمك أولاً حتى يتعرف عليك أصدقاؤك.");
+    myName=name;
+    localStorage.setItem("mafiaAquaName",name);
+    $("playerName").value=name;
+    $("welcomeView").classList.add("hidden");
+    if(localStorage.getItem("mafiaAquaRoom")) {
+      try { await ensureConnection(); }
+      catch(e) { $("homeView").classList.remove("hidden"); toast("تعذر استعادة الغرفة. يمكنك إنشاء غرفة أو الانضمام برمز."); }
+    } else {
+      $("homeView").classList.remove("hidden");
+    }
+  });
 })();
