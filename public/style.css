@@ -60,3 +60,42 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
 .remote-audio{display:none}
 @keyframes voiceDotPulse{to{box-shadow:0 0 0 9px #66e2b000,0 0 22px #66e2b0}}
 @media(max-width:560px){.voice-panel{grid-template-columns:1fr 128px;padding:13px;gap:10px}.ptt-button{min-height:86px}.ptt-button b{font-size:12px}.ptt-button small{font-size:9px}}
+
+/* Main app dashboard and animated red ambience */
+.app-dashboard{min-height:calc(100vh - 130px);padding:clamp(28px,6vw,70px) 0 38px;display:grid;grid-template-columns:1.5fr .8fr;gap:18px;align-content:center;position:relative}
+.dashboard-hero{padding:clamp(25px,5vw,52px);text-align:center;position:relative;overflow:hidden;isolation:isolate}
+.dashboard-hero:before{content:"";position:absolute;inset:-70%;z-index:-1;background:conic-gradient(from 20deg,transparent 0 35%,#ff29451b 43%,transparent 53%,#ff294511 65%,transparent 75%);animation:redOrbit 17s linear infinite}
+.dashboard-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 15%,#ff30400a 43%,#ff304022 50%,#ff30400a 57%,transparent 85%);transform:translateX(-120%);animation:redSweep 6s ease-in-out infinite}
+.dashboard-orbit{width:100px;height:100px;border:1px solid #ff536c99;border-radius:50%;margin:0 auto 24px;display:grid;place-items:center;position:relative;box-shadow:0 0 22px #ff294533,inset 0 0 24px #ff294522;animation:redBreath 3s ease-in-out infinite}
+.dashboard-orbit:before,.dashboard-orbit:after{content:"";position:absolute;inset:-9px;border:1px solid #ff536c55;border-radius:50%;animation:orbitPulse 2.8s ease-out infinite}
+.dashboard-orbit:after{animation-delay:1.4s}
+.dashboard-orbit span{font:800 42px Orbitron;color:#ff7183;text-shadow:0 0 22px #ff2945}
+.dashboard-title{font-size:clamp(38px,6vw,66px);margin:17px 0 12px;line-height:1.2}
+.dashboard-title em{font-style:normal;color:#ff7183;text-shadow:0 0 30px #ff294566}
+.dashboard-subtitle{color:var(--muted);font-size:14px;line-height:2;max-width:520px;margin:0 auto 25px}
+.dashboard-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.dashboard-play{max-width:280px;margin:0;box-shadow:0 8px 28px #ff294533;background:linear-gradient(100deg,#b51f3a,#ff6477);color:#fff}
+.dashboard-play:hover{box-shadow:0 10px 35px #ff294566}
+.dashboard-resume{padding:13px 18px}
+.dashboard-shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:34px}
+.dashboard-shortcuts>div{padding:14px 8px;border:1px solid var(--line);border-radius:13px;background:#07192399;display:flex;flex-direction:column;align-items:center;gap:5px}
+.dashboard-shortcuts span{font-size:20px;color:#ff7183;text-shadow:0 0 14px #ff2945}
+.dashboard-shortcuts b{font-size:12px}.dashboard-shortcuts small{font-size:10px;color:var(--muted)}
+.dashboard-rules{padding:24px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.dashboard-rules:before{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:#ff29451a;filter:blur(65px);left:-60px;top:-60px;animation:redBreath 4s ease-in-out infinite}
+.dashboard-rules h2{font-size:23px;margin:7px 0 12px}
+.dashboard-rules p{font-size:12px;line-height:2;color:var(--muted)}
+.text-link{align-self:flex-start;border:0;background:none;color:#ff8290;font:600 12px 'IBM Plex Sans Arabic';cursor:pointer;padding:8px 0}
+.dashboard-rules-more{border-top:1px solid var(--line);padding-top:10px;color:#b8d0d8;font-size:11px;line-height:2}
+.dashboard-rules-more ul{padding-right:18px;margin:0}
+.dashboard-rules-more b{color:#ff8290}
+.back-dashboard{grid-column:1/-1;justify-self:start;background:transparent;border:1px solid #ff536c55;color:#ff9aa7;border-radius:10px;padding:8px 13px;font:12px 'IBM Plex Sans Arabic';cursor:pointer;margin-bottom:-3px}
+@keyframes redOrbit{to{transform:rotate(360deg)}}
+@keyframes redSweep{0%,15%{transform:translateX(-120%);opacity:0}35%{opacity:1}65%{transform:translateX(120%);opacity:.8}80%,100%{transform:translateX(120%);opacity:0}}
+@keyframes redBreath{50%{box-shadow:0 0 38px #ff294566,inset 0 0 35px #ff294533}}
+@keyframes orbitPulse{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.28);opacity:0}}
+body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;width:38vw;height:38vw;max-width:460px;max-height:460px;min-width:180px;min-height:180px;border-radius:50%;filter:blur(95px);opacity:.12;background:#ff183d;animation:redDrift 13s ease-in-out infinite alternate}
+body:before{top:8%;right:-18%}body:after{bottom:2%;left:-18%;animation-delay:-6.5s}
+@keyframes redDrift{from{transform:translate3d(0,-20px,0) scale(.8);opacity:.08}to{transform:translate3d(35px,35px,0) scale(1.18);opacity:.2}}
+@media(max-width:760px){.app-dashboard{grid-template-columns:1fr;padding:28px 0}.dashboard-hero{padding:26px 17px}.dashboard-orbit{width:82px;height:82px}.dashboard-shortcuts{gap:6px}.dashboard-shortcuts>div{padding:12px 4px}.dashboard-shortcuts small{font-size:9px}.dashboard-rules{padding:20px}.dashboard-title{font-size:43px}.back-dashboard{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){.dashboard-hero:before,.dashboard-hero:after,.dashboard-orbit,.dashboard-orbit:before,.dashboard-orbit:after,body:before,body:after,.dashboard-rules:before{animation:none!important}}

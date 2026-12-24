@@ -226,6 +226,23 @@
     try { for(const a of $("remoteAudio").querySelectorAll("audio")) await a.play(); toast("تم تفعيل صوت اللاعبين."); }
     catch { toast("اضغط مرة أخرى للسماح بتشغيل الصوت."); }
   });
+  $("openLobbyBtn").addEventListener("click",()=>{
+    $("appDashboard").classList.add("hidden");
+    $("homeView").classList.remove("hidden");
+  });
+  $("backDashboardBtn").addEventListener("click",()=>{
+    $("homeView").classList.add("hidden");
+    $("appDashboard").classList.remove("hidden");
+  });
+  $("showRulesBtn").addEventListener("click",()=>{
+    const panel=$("dashboardRulesMore");
+    panel.classList.toggle("hidden");
+    $("showRulesBtn").textContent=panel.classList.contains("hidden")?"عرض قواعد اللعبة ←":"إخفاء القواعد ↑";
+  });
+  $("resumeRoomBtn").addEventListener("click",async()=>{
+    try { await ensureConnection(); }
+    catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
+  });
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   $("enterAppBtn").addEventListener("click", async()=>{
@@ -235,11 +252,8 @@
     localStorage.setItem("mafiaAquaName",name);
     $("playerName").value=name;
     $("welcomeView").classList.add("hidden");
-    if(localStorage.getItem("mafiaAquaRoom")) {
-      try { await ensureConnection(); }
-      catch(e) { $("homeView").classList.remove("hidden"); toast("تعذر استعادة الغرفة. يمكنك إنشاء غرفة أو الانضمام برمز."); }
-    } else {
-      $("homeView").classList.remove("hidden");
-    }
+    $("homeView").classList.add("hidden");
+    $("appDashboard").classList.remove("hidden");
+    $("resumeRoomBtn").classList.toggle("hidden",!localStorage.getItem("mafiaAquaRoom"));
   });
 })();
