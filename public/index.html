@@ -112,19 +112,14 @@
         <div class="card-kicker">ابدأ مغامرتك</div><h2>ادخل إلى المدينة</h2>
         <label>اسم اللاعب</label><input id="playerName" maxlength="20" placeholder="اكتب اسمك..." autocomplete="nickname" readonly>
         <div class="seat-picker-head"><label class="setting-label" for="maxPlayers">اختر عدد اللاعبين</label><span class="seat-picker-live"><i></i> وضع اللعب</span></div>
-        <select id="maxPlayers" class="settings-select" aria-hidden="true" tabindex="-1"><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" selected>10</option><option value="11">11</option><option value="12">12</option></select>
+        <select id="maxPlayers" class="settings-select" aria-hidden="true" tabindex="-1"><option value="6" selected>6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option></select>
         <div class="seat-picker" id="seatPicker" role="group" aria-label="اختيار عدد اللاعبين">
-          <button type="button" class="seat-option" data-seats="4"><span class="seat-number">04</span><span class="seat-label">لاعبين</span></button>
-          <button type="button" class="seat-option" data-seats="5"><span class="seat-number">05</span><span class="seat-label">لاعبين</span></button>
-          <button type="button" class="seat-option" data-seats="6"><span class="seat-number">06</span><span class="seat-label">لاعبين</span></button>
-          <button type="button" class="seat-option" data-seats="7"><span class="seat-number">07</span><span class="seat-label">لاعبين</span></button>
+          <button type="button" class="seat-option selected" data-seats="6" aria-pressed="true"><span class="seat-number">06</span><span class="seat-label">لاعبين</span></button>
           <button type="button" class="seat-option" data-seats="8"><span class="seat-number">08</span><span class="seat-label">لاعبين</span></button>
-          <button type="button" class="seat-option" data-seats="9"><span class="seat-number">09</span><span class="seat-label">لاعبين</span></button>
-          <button type="button" class="seat-option selected" data-seats="10" aria-pressed="true"><span class="seat-number">10</span><span class="seat-label">لاعبين</span><span class="seat-check">✓</span></button>
-          <button type="button" class="seat-option" data-seats="11"><span class="seat-number">11</span><span class="seat-label">لاعباً</span></button>
+          <button type="button" class="seat-option" data-seats="10" aria-pressed="false"><span class="seat-number">10</span><span class="seat-label">لاعبين</span><span class="seat-check">✓</span></button>
           <button type="button" class="seat-option" data-seats="12"><span class="seat-number">12</span><span class="seat-label">لاعباً</span></button>
         </div>
-        <div class="seat-summary"><span class="seat-summary-icon">♟</span><span>سعة الغرفة</span><strong id="seatSummary">10 لاعبين</strong></div>
+        <div class="seat-summary"><span class="seat-summary-icon">♟</span><span>سعة الغرفة</span><strong id="seatSummary">6 لاعبين</strong></div>
         <button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
         <div class="or-line"><span>أو انضم لغرفة</span></div>
         <div class="join-row"><input id="roomCode" maxlength="12" placeholder="رمز الغرفة" autocapitalize="characters"><button class="secondary-btn" id="joinBtn">دخول</button></div>
@@ -135,7 +130,7 @@
     <section id="roomView" class="room-view hidden">
       <div class="room-head glass"><div><div class="eyebrow"><span></span><span id="phaseLabel">ردهة الانتظار</span></div><h2>غرفة <strong id="roomCodeLabel">------</strong></h2><p id="roomSub">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock">--:--</div></div><div class="room-head-actions"><button class="secondary-btn small" id="copyCodeBtn">نسخ الرمز</button><button class="danger-ghost small" id="leaveBtn">خروج</button></div></div>
       <div class="game-grid">
-        <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/10</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div id="playersGrid" class="players-grid"></div>
+        <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/6</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div id="playersGrid" class="players-grid"></div>
           <div class="role-card hidden" id="roleCard"><span class="card-kicker">هويتك السرية</span><div class="role-icon" id="roleIcon">?</div><h3 id="roleName">دورك</h3><p id="roleDesc"></p></div>
           <div class="action-area" id="actionArea"><p class="muted">ابدأ اللعبة عندما يكتمل عدد اللاعبين.</p></div>
 <section class="voice-panel" aria-label="التحكم بالصوت">
