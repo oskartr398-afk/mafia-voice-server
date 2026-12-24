@@ -210,7 +210,7 @@ function handle(ws, data) {
       if (room.players.length >= room.settings.maxPlayers) return sendError(ws, "الغرفة ممتلئة.");
       const used = room.players.map(p => p.seat);
       const seat = Array.from({length:room.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
-      room.players.push({ id: pid, name: clean(data.name, 20) || "لاعب", seat, alive: true, connected: true, ready: true, micOn: false, role: null });
+      room.players.push({ id: pid, name: clean(data.name, 20) || "لاعب", seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
     ws.roomId = room.id; ws.playerId = pid; broadcast(room); return;
   }
