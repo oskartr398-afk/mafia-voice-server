@@ -1,0 +1,17 @@
+{
+  "appId": "com.mafiaaqua.game",
+  "appName": "MAFIA AQUA",
+  "webDir": "public",
+  "server": {
+    "url": "https://mafia-voice-server.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "mafia-voice-server.onrender.com"
+    ],
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}
