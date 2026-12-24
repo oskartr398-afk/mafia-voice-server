@@ -530,3 +530,14 @@ html,body{background:#030914!important;color-scheme:dark}
 /* Native-like touch behavior: keep editing enabled in text fields */
 html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable="true"],[contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* Larger seats with edge-to-edge camera, responsive to table capacity */
+#roomView #playersGrid{--seat-size:23%;--camera-size:23%;overflow:visible}
+#roomView #playersGrid[data-capacity="8"]{--seat-size:21%;--camera-size:21%}
+#roomView #playersGrid[data-capacity="10"]{--seat-size:19%;--camera-size:19%}
+#roomView #playersGrid[data-capacity="12"]{--seat-size:17.5%;--camera-size:17.5%}
+#roomView #playersGrid .player-card,#roomView #playersGrid .empty-seat{width:var(--seat-size)!important;height:auto!important;aspect-ratio:1;box-sizing:border-box}
+#roomView #playersGrid .player-card.camera-live{width:var(--camera-size)!important;overflow:hidden!important;padding:0!important}
+#roomView #playersGrid .player-card.camera-live .remote-video.visible{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:50%!important;margin:0!important;aspect-ratio:1}
+#roomView #playersGrid .player-card b{font-size:11px}
+#roomView #playersGrid .player-card.camera-live b{font-size:10px;bottom:3px}
