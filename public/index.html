@@ -6,6 +6,30 @@
   <title>Mafia Aqua 27</title><link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<style>
+#cinemaIntro{position:fixed;inset:0;z-index:99999;background:#030813;display:grid;place-items:center;overflow:hidden;color:#fff;isolation:isolate;text-align:center;padding:24px}
+#cinemaIntro[hidden]{display:none!important}
+#cinemaIntro:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 5% 25%,#b20c36,transparent 48%),radial-gradient(ellipse at 95% 85%,#0068c9,transparent 55%),#030813;animation:cinemaGlow 2s ease-in-out infinite alternate}
+#cinemaIntro:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse at 50% 120%,transparent 0 10%,#30caff22 13%,transparent 17% 24%);animation:cinemaGlow 3s infinite alternate}
+@keyframes cinemaGlow{from{opacity:.45}to{opacity:1}}
+.cinema-content{width:min(100%,420px)}
+.cinema-art{width:min(65vw,240px);height:auto;filter:drop-shadow(0 0 18px #008cff88)}
+.cinema-title{font-size:clamp(25px,7vw,42px);line-height:1.5;margin:16px 0;color:#eafaff;text-shadow:0 0 20px #009dff}
+.cinema-brand{font:700 16px Orbitron,sans-serif;letter-spacing:3px;color:#72ddff}
+.cinema-controls{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:12px}
+.cinema-controls button{border:1px solid #53c8ff88;border-radius:12px;background:#091b2b;color:white;padding:10px 18px;font:inherit}
+.cinema-progress{position:absolute;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#ff174e,#00bfff);width:100%;transform-origin:left;animation:cinemaProgress 8s linear forwards}
+@keyframes cinemaProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#cinemaIntro:before,#cinemaIntro:after{animation:none}}
+</style>
+<div id="cinemaIntro" role="dialog" aria-label="مقدمة اللعبة">
+<div class="cinema-content">
+<svg class="cinema-art" viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="introMetal" x2="1" y2="1"><stop stop-color="#ff4261"/><stop offset=".5" stop-color="#e6c77a"/><stop offset="1" stop-color="#00c8ff"/></linearGradient></defs><path d="M120 12 210 45 200 150Q180 200 120 228Q60 200 40 150L30 45Z" fill="#081421" stroke="url(#introMetal)" stroke-width="5"/><path d="M53 104 85 90 98 50 143 50 156 90 188 104 156 115 148 149 120 171 92 149 84 115Z" fill="#02070d" stroke="#56d9ff" stroke-width="2"/><path d="M62 198 78 165 120 188 162 165 178 198" fill="#102a40" stroke="#ff365c" stroke-width="3"/><path d="M102 123h10m16 0h10" stroke="#ff365c" stroke-width="3"/></svg>
+<div class="cinema-brand">MAFIA AQUA 27</div><h2 class="cinema-title" id="cinemaText">مرحباً بك في عالم الظلام</h2>
+</div><div class="cinema-controls"><button type="button" id="cinemaSound">♫ تشغيل الموسيقى</button><button type="button" id="cinemaSkip">تخطي ←</button></div><div class="cinema-progress"></div></div>
+<script>
+(()=>{const root=document.getElementById('cinemaIntro'),title=document.getElementById('cinemaText');let timers=[],audio=null,ended=false;const finish=()=>{if(ended)return;ended=true;timers.forEach(clearTimeout);root.hidden=true;if(audio)audio.close().catch(()=>{});};document.getElementById('cinemaSkip').onclick=finish;[[2000,'لا تثق بأحد... حتى أقرب أصدقائك'],[4000,'اكشف الخائن... أو كن أنت الخائن'],[6000,'MAFIA AQUA 27']].forEach(([ms,t])=>timers.push(setTimeout(()=>title.textContent=t,ms)));timers.push(setTimeout(finish,8000));document.getElementById('cinemaSound').onclick=async function(){if(audio||ended)return;try{audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();if(ended)return;const start=audio.currentTime;for(let i=0;i<12;i++){const o=audio.createOscillator(),g=audio.createGain();o.type=i%4===0?'triangle':'sine';o.frequency.value=[55,82.41,65.41,98][i%4];const t=start+i*.38;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.11,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.35);}this.textContent='♫ الموسيقى تعمل';}catch(e){this.textContent='الصوت غير متاح';}};})();
+</script>
   <div class="ambient a1"></div><div class="ambient a2"></div>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-mark">M</span><span><b>MAFIA <i>AQUA</i></b><small>THE SOCIAL DEDUCTION GAME</small></span></a>
