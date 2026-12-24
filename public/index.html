@@ -35,7 +35,32 @@
         <small class="welcome-footnote">لا تثق بأحد... حتى أقرب أصدقائك.</small>
       </div>
     </section>
-    <section id="homeView" class="hero-view hidden">
+    <section id="appDashboard" class="app-dashboard hidden">
+      <div class="dashboard-hero glass">
+        <div class="dashboard-orbit"><span>M</span></div>
+        <div class="eyebrow"><span></span> MAFIA AQUA · MAIN MENU</div>
+        <h1 class="dashboard-title">مرحباً بك في<br><em>عالم المافيا</em></h1>
+        <p class="dashboard-subtitle">خطوتك التالية تبدأ من هنا... كوّن فريقك، ادخل المدينة، واكتشف الخائن.</p>
+        <div class="dashboard-actions">
+          <button class="primary-btn dashboard-play" id="openLobbyBtn">⚔️ ابدأ اللعب <span>←</span></button>
+          <button class="secondary-btn dashboard-resume hidden" id="resumeRoomBtn">↗ متابعة غرفتي السابقة</button>
+        </div>
+        <div class="dashboard-shortcuts">
+          <div><span>♟</span><b>كوّن فريقك</b><small>أنشئ غرفة خاصة لأصدقائك</small></div>
+          <div><span>◉</span><b>اختر استراتيجيتك</b><small>اكتشف الأدوار السرية</small></div>
+          <div><span>♜</span><b>اكشف الحقيقة</b><small>لا تثق بأحد بسهولة</small></div>
+        </div>
+      </div>
+      <div class="dashboard-rules glass">
+        <div><span class="card-kicker">قبل أن تبدأ</span><h2>كيف تلعب؟</h2></div>
+        <p>المافيا تحاول السيطرة سراً، والطبيب يحمي، والمحقق يكشف الهويات. في النهار ناقشوا وصوّتوا معاً لإخراج المشتبه به.</p>
+        <button class="text-link" id="showRulesBtn">عرض قواعد اللعبة ←</button>
+        <div class="dashboard-rules-more hidden" id="dashboardRulesMore">
+          <ul><li><b>المافيا:</b> تختار ضحية كل ليلة.</li><li><b>الطبيب:</b> يحمي لاعباً من القتل.</li><li><b>المحقق:</b> يفحص لاعباً سراً.</li><li><b>المواطنون:</b> يناقشون ويصوّتون نهاراً.</li><li><b>الفوز:</b> المدينة تقضي على المافيا، والمافيا تفوز عندما تساوي الأحياء أو تتفوق عليهم.</li></ul>
+        </div>
+      </div>
+    </section>
+    <section id="homeView" class="hero-view hidden">\n      <button class="back-dashboard" id="backDashboardBtn">← القائمة الرئيسية</button>
       <div class="hero-copy"><div class="eyebrow"><span></span> SEASON 2027 · MULTIPLAYER</div>
         <h1>مين فيكم<br><em>المافيا؟</em></h1>
         <p>ليلة مليانة أسرار، تحالفات، وخيانة. اجمع أصحابك واكتشف مين عم يكذب قبل فوات الأوان.</p>
