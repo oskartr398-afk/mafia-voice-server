@@ -108,7 +108,7 @@
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   $("createBtn").addEventListener("click", async()=>{
     myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
-    try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:10,private:true}}); }
+    try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:Number($("maxPlayers").value)||10,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("joinBtn").addEventListener("click", async()=>{
