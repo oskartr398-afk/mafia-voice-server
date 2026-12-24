@@ -74,12 +74,19 @@
     $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
   }
   let scoreContext, previousScoreState;
+  let profileStats={wins:0,losses:0,xp:0};try{profileStats={...profileStats,...JSON.parse(localStorage.getItem("mafiaStats")||"{}")}}catch(e){}
+  function renderProfile(){ $("profileName").textContent=localStorage.getItem("mafiaAquaName")||"لاعب";$("profileId").textContent="ID: "+playerId.slice(0,8);$("profileLevel").textContent="المستوى "+(1+Math.floor(profileStats.xp/100))+" · XP "+profileStats.xp;$("profileStats").textContent="انتصارات "+profileStats.wins+" | خسائر "+profileStats.losses;const pic=localStorage.getItem("mafiaAvatar");if(pic){$("profileAvatar").src=pic;$("profileAvatar").hidden=false;$("profileAvatarFallback").hidden=true;}}
+  $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
+  $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0];if(!f||!f.type.startsWith("image/"))return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);localStorage.setItem("mafiaAvatar",cv.toDataURL("image/jpeg",.8));renderProfile();}finally{URL.revokeObjectURL(url);}};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;};
+  renderProfile();
   document.addEventListener("pointerdown",()=>{try{if(!scoreContext)scoreContext=new (window.AudioContext||window.webkitAudioContext)();scoreContext.resume().catch(()=>{});}catch(e){}},{passive:true});
-  function roundScore(end){try{if(!scoreContext||scoreContext.state!=="running")return;const a=scoreContext,s=a.currentTime+.03;const notes=end?[196,164.81,130.81,98]:[55,55,65.41,82.41,110];notes.forEach((f,i)=>{const t=s+i*.24;[f,f*2].forEach((n,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=n;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(j?.055:.13,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.46);});});}catch(e){}}
+  function roundScore(end){if(localStorage.getItem("mafiaMusic")==="off")return;try{if(!scoreContext||scoreContext.state!=="running")return;const a=scoreContext,s=a.currentTime+.03;const notes=end?[196,164.81,130.81,98]:[55,55,65.41,82.41,110];notes.forEach((f,i)=>{const t=s+i*.24;[f,f*2].forEach((n,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=n;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(j?.055:.13,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.46);});});}catch(e){}}
   function render() {
     if (!room) return;
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
+    $("roomView").dataset.phase=room.phase;
+    if(room.phase==="ended"&&previousScoreState&&previousScoreState.phase!=="ended"&&room.myRole&&room.winner){const won=(room.myRole==="mafia")===(room.winner==="mafia");profileStats[won?"wins":"losses"]++;profileStats.xp+=won?50:15;localStorage.setItem("mafiaStats",JSON.stringify(profileStats));renderProfile();}
     const scoreState={phase:room.phase,round:room.round};
     if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
     previousScoreState=scoreState;
@@ -350,6 +357,7 @@
     toast(remoteMuted?"تم كتم أصوات اللاعبين":"تم تشغيل أصوات اللاعبين");
   });
   function setHubPage(pageId){
+    renderProfile();
     const allowed=["hubHomePage","worldPlayPage","globalChatPage","gameRulesPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
