@@ -9,3 +9,7 @@
 button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
 .target-btn:disabled{border-color:var(--cyan);color:var(--cyan)}
 @media(max-width:760px){.phase-clock{align-self:flex-start;font-size:18px;padding:8px 12px}}
+
+.settings-select{width:100%;border:1px solid var(--line);background:#06141d;color:var(--text);border-radius:11px;padding:13px 14px;font:14px 'IBM Plex Sans Arabic';outline:none;margin:0 0 3px;appearance:auto}
+.settings-select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #54e6e611}
+.setting-label{margin-top:15px!important}
