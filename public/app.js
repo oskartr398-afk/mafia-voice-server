@@ -4,6 +4,7 @@
   localStorage.setItem("mafiaAquaPlayerId", savedId);
   let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
   const savedName = localStorage.getItem("mafiaAquaName") || "";
+  let reconnectTimer = null;
   const roleInfo = {
     mafia:["♠","المافيا","أنت من المافيا. اختروا ضحية سراً، وحاولوا إقناع المدينة أنكم أبرياء."],
     doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
@@ -22,9 +23,20 @@
     return new Promise((resolve,reject) => {
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       ws = new WebSocket(proto + "//" + location.host);
-      ws.onopen = () => { $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on"); resolve(); };
+      ws.onopen = () => {
+        $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
+        const savedRoom = localStorage.getItem("mafiaAquaRoom");
+        if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
+        resolve();
+      };
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
-      ws.onclose = () => { $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on"); };
+      ws.onclose = () => {
+        $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
+        if (localStorage.getItem("mafiaAquaRoom")) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => ensureConnection().catch(()=>{}), 1800);
+        }
+      };
       ws.onmessage = event => {
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
@@ -95,12 +107,12 @@
   setInterval(updatePhaseClock,250);
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   $("createBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName);
+    myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
     try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:10,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("joinBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName);
+    myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
     const code=$("roomCode").value.trim().toUpperCase();
     if(!code) return toast("اكتب رمز الغرفة أولاً.");
     try { await ensureConnection(); send("join_room",{roomId:code,name:myName}); }
@@ -117,4 +129,5 @@
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
   $("soundBtn").addEventListener("click",()=>toast("الصوت الجماعي المباشر غير متاح بعد بهذه النسخة."));
   $("playerName").value=savedName;
+  if (localStorage.getItem("mafiaAquaRoom")) ensureConnection().catch(()=>toast("تعذر استعادة اتصال الغرفة. حاول إعادة الاتصال."));
 })();
