@@ -30,12 +30,15 @@
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
         const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
         if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName}));
+        ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));
+        clearInterval(pingTimer); pingTimer=setInterval(()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));},5000);
         const savedRoom = localStorage.getItem("mafiaAquaRoom");
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
         resolve();
       };
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
       ws.onclose = () => {
+        clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
         if (localStorage.getItem("mafiaAquaRoom") || !$("appDashboard").classList.contains("hidden")) {
           clearTimeout(reconnectTimer);
@@ -46,6 +49,7 @@
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
         if (msg.type === "world_state") renderWorld(msg.world);
+        if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
