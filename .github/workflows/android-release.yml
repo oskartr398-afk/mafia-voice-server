@@ -1,0 +1,138 @@
+name: Build MAFIA AQUA for Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "public/**"
+      - ".github/workflows/android-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build APK and Play Store AAB
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web and Capacitor dependencies
+        run: npm install
+
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Configure Android permissions and signing
+        shell: bash
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permissions = """
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+          """
+          if "android.permission.CAMERA" not in source:
+              source = source.replace("<application", permissions + "\n    <application", 1)
+          manifest.write_text(source)
+          strings = Path("android/app/src/main/res/values/strings.xml")
+          if strings.exists():
+              value = strings.read_text()
+              value = re.sub(r'(<string name="app_name">).*?(</string>)', r'\1MAFIA AQUA\2', value)
+              strings.write_text(value)
+          gradle = Path("android/app/build.gradle")
+          build = gradle.read_text()
+          if "signingConfigs {" not in build:
+              signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "release.keystore")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              build = build.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+          match = re.search(r'(buildTypes\s*\{\s*release\s*\{)', build)
+          if match and "signingConfig signingConfigs.release" not in build:
+              pos = match.end()
+              build = build[:pos] + "\n            signingConfig signingConfigs.release" + build[pos:]
+          gradle.write_text(build)
+          PY
+
+      - name: Build installable debug APK
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAFIA-AQUA-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare Play signing key
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        shell: bash
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mafia-aqua-upload.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/mafia-aqua-upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK and Google Play AAB
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Publish signed release files
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAFIA-AQUA-Play-Release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Explain Play signing setup when key is not configured
+        if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
+        run: |
+          echo "::warning::Debug APK built. Add the four ANDROID_KEYSTORE_* repository secrets to produce a signed release APK and Google Play AAB."
