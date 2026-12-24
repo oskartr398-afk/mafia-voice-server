@@ -400,3 +400,33 @@ body:after{background:#ff174f!important;opacity:.12!important;filter:blur(110px)
  .server-chip{padding:6px 7px}.server-chip b{font-size:7px}
 }
 @media(max-width:390px){.hub-quick-grid{grid-template-columns:1fr}.hub-feature-card{min-height:105px}.server-chip{display:none}}
+
+/* Mobile application shell */
+.hidden{display:none!important}
+#localCameraWrap{display:none!important}
+@media(max-width:760px){
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+.topbar{position:relative!important;top:auto!important;flex-shrink:0;margin:0!important;padding:8px 12px!important}
+.shell{flex:1;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;padding:8px 10px!important;margin:0!important}
+.shell>section{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.shell>footer{display:none}
+#appDashboard{display:flex;flex-direction:column;gap:8px;padding-bottom:76px}
+.hub-nav{position:fixed!important;top:auto!important;bottom:env(safe-area-inset-bottom);left:8px;right:8px;margin:0;z-index:50;backdrop-filter:none;background:#091725}
+.dashboard-hero{padding:16px!important;min-height:0!important}
+.dashboard-title{font-size:clamp(25px,7vw,38px)!important}
+.dashboard-shortcuts,.dashboard-orbit,.hub-welcome-strip{display:none!important}
+.hub-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:0}
+.hub-feature-card{min-height:100px;padding:8px}
+.hub-feature-card>small{display:none}
+#roomView .game-grid{display:block}
+#roomView .players-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#roomView .player-card{min-width:0;min-height:0;padding:6px!important;gap:3px}
+#roomView .player-card .avatar{width:36px;height:36px;font-size:16px}
+#roomView .remote-video{width:100%;height:65px;object-fit:cover}
+#roomView .voice-panel{padding:8px;gap:6px}
+#roomView .ptt-button{touch-action:none;user-select:none;min-height:48px}
+.glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ambient{animation:none!important;filter:none!important;opacity:.12}
+.player-card.speaking{border-color:#ff365c!important;box-shadow:0 0 12px #ff365c88!important}
+}
