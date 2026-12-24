@@ -21,7 +21,7 @@
       <div class="entry-card glass">
         <div class="card-kicker">ابدأ مغامرتك</div><h2>ادخل إلى المدينة</h2>
         <label>اسم اللاعب</label><input id="playerName" maxlength="20" placeholder="اكتب اسمك..." autocomplete="nickname">
-        <button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
+        <label class="setting-label" for="maxPlayers">عدد المقاعد</label><select id="maxPlayers" class="settings-select"><option value="4">4 لاعبين</option><option value="5">5 لاعبين</option><option value="6">6 لاعبين</option><option value="7">7 لاعبين</option><option value="8">8 لاعبين</option><option value="9">9 لاعبين</option><option value="10" selected>10 لاعبين</option><option value="11">11 لاعباً</option><option value="12">12 لاعباً</option></select><button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
         <div class="or-line"><span>أو انضم لغرفة</span></div>
         <div class="join-row"><input id="roomCode" maxlength="12" placeholder="رمز الغرفة" autocapitalize="characters"><button class="secondary-btn" id="joinBtn">دخول</button></div>
         <p class="tiny-note">بإنشاء الغرفة تصبح أنت المضيف وتتحكم ببداية اللعبة.</p>
