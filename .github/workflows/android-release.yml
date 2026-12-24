@@ -30,7 +30,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -136,3 +135,4 @@ jobs:
         if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
         run: |
           echo "::warning::Debug APK built. Add the four ANDROID_KEYSTORE_* repository secrets to produce a signed release APK and Google Play AAB."
+          
