@@ -367,7 +367,7 @@
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
     $("resumeRoomBtn").classList.toggle("hidden",!localStorage.getItem("mafiaAquaRoom"));
-    try{await ensureConnection();send("world_join",{name:myName});}
+    try{await ensureConnection();send("world_list",{name:myName});}
     catch(error){toast("تعذر الاتصال بالعالم حالياً. يمكنك المحاولة مجدداً.");}
   });
 })();
