@@ -497,3 +497,21 @@ body{isolation:isolate;background:#070c1b}
 #roomView #playersGrid .player-card.speaking{border-color:#ff3159!important;box-shadow:0 0 10px #ff174e,0 0 22px #ff174e99,0 0 30px #008cff66!important}
 @media(max-width:760px){.shell>section{overflow-x:hidden!important;touch-action:pan-y}.topbar{overflow:hidden}.top-actions{flex-shrink:1}.server-chip{min-width:0}.hub-nav{max-width:calc(100% - 16px)}}
 @media(prefers-reduced-motion:reduce){.ambient.a1,.ambient.a2,#playersGrid:before{animation:none!important}}
+
+/* Restore dark ocean palette and readable welcome typography */
+html,body{background:#030914!important;color-scheme:dark}
+.ambient.a1{background:radial-gradient(ellipse at 0% 18%,#b50928 0%,#4b0719 17%,transparent 42%),radial-gradient(ellipse at 100% 85%,#005dbb 0%,#05294e 25%,transparent 52%),#030914!important;opacity:1!important;animation:none!important}
+.ambient.a2{background:repeating-radial-gradient(ellipse at 80% 110%,transparent 0 12%,#008dff20 15%,transparent 19% 30%)!important;opacity:.65!important;animation:oceanFlow 8s ease-in-out infinite alternate!important}
+@keyframes oceanFlow{from{opacity:.3}to{opacity:.85}}
+.welcome-card,.dashboard-hero{background:linear-gradient(145deg,#081b2aee,#090c19ee)!important}
+@media(max-width:760px){
+.welcome-title{font-size:clamp(34px,9vw,46px)!important}
+.welcome-lead{font-size:15px!important;line-height:1.65!important}
+.welcome-card>input{font-size:17px!important}
+.rules-box ul{font-size:14px!important;line-height:1.65!important}
+.rules-box>p{font-size:12px!important}
+.welcome-card>.primary-btn{font-size:18px!important}
+.dashboard-title{font-size:clamp(34px,9vw,46px)!important}
+.dashboard-subtitle{font-size:15px!important}
+}
+@media(prefers-reduced-motion:reduce){.ambient.a2{animation:none!important}}
