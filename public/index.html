@@ -51,6 +51,21 @@
           <div><span>♜</span><b>اكشف الحقيقة</b><small>لا تثق بأحد بسهولة</small></div>
         </div>
       </div>
+      <section class="world-panel glass" id="worldPanel">
+        <div class="world-heading">
+          <div><span class="card-kicker">MAFIA AQUA · GLOBAL</span><h2>عالم المافيا <em>العالمي</em></h2><p>قابل لاعبين من كل مكان وابدأ جولة جديدة.</p></div>
+          <div class="world-online"><i></i><strong id="worldOnlineCount">0</strong><small>متصل الآن</small></div>
+        </div>
+        <button class="world-match-btn" id="quickMatchBtn"><span>⚔</span><b>العب الآن مع العالم</b><small>انضم تلقائياً إلى غرفة عامة</small><i>←</i></button>
+        <div class="world-rooms-head"><b>الغرف العامة</b><button type="button" id="refreshWorldBtn">تحديث ↻</button></div>
+        <div class="world-rooms" id="worldRooms"><div class="world-empty">جاري البحث عن غرف مفتوحة...</div></div>
+        <div class="world-chat-card">
+          <div class="world-chat-head"><div><b>الدردشة العالمية</b><small>تحدث مع مجتمع مافيا أكوا</small></div><span>LIVE <i></i></span></div>
+          <div class="world-chat-messages" id="worldChatMessages" aria-live="polite"><div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div></div>
+          <form class="world-chat-form" id="worldChatForm"><input id="worldChatInput" maxlength="180" placeholder="اكتب رسالة للجميع..." autocomplete="off"><button aria-label="إرسال رسالة عالمية">➤</button></form>
+          <small class="world-chat-note">احترم اللاعبين. الرسائل عامة وتظهر للجميع.</small>
+        </div>
+      </section>
       <div class="dashboard-rules glass">
         <div><span class="card-kicker">قبل أن تبدأ</span><h2>كيف تلعب؟</h2></div>
         <p>المافيا تحاول السيطرة سراً، والطبيب يحمي، والمحقق يكشف الهويات. في النهار ناقشوا وصوّتوا معاً لإخراج المشتبه به.</p>
