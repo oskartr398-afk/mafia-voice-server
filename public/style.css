@@ -479,3 +479,21 @@ body{min-height:0!important}
 #roomView #playersGrid .player-card.camera-live b{position:absolute;bottom:4px;z-index:2;background:#07121dcc;padding:2px 4px;border-radius:8px;color:white}
 #roomView #playersGrid .player-card.camera-live small{display:none}
 #roomView #playersGrid .player-card.camera-live .status{z-index:3}
+
+/* Stable viewport + red/blue aquatic light */
+html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none;touch-action:pan-y}
+body{isolation:isolate;background:#070c1b}
+.shell,.shell>section,.topbar,.game-grid,.players-panel,.chat-panel,.timer-panel{min-width:0;max-width:100%;overflow-x:clip}
+.shell>section{overscroll-behavior-x:none}
+.ambient{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;pointer-events:none!important;filter:none!important;z-index:-1!important;transform:none!important}
+.ambient.a1{background:radial-gradient(ellipse at 12% 24%,#ff174e80,transparent 56%),radial-gradient(ellipse at 88% 80%,#007bff80,transparent 62%),linear-gradient(145deg,#170919,#07182d 55%,#13081d);opacity:1!important;animation:aquaLight 9s ease-in-out infinite alternate!important}
+.ambient.a2{background:repeating-radial-gradient(ellipse at 55% 110%,transparent 0 12%,#28bfff19 15%,transparent 19% 25%,#ff285523 28%,transparent 32%);opacity:.55!important;animation:aquaRipples 7s ease-in-out infinite alternate!important}
+@keyframes aquaLight{from{opacity:.78}to{opacity:1}}
+@keyframes aquaRipples{from{opacity:.25;transform:scale(1)}to{opacity:.7;transform:scale(1.06)}}
+.ambient.a2{transform-origin:center bottom;clip-path:inset(0);overflow:hidden}
+#playersGrid:before{background:radial-gradient(ellipse at 25% 30%,#ff244b44,transparent 65%),radial-gradient(ellipse at 75% 70%,#008cff55,#091522 80%);box-shadow:0 0 26px #ff244b44,inset 0 0 24px #008cff55}
+#playersGrid:has(.player-card.speaking):before{border-color:#ff426a;box-shadow:0 0 32px #ff174e99,inset 0 0 24px #009dff88;animation:aquaTalk 1.2s ease-in-out infinite alternate}
+@keyframes aquaTalk{from{opacity:.7}to{opacity:1}}
+#roomView #playersGrid .player-card.speaking{border-color:#ff3159!important;box-shadow:0 0 10px #ff174e,0 0 22px #ff174e99,0 0 30px #008cff66!important}
+@media(max-width:760px){.shell>section{overflow-x:hidden!important;touch-action:pan-y}.topbar{overflow:hidden}.top-actions{flex-shrink:1}.server-chip{min-width:0}.hub-nav{max-width:calc(100% - 16px)}}
+@media(prefers-reduced-motion:reduce){.ambient.a1,.ambient.a2,#playersGrid:before{animation:none!important}}
