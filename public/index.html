@@ -12,7 +12,30 @@
     <div class="top-actions"><span class="online-dot"></span><span id="connectionLabel">غير متصل</span><button class="icon-btn" id="soundBtn" title="الصوت">♫</button></div>
   </header>
   <main class="shell">
-    <section id="homeView" class="hero-view">
+    <section id="welcomeView" class="welcome-view">
+      <div class="welcome-card glass">
+        <div class="welcome-emblem">M</div>
+        <div class="eyebrow">MAFIA AQUA · أهلاً بك في المدينة</div>
+        <h1 class="welcome-title">مرحباً بك<br><em>أيها اللاعب</em></h1>
+        <p class="welcome-lead">جهّز هويتك، اجمع أصدقاءك، واكتشف من يخفي الحقيقة.</p>
+        <label for="welcomeName">اسم اللاعب</label>
+        <input id="welcomeName" maxlength="20" placeholder="اكتب اسمك الذي سيظهر لأصدقائك..." autocomplete="nickname">
+        <div class="rules-box">
+          <div class="rules-heading"><span>دليل المدينة</span><b>قواعد اللعبة</b></div>
+          <ul>
+            <li><b>المافيا:</b> تختار ضحية سراً كل ليلة وتحاول إخفاء هويتك نهاراً.</li>
+            <li><b>الطبيب:</b> يحمي لاعباً واحداً كل ليلة من القتل.</li>
+            <li><b>المحقق:</b> يفحص لاعباً كل ليلة ويعرف إن كان من المافيا.</li>
+            <li><b>المواطنون:</b> يناقشون الأدلة ويصوّتون لإخراج المشتبه به.</li>
+            <li><b>الفوز:</b> يفوز أهل المدينة بالقضاء على المافيا، وتفوز المافيا عندما تساوي عدد الأحياء أو تتفوق عليهم.</li>
+          </ul>
+          <p>تبدأ الجولة بالليل ثم النهار. لكل لاعب تصويت واحد في كل جولة، والتعادل يعني عدم إخراج أحد.</p>
+        </div>
+        <button class="primary-btn" id="enterAppBtn">دخول إلى اللعبة <span>←</span></button>
+        <small class="welcome-footnote">لا تثق بأحد... حتى أقرب أصدقائك.</small>
+      </div>
+    </section>
+    <section id="homeView" class="hero-view hidden">
       <div class="hero-copy"><div class="eyebrow"><span></span> SEASON 2027 · MULTIPLAYER</div>
         <h1>مين فيكم<br><em>المافيا؟</em></h1>
         <p>ليلة مليانة أسرار، تحالفات، وخيانة. اجمع أصحابك واكتشف مين عم يكذب قبل فوات الأوان.</p>
@@ -20,7 +43,7 @@
       </div>
       <div class="entry-card glass">
         <div class="card-kicker">ابدأ مغامرتك</div><h2>ادخل إلى المدينة</h2>
-        <label>اسم اللاعب</label><input id="playerName" maxlength="20" placeholder="اكتب اسمك..." autocomplete="nickname">
+        <label>اسم اللاعب</label><input id="playerName" maxlength="20" placeholder="اكتب اسمك..." autocomplete="nickname" readonly>
         <label class="setting-label" for="maxPlayers">عدد المقاعد</label><select id="maxPlayers" class="settings-select"><option value="4">4 لاعبين</option><option value="5">5 لاعبين</option><option value="6">6 لاعبين</option><option value="7">7 لاعبين</option><option value="8">8 لاعبين</option><option value="9">9 لاعبين</option><option value="10" selected>10 لاعبين</option><option value="11">11 لاعباً</option><option value="12">12 لاعباً</option></select><button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
         <div class="or-line"><span>أو انضم لغرفة</span></div>
         <div class="join-row"><input id="roomCode" maxlength="12" placeholder="رمز الغرفة" autocapitalize="characters"><button class="secondary-btn" id="joinBtn">دخول</button></div>
