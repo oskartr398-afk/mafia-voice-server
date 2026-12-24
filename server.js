@@ -30,7 +30,7 @@ function roomFor(codeValue) {
 }
 function makeRoom(hostId, name, settings = {}) {
   const roomCode = code();
-  const maxPlayers = Math.max(4, Math.min(12, Number(settings.maxPlayers) || 10));
+  const maxPlayers = ([6,8,10,12].includes(Number(settings.maxPlayers)) ? Number(settings.maxPlayers) : 6);
   const room = {
     id: roomCode, hostId, createdAt: Date.now(), updatedAt: Date.now(),
     settings: { maxPlayers, daySeconds: 90, nightSeconds: 35, private: settings.private !== false },
@@ -136,7 +136,7 @@ function checkWinner(room) {
 }
 function startGame(room) {
   const participants = room.players.filter(p => p.connected);
-  if (participants.length < 4) throw new Error("تحتاجون 4 لاعبين على الأقل لبدء اللعبة.");
+  if (participants.length < 6) throw new Error("تحتاجون 6 لاعبين على الأقل لبدء اللعبة.");
   if (participants.length > room.settings.maxPlayers) throw new Error("عدد اللاعبين أكبر من سعة الغرفة.");
   const roles = rolesFor(participants.length);
   for (let i = roles.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [roles[i], roles[j]] = [roles[j], roles[i]]; }
