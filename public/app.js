@@ -72,10 +72,16 @@
     ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
     $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
   }
+  let scoreContext, previousScoreState;
+  document.addEventListener("pointerdown",()=>{try{if(!scoreContext)scoreContext=new (window.AudioContext||window.webkitAudioContext)();scoreContext.resume().catch(()=>{});}catch(e){}},{passive:true});
+  function roundScore(end){try{if(!scoreContext||scoreContext.state!=="running")return;const a=scoreContext,s=a.currentTime+.03;const notes=end?[196,164.81,130.81,98]:[55,55,65.41,82.41,110];notes.forEach((f,i)=>{const t=s+i*.24;[f,f*2].forEach((n,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=n;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(j?.055:.13,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.46);});});}catch(e){}}
   function render() {
     if (!room) return;
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
+    const scoreState={phase:room.phase,round:room.round};
+    if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
+    previousScoreState=scoreState;
     const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", day:"النهار · النقاش والتصويت", ended:"انتهت اللعبة" };
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
     $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "day" ? "وقت النقاش والتصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
