@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07151e"><meta name="description" content="Mafia Aqua — العب المافيا مع أصدقائك">
+  <title>Mafia Aqua 2027</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ambient a1"></div><div class="ambient a2"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">M</span><span><b>MAFIA <i>AQUA</i></b><small>THE SOCIAL DEDUCTION GAME</small></span></a>
+    <div class="top-actions"><span class="online-dot"></span><span id="connectionLabel">غير متصل</span><button class="icon-btn" id="soundBtn" title="الصوت">♫</button></div>
+  </header>
+  <main class="shell">
+    <section id="homeView" class="hero-view">
+      <div class="hero-copy"><div class="eyebrow"><span></span> SEASON 2027 · MULTIPLAYER</div>
+        <h1>مين فيكم<br><em>المافيا؟</em></h1>
+        <p>ليلة مليانة أسرار، تحالفات، وخيانة. اجمع أصحابك واكتشف مين عم يكذب قبل فوات الأوان.</p>
+        <div class="hero-stats"><div><b>4–12</b><small>لاعبين</small></div><div><b>4+</b><small>أدوار سرية</small></div><div><b>∞</b><small>لحظات حماس</small></div></div>
+      </div>
+      <div class="entry-card glass">
+        <div class="card-kicker">ابدأ مغامرتك</div><h2>ادخل إلى المدينة</h2>
+        <label>اسم اللاعب</label><input id="playerName" maxlength="20" placeholder="اكتب اسمك..." autocomplete="nickname">
+        <label class="setting-label" for="maxPlayers">عدد المقاعد</label><select id="maxPlayers" class="settings-select"><option value="4">4 لاعبين</option><option value="5">5 لاعبين</option><option value="6">6 لاعبين</option><option value="7">7 لاعبين</option><option value="8">8 لاعبين</option><option value="9">9 لاعبين</option><option value="10" selected>10 لاعبين</option><option value="11">11 لاعباً</option><option value="12">12 لاعباً</option></select><button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
+        <div class="or-line"><span>أو انضم لغرفة</span></div>
+        <div class="join-row"><input id="roomCode" maxlength="12" placeholder="رمز الغرفة" autocapitalize="characters"><button class="secondary-btn" id="joinBtn">دخول</button></div>
+        <p class="tiny-note">بإنشاء الغرفة تصبح أنت المضيف وتتحكم ببداية اللعبة.</p>
+      </div>
+    </section>
+
+    <section id="roomView" class="room-view hidden">
+      <div class="room-head glass"><div><div class="eyebrow"><span></span><span id="phaseLabel">ردهة الانتظار</span></div><h2>غرفة <strong id="roomCodeLabel">------</strong></h2><p id="roomSub">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock">--:--</div></div><div class="room-head-actions"><button class="secondary-btn small" id="copyCodeBtn">نسخ الرمز</button><button class="danger-ghost small" id="leaveBtn">خروج</button></div></div>
+      <div class="game-grid">
+        <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/10</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div id="playersGrid" class="players-grid"></div>
+          <div class="role-card hidden" id="roleCard"><span class="card-kicker">هويتك السرية</span><div class="role-icon" id="roleIcon">?</div><h3 id="roleName">دورك</h3><p id="roleDesc"></p></div>
+          <div class="action-area" id="actionArea"><p class="muted">ابدأ اللعبة عندما يكتمل عدد اللاعبين.</p></div>
+          <div class="host-controls hidden" id="hostControls"><button class="primary-btn" id="startBtn">ابدأ اللعبة <span>→</span></button><button class="secondary-btn hidden" id="nextBtn">إنهاء المرحلة</button><button class="secondary-btn hidden" id="restartBtn">إعادة اللعب</button></div>
+        </section>
+        <aside class="side-panel">
+          <section class="glass timer-panel"><div class="section-head"><div><span class="card-kicker">مجريات اللعب</span><h3>سجل المدينة</h3></div><span class="pulse-mark">◉</span></div><div id="eventLog" class="event-log"><p>سيظهر سجل الأحداث هنا.</p></div></section>
+          <section class="glass chat-panel"><div class="section-head"><div><span class="card-kicker">تواصلوا</span><h3>الدردشة</h3></div></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="180" placeholder="اكتب رسالتك..."><button aria-label="إرسال">➤</button></form></section>
+        </aside>
+      </div>
+    </section>
+    <div id="toast" class="toast hidden"></div>
+    <footer><span>MAFIA AQUA 2027</span><span>PLAY SMART. TRUST NO ONE.</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body></html>
