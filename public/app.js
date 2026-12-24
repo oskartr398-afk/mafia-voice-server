@@ -40,7 +40,7 @@
       ws.onmessage = event => {
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
-        if (msg.type === "error") toast(msg.message);
+        if (msg.type === "error") { toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
       };
     });
