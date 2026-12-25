@@ -159,7 +159,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       document.body.append(royalDialog);
     }
     const cover = royalNode("img");
-    cover.src = "/svqpro-royal-cover.png";
+    cover.src = "/svqpro-royal-cover-v2.png";
     cover.alt = "SVQPRO — المطور إس في كيو برو";
     cover.decoding = "async";
     const body = royalNode("div", "aq-royal-visitor-body");

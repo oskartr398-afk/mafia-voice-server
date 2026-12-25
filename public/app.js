@@ -197,7 +197,7 @@
     $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
     ownerProfileBadge.hidden = !isOwner;
     ownerProfileCover.hidden = !isOwner;
-    if (isOwner && !ownerProfileCover.hasAttribute("src")) ownerProfileCover.src = "/svqpro-royal-cover.png";
+    if (isOwner && !ownerProfileCover.hasAttribute("src")) ownerProfileCover.src = "/svqpro-royal-cover-v2.png";
     if (!isOwner) ownerProfileCover.removeAttribute("src");
   }
   function renderProfile() {
