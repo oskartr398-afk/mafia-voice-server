@@ -45,6 +45,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("welcomeName").autocapitalize = "none";
     el("welcomeName").spellcheck = false;
     el("enterAppBtn").textContent = ({ login: "تسجيل الدخول", register: "إنشاء حساب ودخول", guest: "دخول كضيف", resume: "متابعة إلى اللعبة" })[mode];
+    el("accountStatus").style.removeProperty("color");
     el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي من ٥ أحرف على الأقل، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? (profile.publicId || profile.id) : "";
     el("accountPassword").value = "";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
@@ -106,21 +107,43 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const button = event.target.closest("[data-auth-mode]");
     if (button && !authBusy) setMode(button.dataset.authMode);
   });
+  // Use the game's own Arabic error feedback instead of Android/WebView validation popups.
+  el("accountForm").noValidate = true;
+  el("accountStatus").setAttribute("aria-live", "polite");
+  function validateAccountInput(mode, name, password) {
+    if (mode === "resume") return;
+    if (mode === "login") {
+      if (!name || !password) throw new Error("أدخل اسم الحساب وكلمة المرور.");
+      return;
+    }
+    const normalized = name.normalize("NFKC").trim().replace(/\s+/gu, " ");
+    const length = Array.from(normalized).length;
+    if (length < 5) throw new Error("خطأ: الحد الأدنى للاسم 5 أحرف.");
+    if (length > 20) throw new Error("خطأ: الحد الأقصى للاسم 20 حرفاً.");
+    if (mode === "register") {
+      if (!/^[A-Za-z][A-Za-z0-9_]{4,19}$/.test(normalized))
+        throw new Error("اسم الحساب بالإنجليزية ويبدأ بحرف، ويمكن استخدام الأرقام والشرطة السفلية.");
+      if (password.length < 6) throw new Error("خطأ: الحد الأدنى لكلمة المرور 6 أحرف.");
+      if (password.length > 128) throw new Error("خطأ: الحد الأقصى لكلمة المرور 128 حرفاً.");
+    }
+  }
   el("accountForm").addEventListener("submit", async event => {
     event.preventDefault();
     if (authBusy) return;
     authBusy = true;
     el("enterAppBtn").disabled = true;
+    el("accountStatus").style.removeProperty("color");
     el("accountStatus").textContent = "";
     try {
       const name = el("welcomeName").value.trim();
+      validateAccountInput(mode, name, el("accountPassword").value);
       const result = mode === "resume" ? await request("me")
         : await request(mode, { name, ...(mode === "guest" ? {} : { password: el("accountPassword").value }) });
       if (!result.profile) { resetSession(); throw new Error("انتهت الجلسة. سجّل الدخول من جديد."); }
       clearSocial();
       adopt(result); setMode("resume");
       await enterGame();
-    } catch (error) { el("accountStatus").textContent = error.message; }
+    } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; }
     finally { authBusy = false; el("enterAppBtn").disabled = false; }
   });
 
