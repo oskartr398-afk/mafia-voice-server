@@ -146,6 +146,13 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
     assert.ok(restored.phaseEndsAt > 0);
   }
   sockets[0].send("host_next");
+  await sockets[0].next(msg => msg.type === "error");
+  const victim = (mafia + 1) % accounts.length;
+  for (const [i, socket] of sockets.entries()) {
+    const role = night[i].room.myRole;
+    const action = { mafia: "kill", doctor: "protect", detective: "inspect" }[role];
+    if (action) socket.send("night_action", { action, targetId: accounts[role === "detective" ? mafia : victim].profile.id });
+  }
   await sockets[0].next(state(r => r.phase === "day"));
   for (const [i, socket] of sockets.entries())
     socket.send("vote", { targetId: accounts[i === mafia ? (mafia + 1) % 6 : mafia].profile.id });
