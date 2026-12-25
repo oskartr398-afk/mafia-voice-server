@@ -187,6 +187,7 @@
         </div>
         <div class="seat-summary"><span class="seat-summary-icon">♟</span><span>سعة الغرفة</span><strong id="seatSummary">6 لاعبين</strong></div>
         <button class="primary-btn" id="createBtn"><span>＋</span> إنشاء غرفة جديدة</button>
+        <section class="aq-training-setup"><div><strong>تدريب فردي</strong><small>العب وحدك مع لاعبين آليين، بدون احتساب النقاط.</small></div><label for="trainingRole">اختَر دورك للتجربة</label><select id="trainingRole"><option value="random">دور عشوائي</option><option value="mafia">مافيا مساعد</option><option value="silencer">مافيا التسكيت · 8+</option><option value="sniper">قناص المافيا · 10+</option><option value="doctor">الطبيب</option><option value="detective">المحقق</option><option value="citizen">مواطن</option><option value="joker">الجوكر · 12</option></select><button type="button" id="trainingBtn">ابدأ تدريباً مع لاعبين آليين</button></section>
         <div class="or-line"><span>أو انضم لغرفة</span></div>
         <div class="join-row"><input id="roomCode" maxlength="12" placeholder="رمز الغرفة" autocapitalize="characters"><button class="secondary-btn" id="joinBtn">دخول</button></div>
         <p class="tiny-note">بإنشاء الغرفة تصبح أنت المضيف وتتحكم ببداية اللعبة.</p>
@@ -197,7 +198,7 @@
       <div class="room-head glass"><div><div class="eyebrow"><span></span><span id="phaseLabel">ردهة الانتظار</span></div><h2>غرفة <strong id="roomCodeLabel">------</strong></h2><p id="roomSub">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock">--:--</div></div><div class="room-head-actions"><button class="secondary-btn small" id="copyCodeBtn">نسخ الرمز</button><button class="danger-ghost small" id="leaveBtn">خروج</button></div></div>
       <section id="refereePanel" class="aq-referee glass" aria-label="الحكم الإلكتروني">
         <div class="aq-referee-main"><img src="/referee.png" class="aq-referee-avatar" alt="صورة الحكم الإلكتروني"><div class="aq-referee-copy"><span class="aq-referee-name"><i></i> الحكم الإلكتروني <strong id="refereeClock">--:--</strong></span><h3 id="refereeTitle">ردهة الانتظار</h3><p id="refereeInstruction" aria-live="polite">بانتظار اكتمال اللاعبين.</p><p id="refereeNotice" class="aq-referee-notice"></p></div></div>
-        <div id="refereeStages" class="aq-referee-stages"><span data-stage="night">🌙 الليل</span><span data-stage="discussion">☀ النقاش</span><span data-stage="day">✓ التصويت</span><span data-stage="ended">🏆 النتيجة</span></div>
+        <div id="trainingTools" class="aq-training-tools" hidden><strong>تدريب فردي · بدون نقاط</strong><button type="button" id="trainingEndTurn" hidden>إنهاء دوري في الحديث</button><button type="button" id="trainingRestart">إعادة التدريب</button></div><div id="refereeStages" class="aq-referee-stages"><span data-stage="night">🌙 الليل</span><span data-stage="discussion">☀ النقاش</span><span data-stage="day">✓ التصويت</span><span data-stage="ended">🏆 النتيجة</span></div>
       </section>
       <div class="game-grid">
         <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/6</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div class="role-card hidden" id="roleCard"><div class="aq-role-art"><div class="role-icon" id="roleIcon">?</div></div><div class="aq-role-copy"><span class="card-kicker">هويتك السرية · لا يراها غيرك</span><h3 id="roleName">دورك</h3><p id="roleDesc"></p><div id="investigationResults" class="aq-investigation hidden"></div></div></div>
@@ -221,7 +222,7 @@
         </aside>
       </div>
     </section>
-    <div id="nightCurtain" hidden aria-live="polite"><img src="/referee.png" alt=""><h2 id="nightCurtainText">المدينة نائمة</h2><p>هويتك السرية: <strong id="nightCurtainRole"></strong></p><button id="nightCurtainLeave" type="button">خروج من الغرفة</button></div><div id="toast" class="toast hidden"></div>
+    <div id="nightCurtain" hidden aria-live="polite"><img src="/referee.png" alt=""><h2 id="nightCurtainText">المدينة نائمة</h2><p>هويتك السرية: <strong id="nightCurtainRole"></strong></p><button id="nightCurtainTrainingRestart" type="button" hidden>إعادة التدريب</button><button id="nightCurtainLeave" type="button">خروج من الغرفة</button></div><div id="toast" class="toast hidden"></div>
     <footer><span>MAFIA AQUA 2027</span><span>PLAY SMART. TRUST NO ONE.</span></footer>
   </main>
   <script src="/social.js"></script>

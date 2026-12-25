@@ -282,3 +282,37 @@ test("Twelve-player role sequence, hidden media, Joker and silencer", {timeout:9
   assert.equal(voted.voteCounts[id(sniper)],1);
   sockets[citizens[0]].send("vote",{targetId:id(mafia)});await sockets[citizens[0]].next(m=>m.type==="error");
 });
+
+test("Solo training fills bots, runs private turns, and does not affect profile", {timeout:100000}, async t=>{
+  const server=await startServer("");t.after(()=>server.stop());
+  const human=await api(server.origin,"guest",null,{name:"Training1"});
+  const other=await api(server.origin,"guest",null,{name:"Visitor1"});
+  const socket=await connect(server.origin,human.cookie), outsider=await connect(server.origin,other.cookie);
+  t.after(()=>{socket.ws.terminate();outsider.ws.terminate();});
+  socket.send("create_training",{settings:{maxPlayers:6},role:"joker"});
+  const lobby=(await socket.next(state(r=>r.training&&r.phase==="lobby"))).room;
+  assert.equal(lobby.players.length,12);assert.equal(lobby.players.filter(p=>p.bot).length,11);assert.equal(lobby.mediaIds.length,0);
+  outsider.send("join_room",{roomId:lobby.id});await outsider.next(m=>m.type==="error");
+  socket.send("start_game");
+  const night=(await socket.next(state(r=>r.phase==="night"))).room;
+  assert.equal(night.myRole,"joker");
+  const joker=(await socket.next(state(r=>r.nightStep==="joker"))).room;
+  const target=joker.players.find(p=>p.bot);
+  socket.send("night_action",{action:"joker",targetId:target.id,round:1,phase:"night"});
+  const morning=(await socket.next(state(r=>r.phase==="discussion"))).room;
+  assert.equal(morning.jokerUsed,true);
+  assert.equal(morning.players.find(p=>p.id===human.profile.id).alive,true);
+  if(morning.canSpeak)socket.send("training_end_turn");
+  const day=(await socket.next(state(r=>r.phase==="day"))).room;
+  const vote=(await socket.next(state(r=>r.phase==="day"&&r.voteCount>0))).room;
+  assert.ok(vote.voteCount>=1);
+  socket.send("vote",{targetId:day.players.find(p=>p.alive&&p.bot).id});
+  await socket.next(state(r=>r.phase==="ended"||r.round===2));
+  socket.send("training_restart");
+  const restarted=(await socket.next(state(r=>r.training&&r.phase==="night"&&r.round===1))).room;
+  assert.equal(restarted.myRole,"joker");assert.equal(restarted.jokerUsed,false);
+  assert.ok(restarted.players.every(p=>p.alive));
+  assert.equal((await api(server.origin,"me",human.cookie)).profile.xp,0);
+  socket.send("leave_room");
+  outsider.send("join_room",{roomId:lobby.id});await outsider.next(m=>m.type==="error");
+});
