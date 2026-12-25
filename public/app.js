@@ -96,7 +96,57 @@
     localStorage.setItem("mafiaLegacyName", savedName);
   }
   const photoKey = () => "mafiaAvatar:" + playerId;
+  // A cosmetic signature for the registered owner; never infer it from a typed username.
+  const ownerProfileStyle = document.createElement("style");
+  ownerProfileStyle.textContent = `
+    #eliteProfile.aq-royal-profile {
+      border: 2px solid transparent;
+      border-radius: 24px;
+      background: radial-gradient(ellipse at 95% 4%, #683b25 0%, transparent 52%),
+        radial-gradient(ellipse at 0% 100%, #073d52 0%, transparent 55%),
+        linear-gradient(135deg,#17101d,#061523) padding-box,
+        linear-gradient(130deg,#8e5b25,#ffe2a0 28%,#b47b36 48%,#fff2bf 70%,#986022) border-box;
+      box-shadow: 0 0 0 3px #d5a35532, 0 0 28px #e8b35b45, inset 0 0 30px #d3912524;
+    }
+    #eliteProfile.aq-royal-profile .elite-header { gap: 16px; padding: 24px 18px 18px; }
+    #eliteProfile.aq-royal-profile .elite-avatar {
+      border: 3px solid #ffe4a1;
+      background: linear-gradient(140deg,#40281e,#102c40);
+      box-shadow: 0 0 0 4px #96601f, 0 0 0 6px #ffd98a, 0 0 26px #efb74c90;
+    }
+    #eliteProfile.aq-royal-profile #profileAvatarFallback { color:#ffe9b4; text-shadow:0 0 14px #eeb94e; }
+    #eliteProfile.aq-royal-profile #profileName { color:#fff0c5; text-shadow:0 0 15px #e5a84c80; }
+    #eliteProfile .aq-royal-badge[hidden] { display:none!important; }
+    #eliteProfile.aq-royal-profile .aq-royal-badge {
+      display:inline-flex; align-items:center; justify-self:start; direction:ltr;
+      width:max-content; max-width:100%; padding:4px 9px;
+      border:1px solid #f4c86c; border-radius:7px;
+      background:linear-gradient(120deg,#422020,#17182b);
+      color:#ffdf98; font-size:10px; font-weight:800; letter-spacing:.6px;
+      box-shadow:0 0 12px #ecae363b; white-space:normal;
+    }
+    #eliteProfile.aq-royal-profile .elite-stats div {
+      border-color:#d5a35560; background:linear-gradient(145deg,#b7873726,#10233780);
+    }
+    #eliteProfile.aq-royal-profile .elite-stats strong { color:#ffe4a4; }
+    #eliteProfile.aq-royal-profile .elite-button { border-color:#d5a35585; color:#ffe4a4; }
+    #eliteProfile.aq-royal-profile .elite-track i { background:linear-gradient(90deg,#bb7830,#ffedac); }
+    #eliteProfile.aq-royal-profile .elite-kicker { color:#f2c979; }
+  `;
+  document.head.append(ownerProfileStyle);
+  const ownerProfileBadge = document.createElement("span");
+  ownerProfileBadge.className = "aq-royal-badge";
+  ownerProfileBadge.textContent = "♛ ROYAL EDITION · VIP";
+  ownerProfileBadge.hidden = true;
+  $("profileName").after(ownerProfileBadge);
+  function renderOwnerProfile(profile) {
+    const isOwner = profile?.registered === true && profile.id === "AQ-0B4A5585" &&
+      profile.publicId === "AQ-SVQPRO";
+    $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
+    ownerProfileBadge.hidden = !isOwner;
+  }
   function renderProfile() {
+    renderOwnerProfile(currentProfile);
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
     const level = 1 + Math.floor(xp / 100);
     $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
