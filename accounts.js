@@ -151,7 +151,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
     if (name.length < 2 || publicId.test(name.toUpperCase())) fail(400, "اختر اسماً من حرفين على الأقل يختلف عن معرّف اللاعب.");
     if (req.session?.profile.registered) fail(409, "حسابك مفتوح بالفعل.");
     const password = req.body?.password;
-    if (typeof password !== "string" || password.length < 10 || password.length > 128) fail(400, "اختر كلمة مرور من ١٠ إلى ١٢٨ حرفاً.");
+    if (typeof password !== "string" || password.length < 6 || password.length > 128) fail(400, "اختر كلمة مرور من ٦ إلى ١٢٨ حرفاً.");
     const stored = await passwordHash(password);
     const result = await transaction(async client => {
       const id = req.session?.profile.id || await insertPlayer(client, name);
