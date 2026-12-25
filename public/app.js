@@ -83,7 +83,7 @@
   }
   async function ensureConnection() {
     if (ws?.readyState === WebSocket.OPEN) return;
-    if (!currentProfile) throw new Error("ادخل إلى اللعبة أولاً.");
+    if (!currentProfile?.registered) throw new Error("سجّل الدخول بحسابك أولاً.");
     if (!connecting) {
       const pending = connect();
       connecting = pending;
@@ -846,6 +846,7 @@
     $("welcomeView").classList.remove("hidden");
   }
   function updateProfile(profile, savedRoom) {
+    profile = profile?.registered ? profile : null;
     currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";
     if (profile) {
       if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
@@ -862,6 +863,7 @@
     renderProfile();
   }
   async function enterGame() {
+    if(!currentProfile?.registered)throw new Error("سجّل الدخول بحسابك أولاً.");
     $("welcomeView").classList.add("hidden");
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");

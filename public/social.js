@@ -27,7 +27,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function status(text = "") { el("friendsStatus").textContent = text; }
   function setMode(next) {
-    mode = next;
+    mode = ["login","register","resume"].includes(next) ? next : "login";
     const saved = mode === "resume";
     const password = mode === "register" || mode === "login";
     el("authModes").hidden = saved;
@@ -39,19 +39,19 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("welcomeName").readOnly = saved;
     el("welcomeName").autocomplete = password ? "username" : "nickname";
     el("authNameLabel").textContent = mode === "login" ? "اسم الحساب" : mode === "register" ? "اسم الحساب بالإنجليزية" : "اسم اللاعب";
-    el("welcomeName").minLength = mode === "register" || mode === "guest" ? 5 : 1;
+    el("welcomeName").minLength = mode === "register" ? 5 : 1;
     el("welcomeName").pattern = mode === "register" ? "[A-Za-z][A-Za-z0-9_]{4,19}" : ".*";
     el("welcomeName").placeholder = mode === "register" ? "Anas_27" : "";
     el("welcomeName").autocapitalize = "none";
     el("welcomeName").spellcheck = false;
-    el("enterAppBtn").textContent = ({ login: "تسجيل الدخول", register: "إنشاء حساب ودخول", guest: "دخول كضيف", resume: "متابعة إلى اللعبة" })[mode];
+    el("enterAppBtn").textContent = ({ login: "تسجيل الدخول", register: "إنشاء حساب ودخول", resume: "متابعة إلى اللعبة" })[mode];
     el("accountStatus").style.removeProperty("color");
     el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي من ٥ أحرف على الأقل، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? (profile.publicId || profile.id) : "";
     el("accountPassword").value = "";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
   }
   function adopt(result) {
-    profile = result.profile;
+    profile = result.profile?.registered ? result.profile : null;
     sessionVersion++;
     updateProfile(profile, result.roomId);
     if (profile) el("welcomeName").value = profile.name;
@@ -60,7 +60,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     try {
       const result = await request("me");
       adopt(result);
-      setMode(profile ? "resume" : localStorage.getItem("mafiaAquaName") ? "guest" : "login");
+      setMode(profile ? "resume" : "login");
     } catch {
       setMode("login");
       el("accountStatus").textContent = "تعذّر تحميل الحساب. يمكنك المحاولة مجدداً.";
@@ -71,7 +71,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     try {
       const result = await request("me");
       if (version !== sessionVersion) return;
-      if (profile && result.profile?.id !== profile.id) return resetSession();
+      if (profile && (!result.profile?.registered || result.profile.id !== profile.id)) return resetSession();
       if (profile && result.profile?.id === profile.id) {
         profile = result.profile;
         updateProfile(profile, result.roomId);
@@ -99,10 +99,6 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   el("switchAccount").onclick = logout;
   el("logoutAccount").onclick = logout;
-  el("upgradeGuest").onclick = () => {
-    active = false; showWelcome(); setMode("register");
-    el("welcomeName").focus();
-  };
   el("authModes").addEventListener("click", event => {
     const button = event.target.closest("[data-auth-mode]");
     if (button && !authBusy) setMode(button.dataset.authMode);
@@ -138,8 +134,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       const name = el("welcomeName").value.trim();
       validateAccountInput(mode, name, el("accountPassword").value);
       const result = mode === "resume" ? await request("me")
-        : await request(mode, { name, ...(mode === "guest" ? {} : { password: el("accountPassword").value }) });
-      if (!result.profile) { resetSession(); throw new Error("انتهت الجلسة. سجّل الدخول من جديد."); }
+        : await request(mode, { name, password: el("accountPassword").value });
+      if (!result.profile?.registered) { resetSession(); throw new Error("انتهت الجلسة. سجّل الدخول من جديد."); }
       clearSocial();
       adopt(result); setMode("resume");
       await enterGame();
@@ -235,7 +231,6 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
   }
   function views() {
-    el("guestSocial").hidden = Boolean(profile?.registered);
     el("privateThread").hidden = !thread || !profile?.registered;
     el("socialDirectory").hidden = !profile?.registered || Boolean(thread);
   }

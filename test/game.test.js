@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
-const { randomUUID } = require("node:crypto");
+const { randomUUID, randomBytes, createHash } = require("node:crypto");
 const { Pool } = require("pg");
 const WebSocket = require("ws");
 const path = require("node:path");
@@ -38,7 +38,7 @@ async function api(origin, route, cookie, body, expected = 200) {
   return { ...data, cookie: res.headers.get("set-cookie")?.split(";")[0] || cookie };
 }
 async function connect(origin, cookie) {
-  const ws = new WebSocket(origin.replace("http:", "ws:"), { headers: { Cookie: cookie, Origin: origin } });
+  const ws = new WebSocket(origin.replace("http:", "ws:"), { headers: { ...(cookie ? {Cookie:cookie} : {}), Origin: origin } });
   const queued = [];
   const waiting = new Set();
   ws.on("message", raw => {
@@ -65,18 +65,24 @@ async function connect(origin, cookie) {
 }
 const state = filter => event => event.type === "room_state" && filter(event.room);
 
-test("Guests can enter and play locally without PostgreSQL", async t => {
+async function isolatedDatabase(t) {
+  const source = new URL(process.env.MAFIA_TEST_DATABASE_URL);
+  const admin = new Pool({ connectionString: source.toString() });
+  const schema = "aqua_test_" + randomUUID().replaceAll("-", "");
+  await admin.query("CREATE SCHEMA " + schema);
+  source.searchParams.set("options", "-c search_path=" + schema);
+  const server = await startServer(source.toString());
+  t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+  return server;
+}
+
+test("Guest and anonymous play are blocked without a database", async t => {
   const server = await startServer("");
   t.after(() => server.stop());
-  await api(server.origin, "guest", null, { name: "زائر" }, 400);
-  const guest = await api(server.origin, "guest", null, { name: "زائر1" });
-  assert.equal(guest.profile.registered, false);
-  const socket = await connect(server.origin, guest.cookie);
-  t.after(() => socket.ws.terminate());
-  socket.send("create_room", { settings: { maxPlayers: 8 } });
-  const { room } = await socket.next(state(() => true));
-  assert.equal(room.hostId, guest.profile.id);
-  assert.equal(room.settings.maxPlayers, 8);
+  await api(server.origin, "guest", null, { name: "Visitor1" }, 403);
+  await api(server.origin, "register", null, { name: "Visitor1", password:"abc123" }, 503);
+  assert.equal((await api(server.origin,"me",null)).profile,null);
+  await assert.rejects(connect(server.origin, null),/401/);
 });
 
 test("Accounts, private conversations, room recovery and exactly-once scores", {
@@ -95,14 +101,21 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   const password = randomUUID();
   await api(server.origin, "register", null, { name: "Anas", password }, 400);
   await api(server.origin, "register", null, { name: "SVQPRO1", password }, 409);
-  const guest = await api(server.origin, "guest", null, { name: "أنس123" });
-  const a = await api(server.origin, "register", guest.cookie, { name: "Anas1", password });
-  assert.equal(a.profile.id, guest.profile.id);
-  assert.equal((await api(server.origin, "me", guest.cookie)).profile, null);
+  await api(server.origin,"guest",null,{name:"Visitor1"},403);
+  const guestId="AQ-"+randomBytes(4).toString("hex").toUpperCase();
+  const guestToken=randomBytes(32).toString("hex"),guestCookie="mafia_session="+guestToken;
+  await admin.query("INSERT INTO "+schema+".aqua_players(id,name) VALUES($1,$2)",[guestId,"Legacy guest"]);
+  await admin.query("INSERT INTO "+schema+".aqua_sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)",[createHash("sha256").update(guestToken).digest("hex"),guestId,new Date(Date.now()+60000)]);
+  assert.equal((await api(server.origin,"me",guestCookie)).profile,null);
+  await api(server.origin,"support/me",guestCookie,undefined,401);
+  await assert.rejects(connect(server.origin,guestCookie),/401/);
+  const a = await api(server.origin, "register", guestCookie, { name: "Anas1", password });
+  assert.equal(a.profile.id, guestId);
+  assert.equal((await api(server.origin, "me", guestCookie)).profile, null);
   const b = await api(server.origin, "register", null, { name: "Sara1", password });
   accounts.push(a, b);
-  for (const name of ["زيد01", "نور01", "ليلى1", "تيم01"])
-    accounts.push(await api(server.origin, "guest", null, { name }));
+  for (const name of ["Zaid01", "Noor01", "Layla1", "Taim01"])
+    accounts.push(await api(server.origin, "register", null, { name, password }));
   const { id: aid } = a.profile, { id: bid } = b.profile;
   const other = await api(server.origin, "register", null, { name: "Omar1", password: "abc123" });
   await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
@@ -122,7 +135,7 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin, "messages/" + aid, other.cookie, undefined, 403);
   // Administrative control requires the exact registered owner, never a lookalike or ordinary account.
   await api(server.origin, "admin/players", other.cookie, undefined, 403);
-  await api(server.origin, "admin/players", accounts[2].cookie, undefined, 401);
+  await api(server.origin, "admin/players", accounts[2].cookie, undefined, 403);
   await admin.query("INSERT INTO " + schema + ".aqua_players(id,name,login_name,password_hash) SELECT $1,$2,$3,password_hash FROM " + schema + ".aqua_players WHERE id=$4", ["AQ-0B4A5585","SVQPRO","svqpro",other.profile.id]);
   const owner = await api(server.origin, "login", null, { name: "AQ-SVQPRO", password: "abc123" });
   // Support conversations are private to the session and the canonical owner.
@@ -132,7 +145,7 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin,"support/me",a.cookie,supportMsg,204);
   await api(server.origin,"support/me",a.cookie,supportMsg,204);
   await api(server.origin,"support/me",b.cookie,{body:"رسالة خاصة ثانية",topic:"support",clientId:randomUUID()},204);
-  await api(server.origin,"support/me",accounts[2].cookie,{body:"رسالة ضيف",topic:"support",clientId:randomUUID()},204);
+  await api(server.origin,"support/me",accounts[2].cookie,{body:"رسالة حساب ثالث",topic:"support",clientId:randomUUID()},204);
   assert.equal((await api(server.origin,"support/me",a.cookie)).messages.length,1);
   assert.equal((await api(server.origin,"support/me",b.cookie)).messages[0].body,"رسالة خاصة ثانية");
   assert.equal((await api(server.origin,"support/unread",owner.cookie)).unread,3);
@@ -147,8 +160,8 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin,"support/unread",a.cookie)).unread,0);
   assert.equal((await api(server.origin,"support/me",b.cookie)).messages.length,1);
   const directory = await api(server.origin, "admin/players", owner.cookie);
-  assert.equal(directory.counts.registered, 4);
-  assert.equal(directory.counts.guests, 4);
+  assert.equal(directory.counts.registered, 8);
+  assert.equal(directory.counts.guests, 0);
   assert.ok(directory.players.some(p=>p.id===other.profile.id));
   assert.ok(directory.players.every(p=>!("password_hash" in p)&&!("session" in p)));
   const targetAdmin = "admin/players/" + other.profile.id + "/moderate";
@@ -256,9 +269,9 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
 });
 
-test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and Mafia succession", {timeout:100000}, async t=>{
-  const server=await startServer("");t.after(()=>server.stop());
-  const accounts=await Promise.all(Array.from({length:12},(_,i)=>api(server.origin,"guest",null,{name:"Player"+(i+10)})));
+test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and Mafia succession", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:100000}, async t=>{
+  const server=await isolatedDatabase(t);
+  const accounts=[];for(let i=0;i<12;i++)accounts.push(await api(server.origin,"register",null,{name:"Player"+(i+10),password:"test-pass-123"}));
   const sockets=await Promise.all(accounts.map(p=>connect(server.origin,p.cookie)));
   t.after(()=>sockets.forEach(s=>s.ws.terminate()));
   sockets[0].send("create_room",{settings:{maxPlayers:12}});
@@ -320,10 +333,10 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   assert.equal(second.shotUsed,true);
 });
 
-test("Solo training fills bots, runs private turns, and does not affect profile", {timeout:100000}, async t=>{
-  const server=await startServer("");t.after(()=>server.stop());
-  const human=await api(server.origin,"guest",null,{name:"Training1"});
-  const other=await api(server.origin,"guest",null,{name:"Visitor1"});
+test("Solo training fills bots, runs private turns, and does not affect profile", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:100000}, async t=>{
+  const server=await isolatedDatabase(t);
+  const human=await api(server.origin,"register",null,{name:"Training1",password:"test-pass-123"});
+  const other=await api(server.origin,"register",null,{name:"Visitor1",password:"test-pass-123"});
   const socket=await connect(server.origin,human.cookie), outsider=await connect(server.origin,other.cookie);
   t.after(()=>{socket.ws.terminate();outsider.ws.terminate();});
   socket.send("create_training",{settings:{maxPlayers:6},role:"citizen_sniper"});

@@ -170,17 +170,7 @@ function restoreRoom(state) {
 function save(room, remove = false) {
   // Solo practice is ephemeral, and never writes simulated accounts or scores.
   if(room.training){if(!remove)publish(room);return;}
-  if (!db.pool) {
-    if (room.winner && room.gameId && room.scoredGame !== room.gameId) {
-      room.scoredGame = room.gameId;
-      for (const p of room.roster) {
-        accounts.scoreGuest(p.id, p.side === room.winner);
-        notifyPlayer(p.id, { type: "profile_changed" });
-      }
-    }
-    if (!remove) publish(room);
-    return;
-  }
+  if (!db.pool) { if (!remove) publish(room); return; }
   const revision = room.revision = (room.revision || 0) + 1;
   const { phaseTimer, ...stored } = room;
   const snapshot = structuredClone(stored);
@@ -501,6 +491,7 @@ function action(room, ws, data) {
 }
 function handle(ws, data) {
   const type = data.type;
+  if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
   const { id: pid, name } = ws.identity;
   const flags = moderationCache.get(pid) || ws.identity;
   if (flags.suspended) return ws.close(4001, "Account suspended");
@@ -653,7 +644,7 @@ server.on("upgrade", async (req, socket, head) => {
   if (!accounts.sameOrigin(req)) return reject("403 Forbidden");
   try {
     const session = await accounts.getSession(req);
-    if (!session || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
+    if (!session?.profile.registered || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
     if (socket.destroyed) return;
     wss.handleUpgrade(req, socket, head, ws => {
       ws.identity = { ...session.profile, ...moderationCache.get(session.profile.id) };
@@ -712,10 +703,14 @@ setInterval(() => {
 
 async function start() {
   await db.initialize();
-  for (const state of await db.readRooms()) {
+  const savedRooms=await db.readRooms();
+  const savedPlayers=[...new Set(savedRooms.flatMap(state=>state.players.map(p=>p.id)))];
+  const registeredIds=new Set(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>p.id):[]);
+  for (const state of savedRooms) {
     restoreRoom(state);
     const room = rooms.get(state.id);
-    if (room.phase === "lobby") dropRoom(room);
+    // Do not restore a running match that contains a guest who can no longer reconnect.
+    if (room.phase === "lobby" || room.players.some(p=>!registeredIds.has(p.id))) dropRoom(room);
   }
   const port = Number(process.env.PORT ?? 3000);
   server.listen(port, () => console.log("Mafia Aqua listening on " + server.address().port));

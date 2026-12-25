@@ -82,7 +82,7 @@ function createSupportPanel({getProfile}) {
   }
   button.onclick=()=>{
     sync();reset();dialog.showModal();
-    if(!identity)setStatus("ادخل بحسابك أو كضيف لتبدأ محادثة خاصة مع الإدارة.");
+    if(!identity)setStatus("سجّل الدخول بحسابك لتبدأ محادثة خاصة مع الإدارة.");
     else if(owner())openInbox();else openThread();
     if(poll)clearInterval(poll);poll=setInterval(()=>refresh(true),15000);
   };

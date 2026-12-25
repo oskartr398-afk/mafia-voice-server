@@ -8,7 +8,6 @@ const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
 const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
-const guestSessions = new Map();
 const attempts = new Map();
 const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended";
 let hashing = 0;
@@ -29,7 +28,6 @@ function limited(key, limit, windowMs) {
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key);
-  for (const [key, entry] of guestSessions) if (entry.expires <= now) guestSessions.delete(key);
 }, 60000).unref();
 
 function sameOrigin(request) {
@@ -47,10 +45,7 @@ function sessionHash(request) {
 async function getSession(request) {
   const hash = sessionHash(request);
   if (!hash) return null;
-  if (!pool) {
-    const local = guestSessions.get(hash);
-    return local && local.expires > Date.now() ? { ...local, hash } : null;
-  }
+  if (!pool) return null;
   const { rows } = await pool.query(`SELECT ${fields}, s.expires_at FROM aqua_sessions s
     JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended`, [hash]);
   if (!rows.length) return null;
@@ -107,10 +102,7 @@ async function issueSession(client, profile, oldHash) {
     if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
     await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
       [hash, profile.id, new Date(expires)]);
-  } else {
-    if (oldHash) guestSessions.delete(oldHash);
-    guestSessions.set(hash, { profile, expires });
-  }
+  } else fail(503, "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات.");
   return { token, profile };
 }
 function installApi(app, { revoke, notify, lastRoom, moderate }) {
@@ -133,28 +125,13 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     res.cookie(cookieName, result.token, { ...options(req), maxAge: ttl });
     res.json(profileResult(result.profile));
   }
-  api.get("/me", (req, res) => res.json(profileResult(req.session?.profile || null)));
-  api.post("/guest", route(async (req, res) => {
-    const name = displayName(req.body?.name);
-    if (req.session?.profile.registered) return res.json(profileResult(req.session.profile));
-    enforceReservedName(name, req);
-    if (req.session) {
-      const profile = { ...req.session.profile, name };
-      if (pool) await pool.query("UPDATE aqua_players SET name=$2 WHERE id=$1 AND login_name IS NULL", [profile.id, name]);
-      else guestSessions.get(req.session.hash).profile = profile;
-      return res.json(profileResult(profile));
-    }
-    limited("guest:" + req.ip, 60, 600000);
-    const create = async client => {
-      const id = client ? await insertPlayer(client, name) : newId();
-      return issueSession(client, { id, name, registered: false, wins: 0, losses: 0, xp: 0 });
-    };
-    signed(req, res, pool ? await transaction(create) : await create(null));
-  }));
+  api.get("/me", (req, res) => res.json(profileResult(req.session?.profile.registered ? req.session.profile : null)));
+  // Legacy clients receive an explicit refusal. Existing guest data stays intact
+  // and an old guest session may be converted to a registered account via /register.
+  api.post("/guest", (_req, res) => res.status(403).json({ error: "الدخول كضيف غير متاح. أنشئ حساباً أو سجّل الدخول." }));
   api.post("/logout", route(async (req, res) => {
     const hash = sessionHash(req);
     if (pool && hash) await pool.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [hash]);
-    guestSessions.delete(hash);
     if (hash) revoke(hash);
     res.clearCookie(cookieName, options(req)).sendStatus(204);
   }));
@@ -191,8 +168,8 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     const { password_hash, ...profile } = record;
     signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
+  api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول بحسابك أولاً." }));
   require("./support")(api, { route, fail, limited, notify });
-  api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول حتى تتواصل مع أصدقائك." }));
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });
   api.use((_req, res) => res.sendStatus(404));
@@ -205,9 +182,4 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
   });
 }
 
-function scoreGuest(id, won) {
-  for (const { profile } of guestSessions.values()) {
-    if (profile.id === id) { profile[won ? "wins" : "losses"]++; profile.xp += won ? 50 : 15; }
-  }
-}
-module.exports = { getSession, sameOrigin, installApi, scoreGuest };
+module.exports = { getSession, sameOrigin, installApi };
