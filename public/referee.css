@@ -48,3 +48,43 @@
 #roomView .aq-defendant{outline:2px solid #e7bb65!important;outline-offset:2px}
 #roomView .aq-defendant.aq-speaker{outline-color:#73ffbe!important;box-shadow:0 0 22px #73ffbe80!important}
 .aq-defense-banner{padding:9px 11px;background:#342817;border:1px solid #a87c3d;border-radius:9px;color:#ffdfa0}.aq-defense-banner strong{font-size:14px}.aq-defense-banner p{color:#e8d4b0;font-size:12px;margin:4px 0 0}
+
+
+/* Compact room header and a larger, centered referee table. */
+#roomView{padding-top:4px}
+#roomView .room-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:9px 11px;margin:0 0 9px;border-radius:13px}
+#roomView .room-head>div:first-child{min-width:0}
+#roomView .room-head .eyebrow{font-size:10px;letter-spacing:0;gap:5px;justify-content:flex-start}
+#roomView .room-head h2{font-size:16px;line-height:1.35;margin:3px 0 2px}
+#roomView .room-head h2 strong{font-size:15px;letter-spacing:1px}
+#roomView .room-head p{font-size:10px;line-height:1.4}
+#roomView .room-head #phaseClock{display:none}
+#roomView .room-head-actions{width:auto;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#roomView .room-head-actions .small{flex:none;min-height:36px;padding:5px 9px;font-size:11px;white-space:nowrap}
+#roomView .players-panel{padding:10px 9px 14px}
+#roomView .players-panel>.section-head{margin:0 4px 7px}
+#roomView #actionArea{margin:5px 3px 7px;padding:7px 8px}
+#roomView #actionArea .muted{margin:2px 0}
+#roomView .aq-table-section{min-width:0;margin:0}
+#roomView .aq-table-wrap{position:relative;width:100%;max-width:580px;margin:20px auto 14px;display:grid;grid-template-areas:"table";align-items:center;justify-items:center;isolation:isolate}
+#roomView #playersGrid{grid-area:table;width:100%;max-width:none;margin:0;--seat-size:21%;--camera-size:21%}
+#roomView #playersGrid[data-capacity="8"]{--seat-size:19.5%;--camera-size:19.5%}
+#roomView #playersGrid[data-capacity="10"]{--seat-size:18%;--camera-size:18%}
+#roomView #playersGrid[data-capacity="12"]{--seat-size:16.5%;--camera-size:16.5%}
+#roomView #playersGrid:before{inset:19.5%}
+#roomView #playersGrid:after{content:none}
+#roomView .aq-table-wrap .aq-referee-main{grid-area:table;z-index:1;width:48%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;min-width:0}
+#roomView .aq-table-wrap .aq-referee-avatar{width:39%;height:auto;max-width:90px;aspect-ratio:1;flex:none;object-fit:cover;border-radius:50%;border:2px solid #e6c47b;box-shadow:0 0 18px #e6b35a45}
+#roomView .aq-table-wrap .aq-referee-copy{width:100%;flex:none}
+#roomView .aq-table-wrap .aq-referee-name{justify-content:center;flex-wrap:wrap;gap:4px;font-size:clamp(9px,2.65vw,13px);line-height:1.2}
+#roomView .aq-table-wrap .aq-referee-name i{width:5px;height:5px;flex:none}
+#roomView .aq-table-wrap #refereeClock{margin:0;padding:2px 5px;font-size:11px}
+#roomView .aq-table-wrap #refereeTitle{font-size:clamp(11px,3.3vw,17px);line-height:1.25;margin:5px 0 0;overflow-wrap:anywhere}
+#roomView .aq-table-section[data-stage="night"] .aq-referee-avatar{border-color:#b1a2ff}
+#roomView .aq-table-section[data-stage="defense"] .aq-referee-avatar{border-color:#f4cf7c}
+#roomView .aq-referee-details{max-width:580px;margin:0 auto;text-align:center}
+#roomView .aq-referee-details p{font-size:12px;line-height:1.45;color:#b5cbd6;margin:3px 0;overflow-wrap:anywhere}
+#roomView .aq-referee-details .aq-referee-notice{color:#f3d48f}
+#roomView .aq-table-section .aq-referee-stages{margin:7px auto 9px;max-width:580px}
+#roomView .aq-table-section .aq-training-tools{max-width:580px;margin:7px auto;justify-content:center}
+@media(max-width:360px){#roomView .room-head-actions .small{padding:5px 6px;font-size:10px}#roomView .room-head{gap:5px;padding:8px}#roomView .players-panel{padding-inline:7px}}

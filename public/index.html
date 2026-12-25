@@ -196,14 +196,17 @@
 
     <section id="roomView" class="room-view hidden">
       <div class="room-head glass"><div><div class="eyebrow"><span></span><span id="phaseLabel">ردهة الانتظار</span></div><h2>غرفة <strong id="roomCodeLabel">------</strong></h2><p id="roomSub">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock">--:--</div></div><div class="room-head-actions"><button class="secondary-btn small" id="copyCodeBtn">نسخ الرمز</button><button class="danger-ghost small" id="leaveBtn">خروج</button></div></div>
-      <section id="refereePanel" class="aq-referee glass" aria-label="الحكم الإلكتروني">
-        <div class="aq-referee-main"><img src="/referee.png" class="aq-referee-avatar" alt="صورة الحكم الإلكتروني"><div class="aq-referee-copy"><span class="aq-referee-name"><i></i> الحكم الإلكتروني <strong id="refereeClock">--:--</strong></span><h3 id="refereeTitle">ردهة الانتظار</h3><p id="refereeInstruction" aria-live="polite">بانتظار اكتمال اللاعبين.</p><p id="refereeNotice" class="aq-referee-notice"></p></div></div>
-        <div id="trainingTools" class="aq-training-tools" hidden><strong>تدريب فردي · بدون نقاط</strong><button type="button" id="trainingEndTurn" hidden>إنهاء دوري في الحديث</button><button type="button" id="trainingRestart">إعادة التدريب</button></div><div id="refereeStages" class="aq-referee-stages"><span data-stage="night">🌙 الليل</span><span data-stage="discussion">☀ النقاش</span><span data-stage="day">✓ التصويت</span><span data-stage="defense">⚖ الدفاع</span><span data-stage="ended">🏆 النتيجة</span></div>
-      </section>
       <div class="game-grid">
         <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/6</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div class="role-card hidden" id="roleCard"><div class="aq-role-art"><div class="role-icon" id="roleIcon">?</div></div><div class="aq-role-copy"><span class="card-kicker">هويتك السرية · لا يراها غيرك</span><h3 id="roleName">دورك</h3><p id="roleDesc"></p><div id="investigationResults" class="aq-investigation hidden"></div><button type="button" id="elderRevealBtn" hidden>كشف بطاقة شيخ الصالحين · 3 أصوات</button></div></div>
           <div class="action-area" id="actionArea"><p class="muted">ابدأ اللعبة عندما يكتمل عدد اللاعبين.</p></div>
-          <div id="playersGrid" class="players-grid"></div>
+          <section id="refereePanel" class="aq-table-section" aria-label="الحكم الإلكتروني">
+            <div class="aq-table-wrap">
+              <div id="playersGrid" class="players-grid"></div>
+              <div class="aq-referee-main"><img src="/referee.png" class="aq-referee-avatar" alt="صورة الحكم الإلكتروني"><div class="aq-referee-copy"><span class="aq-referee-name"><i></i> الحكم الإلكتروني <strong id="refereeClock">--:--</strong></span><h3 id="refereeTitle">ردهة الانتظار</h3></div></div>
+            </div>
+            <div class="aq-referee-details"><p id="refereeInstruction" aria-live="polite">بانتظار اكتمال اللاعبين.</p><p id="refereeNotice" class="aq-referee-notice"></p></div>
+            <div id="trainingTools" class="aq-training-tools" hidden><strong>تدريب فردي · بدون نقاط</strong><button type="button" id="trainingEndTurn" hidden>إنهاء دوري في الحديث</button><button type="button" id="trainingRestart">إعادة التدريب</button></div><div id="refereeStages" class="aq-referee-stages"><span data-stage="night">🌙 الليل</span><span data-stage="discussion">☀ النقاش</span><span data-stage="day">✓ التصويت</span><span data-stage="defense">⚖ الدفاع</span><span data-stage="ended">🏆 النتيجة</span></div>
+          </section>
 <section class="voice-panel" aria-label="التحكم بالصوت">
 <div class="voice-status"><span class="voice-dot" id="voiceDot"></span><div><b id="voiceTitle">الصوت الجماعي</b><small id="voiceHint">اضغط باستمرار للتحدث</small></div></div>
 <button type="button" id="pushToTalk" class="ptt-button" aria-label="اضغط باستمرار للتحدث" aria-pressed="false"><span class="mic-icon">🎙</span><b>اضغط للتحدث</b><small>ارفع إصبعك لكتم الصوت</small></button>
