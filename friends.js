@@ -1,3 +1,4 @@
+const maskChat = require("./moderation");
 const { pool } = require("./database");
 
 module.exports = function installFriends(api, { route, fail, limited, publicId, notify }) {
@@ -74,11 +75,11 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
       WHERE least(sender_id,recipient_id)=least($1::text,$2::text)
       AND greatest(sender_id,recipient_id)=greatest($1::text,$2::text)
       AND ($3::bigint IS NULL OR id < $3) ORDER BY id DESC LIMIT 41`, [...ids, before || null]);
-    res.json({ hasMore: rows.length > 40, messages: rows.slice(0, 40).reverse() });
+    res.json({ hasMore: rows.length > 40, messages: rows.slice(0, 40).reverse().map(m => ({ ...m, body: maskChat(m.body) })) });
   }));
   api.post("/messages/:id", route(async (req, res) => {
     const ids = participants(req);
-    const body = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    const body = typeof req.body?.text === "string" ? maskChat(req.body.text.trim()) : "";
     const nonce = req.body?.clientId;
     if (!body || body.length > 500 || typeof nonce !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(nonce))
       fail(400, "اكتب رسالة من ١ إلى ٥٠٠ حرف.");
