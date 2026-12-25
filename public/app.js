@@ -10,12 +10,13 @@
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
-    mafia:["♠","مافيا مساعد","ساعد الفريق واختر هدفاً إذا لم يوجد قناص حي."],
-    silencer:["◉","مافيا التسكيت","اختر مقعداً لكتم صوته طوال النهار القادم."],
-    sniper:["◎","قناص المافيا","اختر هدف المافيا سراً. لا يظهر الإقصاء حتى النهار."],
+    mafia:["♠","مساعد المافيا","تستلم القنص إذا خرج قناص المافيا أو لم يوجد في الغرفة."],
+    silencer:["♛","العرّاب · شيخ المافيا","اختَر مقعداً ليلاً لتسكيت صوته طوال النهار القادم."],
+    sniper:["◎","قناص المافيا","اختَر هدف المافيا سراً. طلقة واحدة طوال المباراة أو أجّلها."],
     joker:["🃏","الجوكر","عطّل قدرة لاعب لليلة واحدة، مرة واحدة في المباراة. أنت مع المدينة."],
     doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
-    detective:["⌕","المحقق","كل ليلة افحص لاعباً لتعرف إن كان من المافيا. النتيجة سرية لك وحدك."],
+    citizen_sniper:["◎","قناص المواطنين","لديك طلقة واحدة طوال المباراة. اختَر مشتبهاً به أو أجّل الطلقة."],
+    elder:["♚","شيخ الصالحين","يمكنك كشف بطاقتك للكل قبل التصويت. بعدها يُحتسب صوتك بثلاثة أصوات."],
     citizen:["◈","مواطن","لا تملك قدرة ليلية. ناقش، حلّل، وصوّت لإخراج المافيا."]
   };
   function toast(message) {
@@ -403,8 +404,9 @@
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
     const investigations=$("investigationResults");
-    investigations.classList.toggle("hidden", role!=="detective"||!room.investigations?.length);
-    investigations.textContent=(room.investigations||[]).map(r=>"الجولة "+r.round+" · "+r.name+": "+(r.isMafia?"من المافيا":"ليس من المافيا")).join("\n");
+    investigations.classList.toggle("hidden",!["elder","citizen_sniper","sniper","mafia"].includes(role));
+    investigations.textContent=role==="elder"?(room.elderRevealed?"تم كشف بطاقتك · تصويتك بثلاثة أصوات":"بطاقتك سرية حتى تقرر كشفها"):room.shotUsed?"تم استخدام الطلقة":"الطلقة متاحة إذا جاء دورك";
+    $("elderRevealBtn").hidden=!room.canReveal;
     renderActions(me);
     const speak=canSpeak();
     const cameraAllowed=Boolean(room.canCamera);
@@ -442,7 +444,7 @@
       day:["الجولة "+room.round+" · التصويت","صوّت للاعب واحد أو امتنع. ينتهي التصويت عند اكتمال الأصوات أو انتهاء الوقت."],
       ended:[room.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا","انتهت المباراة. ظهرت أدوار اللاعبين على الطاولة."]};
     let [title,instruction]=stages[room.phase]||stages.lobby;
-    if(room.phase==="night"){const desc={intro:["تعريف فريق المافيا","تعرّف إلى فريقك خلال 10 ثوانٍ."],meeting:["اجتماع المافيا","تحدثوا سراً وخططوا مع فريقكم."],joker:["دور الجوكر","عطّل قدرة لاعب في هذه الليلة مرة واحدة في المباراة."],silence:["دور مافيا التسكيت","اضغط على مقعد لكتم صوته طوال النهار."],kill:["اختيار هدف المافيا","اضغط على المقعد المستهدف. النتيجة تظهر عند شروق الشمس."],protect:["دور الطبيب","اضغط على مقعد لتحميه، ويمكن حماية نفسك."],inspect:["دور المحقق","اضغط على مقعد للتحقيق معه."]}[room.nightStep];if(desc)[title,instruction]=desc;}
+    if(room.phase==="night"){const desc={intro:["تعريف فريق المافيا","تعرّف إلى فريقك خلال 10 ثوانٍ."],meeting:["اجتماع المافيا","تحدثوا سراً وخططوا مع فريقكم."],joker:["دور الجوكر","عطّل قدرة لاعب في هذه الليلة مرة واحدة في المباراة."],silence:["دور العرّاب","اضغط على مقعد لكتم صوته طوال النهار."],kill:["اختيار هدف المافيا","اضغط على المقعد المستهدف. النتيجة تظهر عند شروق الشمس."],protect:["دور الطبيب","اضغط على مقعد لتحميه، ويمكن حماية نفسك."],citizen_shot:["دور قناص المواطنين","اضغط على مقعد أو أجّل الطلقة إلى ليلة قادمة."]}[room.nightStep];if(desc)[title,instruction]=desc;}
     $("refereePanel").dataset.stage=room.phase;
     if($("refereeTitle").textContent!==title)$("refereeTitle").textContent=title;
     if($("refereeInstruction").textContent!==instruction)$("refereeInstruction").textContent=instruction;
@@ -460,9 +462,10 @@
     const action=room.phase==="day"?"vote":room.myNightAction,acted=room.phase==="day"?room.myVoteCast:room.myAction;
     if(acted){area.innerHTML='<div class="aq-action-done">✓ تم تسجيل اختيارك</div>';return;}
     if(!action){area.innerHTML='<p class="muted">'+(room.nightStep==="intro"||room.nightStep==="meeting"?"تواصل مع فريق المافيا فقط.":"انتظر انتهاء المرحلة.")+'</p>';return;}
-    const title={vote:"اضغط على مقعد للتصويت",kill:"اضغط على مقعد لاختيار الهدف",protect:"اضغط على مقعد للحماية",inspect:"اضغط على مقعد للتحقيق",silence:"اضغط على مقعد للتسكيت",joker:"اضغط على مقعد لتعطيل قدرته"}[action];
-    area.innerHTML='<div class="action-title">'+title+(action==="vote"?' · '+room.voteCount+'/'+room.referee.living:'')+'</div><p class="muted">اختيار واحد مؤكد لكل دور.</p>'+(action==="vote"?'<button class="target-btn aq-abstain">امتناع عن التصويت</button>':"");
+    const title={vote:"اضغط على مقعد للتصويت",kill:"اضغط على مقعد لاختيار الهدف",protect:"اضغط على مقعد للحماية",citizen_shot:"اضغط على مقعد للقنص أو أجّل الطلقة",silence:"اضغط على مقعد للتسكيت",joker:"اضغط على مقعد لتعطيل قدرته"}[action];
+    area.innerHTML='<div class="action-title">'+title+(action==="vote"?' · '+room.voteCount+'/'+room.referee.living:'')+'</div><p class="muted">اختيار واحد مؤكد لكل دور.</p>'+(action==="vote"?'<button class="target-btn aq-abstain">امتناع عن التصويت</button>':room.canDefer?'<button class="target-btn aq-defer">تأجيل الطلقة</button>':"");
     const abstain=area.querySelector(".aq-abstain");if(abstain)abstain.onclick=()=>{abstain.disabled=true;send("vote",{abstain:true,round:room.round,phase:room.phase});};
+    const defer=area.querySelector(".aq-defer");if(defer)defer.onclick=()=>{defer.disabled=true;send("night_action",{action:room.myNightAction,defer:true,round:room.round,phase:room.phase});};
   }
   function mayHear(id){return !!room?.mediaIds?.includes(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||room.phase==="discussion"&&room.speakerId===id);}
   function syncPeers() {
@@ -641,6 +644,7 @@
     try{await ensureConnection();const role=$("trainingRole").value,min={silencer:8,sniper:10,joker:12}[role]||6,maxPlayers=Math.max(min,Number($("maxPlayers").value)||6);localStorage.removeItem(roomKey());send("create_training",{settings:{maxPlayers},role});}
     catch(e){toast(e.message);}finally{setTimeout(()=>btn.disabled=false,1500);}
   });
+  $("elderRevealBtn").onclick=()=>{if(room?.canReveal)send("reveal_elder");};
   $("trainingEndTurn").onclick=()=>send("training_end_turn");
   $("trainingRestart").onclick=()=>send("training_restart");
   $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
