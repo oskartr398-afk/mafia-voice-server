@@ -1,4 +1,5 @@
 const { Pool } = require("pg");
+const { resolvePublicId } = require("./identity");
 
 const ROOM_TTL = 6 * 60 * 60 * 1000;
 const pool = process.env.DATABASE_URL
@@ -73,6 +74,12 @@ async function initialize() {
         won boolean NOT NULL, PRIMARY KEY (game_id, player_id)
       );
     `);
+    // Owner XP grant: only the existing registered account, never a guest or a name match alone.
+    // Keep all higher XP and scores intact on subsequent server starts.
+    await client.query(
+      "UPDATE aqua_players SET xp=$3 WHERE id=$1 AND login_name=$2 AND password_hash IS NOT NULL AND xp<$3",
+      [resolvePublicId("AQ-SVQPRO"), "svqpro", 9900]
+    );
     await client.query("DELETE FROM aqua_rooms WHERE updated_at <= $1", [new Date(Date.now() - ROOM_TTL)]);
   });
 }
