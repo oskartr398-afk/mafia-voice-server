@@ -43,7 +43,7 @@
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
       ws.onclose = event => {
         if (socket !== ws) return;
-        if (event.code === 4001) { social.resetSession(); toast("انتهت الجلسة. سجّل الدخول مجدداً."); return; }
+        if (event.code === 4001) { social.resetSession(); toast(event.reason==="Account suspended"?"تم إيقاف حسابك بواسطة الإدارة.":"انتهت الجلسة. سجّل الدخول مجدداً."); return; }
         clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
         if (currentProfile && (room || $("welcomeView").classList.contains("hidden"))) {
@@ -59,6 +59,18 @@
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "play_moderation") {
+          if (msg.blocked) {
+            for(const pc of peers.values())pc.close();
+            peers.clear(); pendingIce.clear(); remoteStreams.clear();
+            for(const stream of [localMicStream,localCameraStream])stream?.getTracks().forEach(t=>t.stop());
+            localMicStream=localCameraStream=null; holdingTalk=micOn=cameraOn=false;
+            room=null;previousScoreState=null;localStorage.removeItem(roomKey());
+            $("remoteAudio").replaceChildren();$("roomCode").value="";
+            $("roomView").classList.add("hidden");$("homeView").classList.add("hidden");$("appDashboard").classList.remove("hidden");
+            setHubPage("hubHomePage");toast(msg.suspended?"تم إيقاف حسابك بواسطة الإدارة.":"تم حظرك من اللعب بواسطة الإدارة.");
+          }else toast("تم فك الحظر عن اللعب.");
+        }
         if (msg.type === "private_result") toast(msg.text);
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
       };
@@ -202,8 +214,106 @@
     $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
     ownerProfileBadge.hidden = !isOwner;
   }
+  // This panel is only a UI convenience; the API verifies the authenticated owner separately.
+  const ownerAdmin = (() => {
+    const isOwner = () => currentProfile?.registered === true &&
+      currentProfile.id === "AQ-0B4A5585" && currentProfile.publicId === "AQ-SVQPRO";
+    const style = document.createElement("style");
+    style.textContent = `
+      .aq-admin-open { width:100%; margin:12px 0; padding:13px; border:1px solid #d5a355; border-radius:12px; color:#ffe1a0; background:#152333; font-weight:700; }
+      .aq-admin-open[hidden] { display:none!important; }
+      .aq-admin-dialog { position:fixed; inset:0; margin:auto; width:min(94vw,600px); max-height:88dvh; overflow:auto; padding:16px; border:1px solid #e9c479; border-radius:18px; color:#eef6ff; background:#0b1524; }
+      .aq-admin-dialog:not([open]) { display:none; }
+      .aq-admin-dialog::backdrop { background:#030710d9; }
+      .aq-admin-dialog header,.aq-admin-search,.aq-admin-paging,.aq-admin-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .aq-admin-dialog header { justify-content:space-between; }
+      .aq-admin-dialog h2 { font-size:20px; margin:0; color:#ffe1a0; }
+      .aq-admin-dialog button { border:1px solid #70849a; background:#14283a; color:#f3faff; border-radius:8px; padding:8px 11px; cursor:pointer; font:inherit; }
+      .aq-admin-dialog button:disabled { opacity:.45; }
+      .aq-admin-dialog button.aq-admin-danger { border-color:#ff6574; color:#ff9da7; }
+      .aq-admin-counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+      .aq-admin-counts div { border:1px solid #324d63; border-radius:10px; padding:10px; display:grid; text-align:center; gap:4px; background:#122132; }
+      .aq-admin-counts strong { font-size:22px; color:#ffe1a0; }
+      .aq-admin-counts small,.aq-admin-player small { color:#b5c5d5; }
+      .aq-admin-search input { flex:1; min-width:90px; padding:10px; border:1px solid #406078; border-radius:8px; background:#0a1c2a; color:white; }
+      .aq-admin-player { display:grid; gap:8px; background:#132132; padding:12px; border:1px solid #31495d; border-radius:10px; margin:8px 0; overflow-wrap:anywhere; }
+      .aq-admin-player strong { font-size:16px; }
+      .aq-admin-player small { display:block; }
+      .aq-admin-paging { justify-content:space-between; margin-top:12px; }
+      .aq-admin-status { color:#ffb5ab; min-height:1.4em; margin:8px 0; }
+    `;
+    document.head.append(style);
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "aq-admin-open";
+    button.textContent = "⚙ لوحة إدارة اللاعبين"; button.hidden = true;
+    $("profilePage").append(button);
+    const dialog = document.createElement("dialog"); dialog.className = "aq-admin-dialog";
+    dialog.dir = "rtl"; dialog.setAttribute("aria-label", "لوحة إدارة اللاعبين");
+    dialog.innerHTML = '<header><h2>إدارة اللاعبين</h2><button type="button" data-admin-close>إغلاق</button></header><div class="aq-admin-counts"></div><form class="aq-admin-search"><input type="search" placeholder="البحث بالاسم أو الآيدي" maxlength="40" aria-label="بحث اللاعبين"><button type="submit">بحث</button></form><p class="aq-admin-status" aria-live="polite"></p><div class="aq-admin-list"></div><div class="aq-admin-paging"><button type="button" data-admin-prev>السابق</button><span data-admin-page></span><button type="button" data-admin-next>التالي</button></div>';
+    document.body.append(dialog);
+    const el = selector => dialog.querySelector(selector);
+    let page = 0, query = "", generation = 0, mutating = false;
+    function node(tag, value) { const e=document.createElement(tag); if (value !== undefined) e.textContent=String(value); return e; }
+    function close() { generation++; if (dialog.open) dialog.close(); el(".aq-admin-list").replaceChildren(); el(".aq-admin-counts").replaceChildren(); }
+    async function api(path, body) {
+      const response = await fetch("/api/admin/" + path, body === undefined
+        ? { credentials:"same-origin", cache:"no-store" }
+        : { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(result.error || "تعذّر الوصول إلى لوحة الإدارة.");
+      return result;
+    }
+    function status(message) { el(".aq-admin-status").textContent=message; }
+    function renderPlayer(p) {
+      const row=node("div"); row.className="aq-admin-player";
+      row.append(node("strong",p.name),node("small",(p.publicId||p.id)+" · "+(p.registered?"مسجّل":"ضيف")),
+        node("small","المستوى "+(1+Math.floor(p.xp/100))+" · XP "+p.xp+" · "+p.wins+" فوز / "+p.losses+" خسارة"),
+        node("small",p.owner?"حساب المالك":p.suspended?"حساب موقوف":p.play_banned?"محظور من اللعب":"نشط"));
+      if (!p.owner) {
+        const actions=node("div"); actions.className="aq-admin-actions";
+        for (const [action,label,danger] of [[p.play_banned?"unban_play":"ban_play",p.play_banned?"فك حظر اللعب":"حظر اللعب",!p.play_banned],[p.suspended?"restore":"suspend",p.suspended?"إعادة تفعيل الحساب":"إيقاف الحساب",!p.suspended]]) {
+          const b=node("button",label); b.type="button"; if(danger)b.className="aq-admin-danger";
+          b.onclick=async()=>{
+            if(mutating||!isOwner()||!dialog.open)return;
+            if(danger&&!window.confirm(label+" — "+p.name+"؟"))return;
+            mutating=true; b.disabled=true;
+            try { await api("players/"+encodeURIComponent(p.id)+"/moderate",{action}); if(dialog.open)await load(); }
+            catch(e){if(dialog.open)status(e.message);}
+            finally {mutating=false;b.disabled=false;}
+          };
+          actions.append(b);
+        }
+        row.append(actions);
+      }
+      return row;
+    }
+    async function load() {
+      if(!isOwner()||!dialog.open)return;
+      const version=++generation; status("جارٍ تحميل الحسابات…");
+      try {
+        const data=await api("players?q="+encodeURIComponent(query)+"&page="+page);
+        if(version!==generation||!dialog.open||!isOwner())return;
+        const counts=el(".aq-admin-counts"); counts.replaceChildren();
+        for(const [label,key] of [["كل الحسابات","total"],["المسجّلة","registered"],["الضيوف","guests"],["حظر اللعب","banned"],["الموقوفة","suspended"]]){
+          const tile=node("div");tile.append(node("strong",data.counts[key]),node("small",label));counts.append(tile);
+        }
+        el(".aq-admin-list").replaceChildren(...data.players.map(renderPlayer));
+        el("[data-admin-page]").textContent="صفحة "+(data.page+1);
+        el("[data-admin-prev]").disabled=page===0;el("[data-admin-next]").disabled=!data.hasMore;
+        status(data.players.length?"":"لا توجد حسابات مطابقة.");
+      }catch(e){if(version===generation&&dialog.open)status(e.message);}
+    }
+    el("[data-admin-close]").onclick=close;
+    dialog.addEventListener("close",()=>{generation++;el(".aq-admin-list").replaceChildren();el(".aq-admin-counts").replaceChildren();});
+    el(".aq-admin-search").onsubmit=e=>{e.preventDefault();query=el(".aq-admin-search input").value.trim();page=0;load();};
+    el("[data-admin-prev]").onclick=()=>{if(page>0){page--;load();}};
+    el("[data-admin-next]").onclick=()=>{page++;load();};
+    button.onclick=()=>{if(!isOwner())return;query="";page=0;el(".aq-admin-search input").value="";if(!dialog.open)dialog.showModal();load();};
+    return { sync(){button.hidden=!isOwner();if(!isOwner())close();}, close };
+  })();
   function renderProfile() {
     renderOwnerProfile(currentProfile);
+    ownerAdmin.sync();
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
     const level = 1 + Math.floor(xp / 100);
     $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";

@@ -10,7 +10,7 @@ const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
 const guestSessions = new Map();
 const attempts = new Map();
-const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp";
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended";
 let hashing = 0;
 
 class ApiError extends Error {
@@ -52,7 +52,7 @@ async function getSession(request) {
     return local && local.expires > Date.now() ? { ...local, hash } : null;
   }
   const { rows } = await pool.query(`SELECT ${fields}, s.expires_at FROM aqua_sessions s
-    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now()`, [hash]);
+    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended`, [hash]);
   if (!rows.length) return null;
   const { expires_at, ...profile } = rows[0];
   return { profile, expires: expires_at.getTime(), hash };
@@ -101,6 +101,9 @@ async function issueSession(client, profile, oldHash) {
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const expires = Date.now() + ttl;
   if (client) {
+    const locked = await client.query("SELECT play_banned, suspended FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
+    if (!locked.rows.length || locked.rows[0].suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
+    profile = { ...profile, ...locked.rows[0] };
     if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
     await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
       [hash, profile.id, new Date(expires)]);
@@ -110,7 +113,7 @@ async function issueSession(client, profile, oldHash) {
   }
   return { token, profile };
 }
-function installApi(app, { revoke, notify, lastRoom }) {
+function installApi(app, { revoke, notify, lastRoom, moderate }) {
   const api = express.Router();
   app.use("/api", api);
   api.use((req, res, next) => {
@@ -184,10 +187,12 @@ function installApi(app, { revoke, notify, lastRoom }) {
       WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), resolvePublicId(name)]);
     const record = rows[0];
     if (!(await verifyPassword(password, record?.password_hash))) fail(401, "اسم الحساب أو كلمة المرور غير صحيحة.");
+    if (record.suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
     const { password_hash, ...profile } = record;
     signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول حتى تتواصل مع أصدقائك." }));
+  require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });
   api.use((_req, res) => res.sendStatus(404));
   api.use((err, _req, res, _next) => {

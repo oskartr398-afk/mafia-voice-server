@@ -18,6 +18,7 @@ const WORLD_CHAT_LIMIT = 100;
 const { ROOM_TTL } = db;
 const writes = new Map();
 const retired = new WeakSet();
+const moderationCache = new Map();
 
 accounts.installApi(app, {
   lastRoom(id) {
@@ -30,7 +31,8 @@ accounts.installApi(app, {
   revoke(hash) {
     for (const ws of wss.clients) if (ws.sessionHash === hash) ws.close(4001, "Session ended");
   },
-  notify: notifyPlayer
+  notify: notifyPlayer,
+  moderate: moderatePlayer
 });
 app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -173,6 +175,34 @@ function note(room, text) {
   room.log = room.log.slice(-60);
 }
 function sendError(ws, message) { send(ws, { type: "error", message }); }
+function moderatePlayer(id, flags) {
+  moderationCache.set(id, flags);
+  const blocked = flags.play_banned || flags.suspended;
+  for (const ws of wss.clients) {
+    if (ws.identity?.id !== id) continue;
+    Object.assign(ws.identity, flags);
+    if (blocked) {
+      ws.roomId = null; ws.playerId = null;
+      send(ws, { type: "play_moderation", blocked: true, suspended: flags.suspended });
+    } else send(ws, { type: "play_moderation", blocked: false, suspended: false });
+    if (flags.suspended) ws.close(4001, "Account suspended");
+  }
+  if (!blocked) return;
+  for (const room of rooms.values()) {
+    if (!player(room, id)) continue;
+    room.players = room.players.filter(p => p.id !== id);
+    delete room.actions[id]; delete room.votes[id];
+    for (const [actor, action] of Object.entries(room.actions)) if (action.targetId === id) delete room.actions[actor];
+    for (const [actor, target] of Object.entries(room.votes)) if (target === id) delete room.votes[actor];
+    if (!room.players.length) dropRoom(room);
+    else {
+      if (room.hostId === id) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
+      if (["night","day"].includes(room.phase)) checkWinner(room);
+      broadcast(room);
+    }
+  }
+  broadcastWorld();
+}
 function worldSnapshot() {
   const online = new Map();
   for (const client of wss.clients) {
@@ -303,6 +333,12 @@ function action(room, ws, data) {
 function handle(ws, data) {
   const type = data.type;
   const { id: pid, name } = ws.identity;
+  const flags = moderationCache.get(pid) || ws.identity;
+  if (flags.suspended) return ws.close(4001, "Account suspended");
+  if (flags.play_banned && (["create_room","join_room","quick_match"].includes(type) || ws.roomId)) {
+    send(ws, { type: "play_moderation", blocked: true, suspended: false });
+    return sendError(ws, "تم حظرك من اللعب بواسطة الإدارة.");
+  }
   if (ws.roomId && (type === "create_room" || type === "quick_match" || (type === "join_room" && ws.roomId !== clean(data.roomId, 12).toUpperCase())))
     return sendError(ws, "غادر غرفتك الحالية أولاً.");
   if (type === "ping") { send(ws, { type: "pong", clientSentAt: Number(data.clientSentAt) || 0, serverTime: Date.now() }); return; }
@@ -427,10 +463,10 @@ server.on("upgrade", async (req, socket, head) => {
   if (!accounts.sameOrigin(req)) return reject("403 Forbidden");
   try {
     const session = await accounts.getSession(req);
-    if (!session) return reject("401 Unauthorized");
+    if (!session || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
     if (socket.destroyed) return;
     wss.handleUpgrade(req, socket, head, ws => {
-      ws.identity = session.profile;
+      ws.identity = { ...session.profile, ...moderationCache.get(session.profile.id) };
       ws.sessionHash = session.hash;
       ws.expires = session.expires;
       wss.emit("connection", ws);

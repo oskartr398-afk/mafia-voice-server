@@ -120,6 +120,36 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin, "messages/" + bid, a.cookie, message, 204);
   assert.equal((await api(server.origin, "messages/" + aid, b.cookie)).messages.length, 1);
   await api(server.origin, "messages/" + aid, other.cookie, undefined, 403);
+  // Administrative control requires the exact registered owner, never a lookalike or ordinary account.
+  await api(server.origin, "admin/players", other.cookie, undefined, 403);
+  await api(server.origin, "admin/players", accounts[2].cookie, undefined, 401);
+  await admin.query("INSERT INTO " + schema + ".aqua_players(id,name,login_name,password_hash) SELECT $1,$2,$3,password_hash FROM " + schema + ".aqua_players WHERE id=$4", ["AQ-0B4A5585","SVQPRO","svqpro",other.profile.id]);
+  const owner = await api(server.origin, "login", null, { name: "AQ-SVQPRO", password: "abc123" });
+  const directory = await api(server.origin, "admin/players", owner.cookie);
+  assert.equal(directory.counts.registered, 4);
+  assert.equal(directory.counts.guests, 4);
+  assert.ok(directory.players.some(p=>p.id===other.profile.id));
+  assert.ok(directory.players.every(p=>!("password_hash" in p)&&!("session" in p)));
+  const targetAdmin = "admin/players/" + other.profile.id + "/moderate";
+  await api(server.origin, targetAdmin, a.cookie, {action:"ban_play"}, 403);
+  await api(server.origin, "admin/players/AQ-SVQPRO/moderate", owner.cookie, {action:"suspend"}, 403);
+  const former = await connect(server.origin, other.cookie);
+  t.after(()=>former.ws.terminate());
+  former.send("create_room",{settings:{maxPlayers:6}});
+  await former.next(state(()=>true));
+  await api(server.origin, targetAdmin, owner.cookie, {action:"ban_play"});
+  const evicted=await former.next(m=>m.type==="play_moderation");
+  assert.equal(evicted.blocked,true);
+  former.send("create_room",{settings:{maxPlayers:6}});
+  await former.next(m=>m.type==="error");
+  assert.equal((await api(server.origin,"me",other.cookie)).profile.play_banned,true);
+  await api(server.origin, targetAdmin, owner.cookie, {action:"unban_play"});
+  assert.equal((await api(server.origin,"me",other.cookie)).profile.play_banned,false);
+  await api(server.origin, targetAdmin, owner.cookie, {action:"suspend"});
+  assert.equal((await api(server.origin,"me",other.cookie)).profile,null);
+  await api(server.origin,"login",null,{name:"Omar1",password:"abc123"},403);
+  await api(server.origin, targetAdmin, owner.cookie, {action:"restore"});
+  assert.equal((await api(server.origin,"login",null,{name:"Omar1",password:"abc123"})).profile.id,other.profile.id);
 
   let sockets = await Promise.all(accounts.map(p => connect(server.origin, p.cookie)));
   sockets[0].send("create_room", { settings: { maxPlayers: 6 } });
