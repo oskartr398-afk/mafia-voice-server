@@ -492,7 +492,27 @@
       if(view.classList.contains("hidden")||!view.clientHeight||!wrap||!panel)return;
       const style=getComputedStyle(view);
       const padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
-      const available=view.clientHeight-padding-(panel.offsetHeight-wrap.offsetHeight)-2;
+      let available=view.clientHeight-padding-(panel.offsetHeight-wrap.offsetHeight)-2;
+      // A full-height panel contains flexible whitespace; measuring its total
+      // height would count that whitespace as fixed UI and keep the board small.
+      if(window.matchMedia("(max-width:760px)").matches){
+        const players=wrap.closest(".players-panel"), referee=wrap.parentElement;
+        const px=(value)=>parseFloat(value)||0;
+        const outer=(el)=>{
+          if(!el||getComputedStyle(el).display==="none")return 0;
+          const s=getComputedStyle(el);
+          return el.offsetHeight+px(s.marginTop)+px(s.marginBottom);
+        };
+        const chrome=(el)=>{
+          const s=getComputedStyle(el);
+          return px(s.paddingTop)+px(s.paddingBottom)+px(s.borderTopWidth)+px(s.borderBottomWidth);
+        };
+        if(players&&referee){
+          const fixed=[...players.children].filter(el=>el!==referee).reduce((sum,el)=>sum+outer(el),0)
+            +[...referee.children].filter(el=>el!==wrap).reduce((sum,el)=>sum+outer(el),0);
+          available=view.clientHeight-padding-chrome(panel)-chrome(players)-chrome(referee)-fixed-20;
+        }
+      }
       const size=Math.max(250,Math.min(580,Math.floor(available)));
       if(wrap.style.getPropertyValue("--aq-table-fit")!==size+"px")wrap.style.setProperty("--aq-table-fit",size+"px");
     });
