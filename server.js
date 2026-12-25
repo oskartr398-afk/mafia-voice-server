@@ -41,8 +41,16 @@ app.get("/health", async (_req, res) => {
     res.json({ ok: true, service: "mafia-aqua", rooms: rooms.size, database: db.pool ? "connected" : "disabled" });
   } catch { res.status(503).json({ ok: false, database: "unavailable" }); }
 });
-app.use(express.static(path.join(__dirname, "public")));
-app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+// The native WebView must revalidate UI files after a release; keep image caching intact.
+app.use(express.static(path.join(__dirname, "public"), {
+  setHeaders(res, filePath) {
+    if (/\.(?:html?|css|js)$/i.test(filePath)) res.setHeader("Cache-Control", "no-store");
+  }
+}));
+app.get("*", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 const MAX_CHAT = 180;
 
 function id() { return crypto.randomBytes(8).toString("hex"); }

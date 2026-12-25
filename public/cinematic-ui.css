@@ -195,3 +195,19 @@ html,body{background:#070a0f!important}
 }
 /* Tablet/desktop can keep a comfortable maximum width, never a content-sized column. */
 @media(min-width:761px){#appDashboard{margin-inline:auto}}
+
+/* Phone fit v3: a definite available-height flex layout, independent of old sizing rules. */
+@media (max-width:760px){
+  html,body{width:100%!important}
+  body:has(#appDashboard:not(.hidden)){height:100vh!important;height:100dvh!important;min-height:0!important}
+  .shell:has(>#appDashboard:not(.hidden)){width:100%!important;max-width:none!important;min-height:0!important;flex:1 1 0!important;align-items:stretch!important;padding:5px!important}
+  #appDashboard:not(.hidden){display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;align-self:stretch!important;align-items:stretch!important;justify-content:flex-start!important;margin:0!important;padding:0 0 65px!important;overflow-y:auto!important;gap:0!important}
+  #appDashboard>.hub-page:not(.hidden){display:flex!important;flex-direction:column!important;flex:1 0 auto!important;width:100%!important;max-width:none!important;min-height:100%!important;align-self:stretch!important;align-items:stretch!important;margin:0!important;gap:7px!important}
+  #hubHomePage>.dashboard-hero{flex:1 0 220px!important;width:100%!important;max-width:none!important;min-height:220px!important}
+  #hubHomePage>.aq-home-profile,#hubHomePage>.hub-quick-grid,#hubHomePage>.hub-status-card{width:100%!important;max-width:none!important}
+  #worldPlayPage>.world-panel{flex:1 0 auto!important;width:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important}
+  #worldPlayPage .world-heading{flex:1 0 auto!important;min-height:150px!important}
+  #globalChatPage>.world-chat-card{flex:1 0 0!important;width:100%!important;max-width:none!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+  #globalChatPage .world-chat-messages{flex:1 1 0!important;min-height:150px!important;height:auto!important;max-height:none!important;overflow-y:auto!important}
+  #appDashboard>.hub-nav{left:5px!important;right:5px!important;width:auto!important;max-width:none!important;bottom:calc(env(safe-area-inset-bottom) + 4px)!important}
+}
