@@ -41,3 +41,10 @@
 #roomView [data-role=silencer] .aq-role-art,.aq-seat-role[data-role=silencer] i,#roomView [data-role=citizen_sniper] .aq-role-art,.aq-seat-role[data-role=citizen_sniper] i,#roomView [data-role=elder] .aq-role-art,.aq-seat-role[data-role=elder] i,#roomView [data-role=doctor] .aq-role-art,.aq-seat-role[data-role=doctor] i{background-image:url('/town-role-portraits.png')}
 #roomView [data-role=silencer] .aq-role-art,.aq-seat-role[data-role=silencer] i{background-position:left top}#roomView [data-role=citizen_sniper] .aq-role-art,.aq-seat-role[data-role=citizen_sniper] i{background-position:right top}#roomView [data-role=elder] .aq-role-art,.aq-seat-role[data-role=elder] i{background-position:left bottom}#roomView [data-role=doctor] .aq-role-art,.aq-seat-role[data-role=doctor] i{background-position:right bottom}
 #elderRevealBtn{margin-top:8px;background:#3c2d13;border:1px solid #ecc774;border-radius:8px;color:#fff1c6;font-weight:bold;padding:7px 10px;width:100%;font-size:12px}#elderRevealBtn[hidden]{display:none!important}
+
+.aq-referee-stages{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media(max-width:360px){.aq-referee-stages span{font-size:10px!important;padding:5px 1px!important}}
+.aq-referee[data-stage=defense]{border-color:#d9b564!important;box-shadow:0 0 22px #d8b45b20!important}.aq-referee[data-stage=defense] .aq-referee-avatar{border-color:#f4cf7c}
+#roomView .aq-defendant{outline:2px solid #e7bb65!important;outline-offset:2px}
+#roomView .aq-defendant.aq-speaker{outline-color:#73ffbe!important;box-shadow:0 0 22px #73ffbe80!important}
+.aq-defense-banner{padding:9px 11px;background:#342817;border:1px solid #a87c3d;border-radius:9px;color:#ffdfa0}.aq-defense-banner strong{font-size:14px}.aq-defense-banner p{color:#e8d4b0;font-size:12px;margin:4px 0 0}

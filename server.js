@@ -97,18 +97,19 @@ function canSpeak(room,p){
   if(!p?.alive)return false;
   if(room.phase==="lobby")return true;
   if(room.phase==="night")return ["intro","meeting"].includes(room.nightStep)&&isMafia(p);
-  return room.phase==="discussion"&&room.speakerId===p.id&&room.silencedId!==p.id;
+  return ["discussion","defense"].includes(room.phase)&&room.speakerId===p.id&&room.silencedId!==p.id;
 }
-function canCamera(room,p){return !!p?.alive&&(room.phase==="lobby"||room.phase==="discussion"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&isMafia(p));}
+function canCamera(room,p){return !!p?.alive&&(room.phase==="lobby"||["discussion","defense"].includes(room.phase)||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&isMafia(p));}
 function mediaAllowed(room,a,b){
   if(!a||!b||a.bot||b.bot||a.id===b.id||!a.connected||!b.connected)return false;
   if(room.phase==="lobby")return true;
   if(room.phase==="night")return ["intro","meeting"].includes(room.nightStep)&&a.alive&&b.alive&&isMafia(a)&&isMafia(b);
-  return room.phase==="discussion"&&a.alive&&b.alive;
+  return ["discussion","defense"].includes(room.phase)&&a.alive&&b.alive;
 }
+function eligibleVote(room,target){return !!target?.alive&&(!Array.isArray(room.voteCandidates)||room.voteCandidates.includes(target.id));}
 function countVotes(room){
   const counts={};
-  for(const [voter,target] of Object.entries(room.votes||{}))if(player(room,voter)?.alive&&target&&player(room,target)?.alive&&voter!==target)counts[target]=(counts[target]||0)+(player(room,voter).role==="elder"&&room.elderRevealed===voter?3:1);
+  for(const [voter,target] of Object.entries(room.votes||{}))if(player(room,voter)?.alive&&target&&eligibleVote(room,player(room,target))&&voter!==target)counts[target]=(counts[target]||0)+(player(room,voter).role==="elder"&&room.elderRevealed===voter?3:1);
   return counts;
 }
 function send(ws, payload) {
@@ -125,13 +126,15 @@ function publicRoom(room, viewerId) {
     jokerUsed:me?.role==="joker"?!!room.jokerUsed:undefined,
     shotUsed:me?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"&&MAFIA_ONE_SHOT), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
     myNightAction: room.phase==="night"&&visible&&["joker","silence","kill","protect","citizen_shot"].includes(room.nightStep)?room.nightStep:null,
-    canSpeak:canSpeak(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:room.phase==="discussion"?room.speakerId:null,
-    voteCounts:room.phase==="day"?votes:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
+    canSpeak:canSpeak(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
+    ballotStage:room.ballotStage||1, voteCandidates:room.phase==="day"&&Array.isArray(room.voteCandidates)?room.voteCandidates.filter(id=>player(room,id)?.alive):null,
+    defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
+    voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
     players: room.players.map(p => ({
       id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot,
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
       revealedRole: room.phase==="ended"||(!p.alive&&room.phase!=="lobby")||room.elderRevealed===p.id ? p.role : undefined,
-      teammateRole: mafiaIds.includes(p.id)?p.role:undefined, silenced:room.phase==="discussion"&&room.silencedId===p.id,
+      teammateRole: mafiaIds.includes(p.id)?p.role:undefined, silenced:["discussion","defense","day"].includes(room.phase)&&room.silencedId===p.id,
       isMafia: mafiaIds.includes(p.id), isHost: p.id === room.hostId,
       ready: p.ready, micOn: (p.id===viewerId||mediaIds.includes(p.id))&&p.micOn&&canSpeak(room,p), cameraOn: (p.id===viewerId||mediaIds.includes(p.id))&&p.cameraOn&&canCamera(room,p)
     })),
@@ -248,7 +251,7 @@ function moderatePlayer(id, flags) {
     if (!room.players.length) dropRoom(room);
     else {
       if (room.hostId === id) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
-      if (["night","discussion","day"].includes(room.phase)) checkWinner(room);
+      if (["night","discussion","defense","day"].includes(room.phase)) checkWinner(room);
       broadcast(room);
     }
   }
@@ -279,15 +282,16 @@ function resetRound(room) {
 function clearPhaseTimer(room) { if (room.phaseTimer) clearTimeout(room.phaseTimer); if(room.botTimer)clearTimeout(room.botTimer);room.botTimer=null; room.phaseTimer = null; room.phaseEndsAt = null; }
 function schedulePhase(room, remainingMs) {
   clearPhaseTimer(room);
-  const duration = room.phase === "night" ? nightSeconds(room.nightStep) : room.phase === "discussion" ? (Math.max(1,Math.min(180,Number(process.env.MAFIA_DISCUSSION_SECONDS)||60))) : room.settings.daySeconds;
+  const duration = room.phase === "night" ? nightSeconds(room.nightStep) : room.phase === "discussion" ? (Math.max(1,Math.min(180,Number(process.env.MAFIA_DISCUSSION_SECONDS)||60))) : room.phase==="defense"?Math.max(1,Math.min(30,Number(process.env.MAFIA_DEFENSE_SECONDS)||30)):room.settings.daySeconds;
   let delay = remainingMs ?? duration * 1000;
-  if(room.training){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(room.phase==="discussion"&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2000);}
+  if(room.training){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2000);}
 
   room.remainingMs = null;
   room.phaseEndsAt = Date.now() + delay;
   room.phaseTimer = setTimeout(() => {
     if (room.phase === "night") advanceNight(room);
     else if (room.phase === "discussion") advanceSpeaker(room);
+    else if (room.phase === "defense") advanceDefense(room);
     else if (room.phase === "day") resolveVote(room);
     broadcast(room);
   }, delay);
@@ -313,17 +317,17 @@ function scheduleBots(room) {
       }
       if(actors.every(p=>room.actions[step+":"+p.id]))advanceNight(room);
       broadcast(room);
-    }else if(phase==="discussion"){
+    }else if(["discussion","defense"].includes(phase)){
       const p=player(room,speaker);
       if(!p?.bot)return;
       const suspect=botPick(alive(room).filter(x=>x.id!==p.id&&(!isMafia(p)||!isMafia(x))));
-      const lines=["أراقب التصويت قبل أن أقرر.","دعونا ننتبه لمن يغيّر رأيه.","أحتاج لسماع بقية اللاعبين.",suspect?"عندي شك بالمقعد "+suspect.seat+"، لكن لا يوجد دليل قاطع.":"أنتظر الأدلة."];
+      const lines=phase==="defense"?["أنا لست متأكداً لماذا اخترتموني. أعيدوا النظر في الأدلة.","لا تستعجلوا بإقصائي، راجعوا النقاش والتصويت السابق.","أطلب منكم إعادة التفكير قبل الإقصاء."]:["أراقب التصويت قبل أن أقرر.","دعونا ننتبه لمن يغيّر رأيه.","أحتاج لسماع بقية اللاعبين.",suspect?"عندي شك بالمقعد "+suspect.seat+"، لكن لا يوجد دليل قاطع.":"أنتظر الأدلة."];
       room.chat.push({id:id(),playerId:p.id,name:p.name,message:botPick(lines),at:Date.now()});room.chat=room.chat.slice(-80);
       broadcast(room);
     }else if(phase==="day"){
       for(const bot of alive(room).filter(p=>p.bot)){
         if(Object.prototype.hasOwnProperty.call(room.votes,bot.id))continue;
-        let candidates=alive(room).filter(p=>p.id!==bot.id&&(!isMafia(bot)||!isMafia(p)));
+        let candidates=alive(room).filter(p=>eligibleVote(room,p)&&p.id!==bot.id&&(!isMafia(bot)||!isMafia(p)));
         if(bot.role==="elder"&&!room.elderRevealed)room.elderRevealed=bot.id;
         room.votes[bot.id]=botPick(candidates)?.id||null;
       }
@@ -372,7 +376,7 @@ function startGame(room) {
   room.players = participants;
   room.gameId = crypto.randomUUID();
   room.roster = room.training?[]:participants.map(p => ({ id: p.id, side: isMafia(p) ? "mafia" : "town" }));
-  room.round = 1; room.winner = null; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[]; resetRound(room);
+  room.round = 1; room.winner = null; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[];room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
   note(room, "الحكم الإلكتروني: تم توزيع الأدوار سراً. لا يمكن للمضيف تجاوز المراحل.");
   note(room, "بدأت اللعبة. حلّ الليل على المدينة..."); schedulePhase(room);
 }
@@ -419,7 +423,7 @@ function resolveNight(room) {
   note(room,"الحكم: بدأ النقاش. لكل مقعد حي دقيقة حديث خاصة؛ المقعد المسكّت لا يتحدث هذا النهار.");advanceSpeaker(room);
 }
 function beginVote(room) {
-  room.phase="day";room.votes={};room.speakerId=null;
+  room.phase="day";room.votes={};room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseCounts={};
   room.refereeNotice="انتهى النقاش. لكل لاعب اختيار واحد، وشيخ الصالحين بعد الكشف له ثلاثة أصوات.";
   room.players.forEach(p=>p.micOn=false);
   note(room,"الحكم: بدأ التصويت.");schedulePhase(room);
@@ -427,25 +431,47 @@ function beginVote(room) {
 function sendToPlayer(roomId, playerId, payload) {
   for (const ws of wss.clients) if (ws.roomId === roomId && ws.playerId === playerId && ws.readyState === WebSocket.OPEN) send(ws, payload);
 }
-function resolveVote(room) {
-  const counts=countVotes(room);
-  const ranked = Object.entries(counts).sort((a,b) => b[1] - a[1]);
-  if (!ranked.length || (ranked[1] && ranked[0][1] === ranked[1][1])) {
-    room.refereeNotice = ranked.length ? "انتهى التصويت بالتعادل. لم يُطرد أحد." : "لم يُسجّل أي صوت لإقصاء لاعب. لم يُطرد أحد.";
-    note(room, room.refereeNotice);
-  } else {
-    const target = player(room, ranked[0][0]);
-    if (target && target.alive) {
-      target.alive = false;
-      target.micOn=false;
-      room.refereeNotice="تم إخراج " + target.name + " من المدينة ("+ranked[0][1]+" صوت).";
-      note(room, room.refereeNotice);
+function beginDefense(room,ids,counts,nextStage){
+  room.phase="defense";room.defenseCandidates=ids.slice();room.defenseQueue=ids.slice().sort((a,b)=>player(room,a).seat-player(room,b).seat);
+  room.defenseCounts=counts;room.nextBallotStage=nextStage;room.speakerId=null;
+  note(room,"الحكم: فرصة دفاع 30 ثانية لكل لاعب حصل على أعلى الأصوات.");
+  advanceDefense(room);
+}
+function advanceDefense(room){
+  room.players.forEach(p=>p.micOn=false);
+  while(room.defenseQueue?.length){
+    const id=room.defenseQueue.shift(),p=player(room,id);
+    if(p?.alive&&p.connected){
+      room.speakerId=id;room.refereeNotice="دور التبرير للمقعد "+p.seat+" · "+p.name+(room.silencedId===id?" (دفاع كتابي بسبب التسكيت)":"");
+      schedulePhase(room);return;
     }
   }
-  if (checkWinner(room)) return;
-  room.phase = "night"; room.round += 1; room.nightStep="meeting";room.blockedId=null;room.silencedId=null;room.speakerId=null;resetRound(room);
+  room.speakerId=null;
+  const restricted=room.nextBallotStage===3;
+  room.voteCandidates=restricted?(room.defenseCandidates||[]).filter(id=>player(room,id)?.alive):null;
+  if(restricted&&!room.voteCandidates.length){finishBallot(room,null,0,"غادر جميع مرشحي التصويت النهائي.");return;}
+  room.phase="day";room.ballotStage=room.nextBallotStage||2;room.votes={};
+  room.refereeNotice=restricted?"تصويت حاسم بين المتعادلين فقط.":"انتهى الدفاع. أعد التصويت، ويمكنك تغيير اختيارك.";
+  note(room,"الحكم: "+room.refereeNotice);schedulePhase(room);
+}
+function finishBallot(room,target,count,message){
+  if(target?.alive){target.alive=false;target.micOn=false;room.refereeNotice="تم إخراج "+target.name+" من المدينة ("+count+" صوت).";}
+  else room.refereeNotice=message||"لم يُطرد أحد.";
+  note(room,room.refereeNotice);
+  room.defenseCandidates=[];room.defenseQueue=[];room.voteCandidates=null;room.defenseCounts={};room.nextBallotStage=null;
+  if(checkWinner(room))return;
+  room.phase="night";room.round+=1;room.nightStep="meeting";room.blockedId=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;resetRound(room);
   room.players.forEach(p=>{p.micOn=false;p.cameraOn=false;});
-  note(room, "عاد الليل. على أصحاب الأدوار السرية تنفيذ مهامهم."); schedulePhase(room);
+  note(room,"عاد الليل. على أصحاب الأدوار السرية تنفيذ مهامهم.");schedulePhase(room);
+}
+function resolveVote(room) {
+  const counts=countVotes(room),ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  if(!ranked.length){finishBallot(room,null,0,"لم يُسجّل أي صوت لإقصاء لاعب. لم يُطرد أحد.");return;}
+  const top=ranked.filter(x=>x[1]===ranked[0][1]).map(x=>x[0]),stage=room.ballotStage||1;
+  if(stage===1){beginDefense(room,top,counts,top.length>1?3:2);return;}
+  if(stage===2&&top.length>1){beginDefense(room,top,counts,3);return;}
+  if(top.length>1){finishBallot(room,null,0,"استمر التعادل في التصويت الحاسم. لم يُطرد أحد.");return;}
+  finishBallot(room,player(room,top[0]),ranked[0][1]);
 }
 function action(room, ws, data) {
   const p = player(room, ws.playerId);
@@ -465,8 +491,9 @@ function action(room, ws, data) {
     if(expected==="joker"){room.jokerUsed=true;room.blockedId=target.id;advanceNight(room);broadcast(room);return;}
     if(nightActors(room).every(x=>room.actions[expected+":"+x.id]))advanceNight(room);
   } else if (room.phase === "day" && data.action === "vote") {
+    if((data.ballot!==undefined&&data.ballot!==(room.ballotStage||1))||(data.ballot===undefined&&(room.ballotStage||1)!==1))return sendError(ws,"انتهى هذا التصويت. اختر في التصويت الجديد.");
     if (Object.prototype.hasOwnProperty.call(room.votes, p.id)) return sendError(ws, "لقد صوّت بالفعل في هذه الجولة.");
-    if (!data.abstain && (!target || !target.alive || target.id === p.id)) return sendError(ws, "اختر لاعباً حياً آخر أو امتنع عن التصويت.");
+    if (!data.abstain && (!eligibleVote(room,target) || target.id === p.id)) return sendError(ws, "اختر مقعداً مرشحاً صالحاً أو امتنع عن التصويت.");
     room.votes[p.id] = data.abstain ? null : target.id;
     if (alive(room).every(x => Object.prototype.hasOwnProperty.call(room.votes,x.id))) resolveVote(room);
   } else return sendError(ws, "لا يمكن تنفيذ هذا الإجراء في هذه المرحلة.");
@@ -554,7 +581,7 @@ function handle(ws, data) {
       room.players.push({ id: pid, name: name, seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
     if (wasOffline) room.hostId = pid;
-    if (!room.phaseTimer && ["night","discussion","day"].includes(room.phase)) schedulePhase(room, room.remainingMs);
+    if (!room.phaseTimer && ["night","discussion","defense","day"].includes(room.phase)) schedulePhase(room, room.remainingMs);
     ws.roomId = room.id; ws.playerId = pid; broadcast(room); return;
   }
   if (ws.roomId !== room.id || !player(room, ws.playerId)) return sendError(ws, "انضم للغرفة أولاً.");
@@ -566,7 +593,7 @@ function handle(ws, data) {
     if (room.hostId === p.id && room.players.length) room.hostId = room.players[0].id;
     if (!room.players.length) dropRoom(room);
     else {
-      if (["night", "discussion", "day"].includes(room.phase)) checkWinner(room);
+      if (["night", "discussion", "defense", "day"].includes(room.phase)) checkWinner(room);
       broadcast(room);
     }
     ws.roomId = null; ws.playerId = null; broadcastWorld(); return;
@@ -575,7 +602,7 @@ function handle(ws, data) {
   if (type === "toggle_camera") { if(data.cameraOn&&!canCamera(room,p))return sendError(ws,"الكاميرا محجوبة في هذه المرحلة."); p.cameraOn = Boolean(data.cameraOn); broadcast(room, false); return; }
   if (type === "chat") {
     if (!p.alive && room.phase !== "lobby" && room.phase !== "ended") return sendError(ws, "المقصيون لا يمكنهم المشاركة في نقاش الأحياء.");
-    if (["night","day"].includes(room.phase)||room.phase==="discussion"&&!canSpeak(room,p)) return sendError(ws,"الحكم: الدردشة متاحة لصاحب دور الحديث فقط.");
+    if (["night","day"].includes(room.phase)||room.phase==="discussion"&&!canSpeak(room,p)||room.phase==="defense"&&room.speakerId!==p.id) return sendError(ws,"الحكم: الدردشة متاحة لصاحب دور الحديث فقط.");
     const message = maskChat(clean(data.message, MAX_CHAT));
     if (!message) return;
     room.chat.push({ id:id(), playerId:p.id, name:p.name, message, at:Date.now() });
@@ -592,14 +619,14 @@ function handle(ws, data) {
     room.elderRevealed=p.id;note(room,"كشف شيخ الصالحين بطاقته: "+p.name+". تصويته من الآن بثلاثة أصوات.");broadcast(room);return;
   }
   if (type === "night_action" || type === "vote") {
-    action(room, ws, { action: type === "vote" ? "vote" : data.action, targetId: data.targetId, abstain:data.abstain===true, defer:data.defer===true, round:data.round, phase:data.phase }); return;
+    action(room, ws, { action: type === "vote" ? "vote" : data.action, targetId: data.targetId, abstain:data.abstain===true, defer:data.defer===true, round:data.round, phase:data.phase, ballot:data.ballot }); return;
   }
   if (type === "host_next") {
     return sendError(ws, "الحكم الإلكتروني وحده ينهي المرحلة عند انتهاء الوقت أو اكتمال الاختيارات.");
   }
   if(type==="training_end_turn"){
-    if(!room.training||p.id!==room.hostId||room.phase!=="discussion"||room.speakerId!==p.id)return sendError(ws,"إنهاء الحديث متاح لدورك في التدريب فقط.");
-    advanceSpeaker(room);broadcast(room);return;
+    if(!room.training||p.id!==room.hostId||!["discussion","defense"].includes(room.phase)||room.speakerId!==p.id)return sendError(ws,"إنهاء الحديث متاح لدورك في التدريب فقط.");
+    if(room.phase==="defense")advanceDefense(room);else advanceSpeaker(room);broadcast(room);return;
   }
   if(type==="training_restart"){
     if(!room.training||p.id!==room.hostId)return sendError(ws,"هذا الخيار خاص بالتدريب.");
@@ -607,11 +634,11 @@ function handle(ws, data) {
   }
   if (type === "restart") {
     if (p.id !== room.hostId) return sendError(ws, "المضيف فقط يستطيع إعادة الجولة.");
-    if (["night","discussion","day"].includes(room.phase)) return sendError(ws, "الحكم: لا يمكن إعادة جولة جارية.");
+    if (["night","discussion","defense","day"].includes(room.phase)) return sendError(ws, "الحكم: لا يمكن إعادة جولة جارية.");
     clearPhaseTimer(room);
     room.players.forEach(x => { x.role = null; x.alive = true; });
     room.gameId = null; room.roster = []; room.remainingMs = null;
-    room.phase = "lobby"; room.round = 0; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null; resetRound(room);
+    room.phase = "lobby"; room.round = 0; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
     note(room, "تمت إعادة الغرفة إلى الردهة."); broadcast(room); return;
   }
   if (type === "rtc_signal") {
@@ -657,7 +684,7 @@ wss.on("connection", ws => {
       if (!room.players.length) dropRoom(room);
       else {
         if (room.hostId === ws.playerId) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
-        if (["night", "discussion", "day"].includes(room.phase)) checkWinner(room);
+        if (["night", "discussion", "defense", "day"].includes(room.phase)) checkWinner(room);
         broadcast(room);
       }
     }

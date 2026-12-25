@@ -358,12 +358,12 @@
     const scoreState={phase:room.phase,round:room.round};
     if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
     previousScoreState=scoreState;
-    const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", discussion:"النهار · النقاش", day:"التصويت", ended:"انتهت اللعبة" };
+    const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", discussion:"النهار · النقاش", defense:"فرصة التبرير", day:room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول", ended:"انتهت اللعبة" };
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
-    $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
+    $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "defense" ? "فرصة التبرير" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
     $("trainingTools").hidden=!room.training;
-    $("trainingEndTurn").hidden=!(room.training&&room.phase==="discussion"&&room.speakerId===playerId);
+    $("trainingEndTurn").hidden=!(room.training&&["discussion","defense"].includes(room.phase)&&room.speakerId===playerId);
     $("nightCurtainTrainingRestart").hidden=!room.training;
     $("copyCodeBtn").hidden=!!room.training;
     renderReferee(me);
@@ -371,8 +371,8 @@
     const markup=room.players.map(p=>{
       const label=p.revealedRole?roleInfo[p.revealedRole]?.[1]:p.silenced?"مكتوم":room.speakerId===p.id?"دور الحديث":p.isMafia&&p.id!==playerId?roleInfo[p.teammateRole]?.[1]||"زميل المافيا":p.id===playerId?"أنت":p.isHost?"المضيف":p.connected?"متصل":"غير متصل";
       const tone=((Number(p.seat)||1)-1)%8, eligible=seatEligible(p), selected=(room.phase==="day"?room.myVoteTarget:room.myAction?.targetId)===p.id, concealed=room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&!p.isMafia;
-      const extra=(room.phase==="day"?'<span class="aq-seat-votes">✓ '+(room.voteCounts?.[p.id]||0)+'</span>':"")+(p.revealedRole?'<span class="aq-seat-role" data-role="'+esc(p.revealedRole)+'"><i></i><b>'+esc(roleInfo[p.revealedRole]?.[1]||"")+'</b></span>':"");
-      return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(p.bot?' aq-bot-seat':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+(p.id==='AQ-0B4A5585'?' aq-royal-player':'')+(eligible?' aq-seat-target':'')+(selected?' aq-seat-selected':'')+(room.speakerId===p.id?' aq-speaker':'')+(concealed?' aq-seat-concealed':'')+'" data-player="'+p.id+'" '+(eligible?'role="button" tabindex="0"':'')+'><span class="aq-seat-number">'+p.seat+'</span><div class="aq-seat-extra">'+extra+'</div><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+esc(p.micOn?"🎙 يتحدث الآن":label)+'</small></div>';
+      const extra=(["day","defense"].includes(room.phase)?'<span class="aq-seat-votes">✓ '+(room.voteCounts?.[p.id]||0)+'</span>':"")+(p.revealedRole?'<span class="aq-seat-role" data-role="'+esc(p.revealedRole)+'"><i></i><b>'+esc(roleInfo[p.revealedRole]?.[1]||"")+'</b></span>':"");
+      return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(p.bot?' aq-bot-seat':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+(p.id==='AQ-0B4A5585'?' aq-royal-player':'')+(eligible?' aq-seat-target':'')+(selected?' aq-seat-selected':'')+(room.speakerId===p.id?' aq-speaker':'')+(room.phase==="defense"&&room.defenseCandidates?.includes(p.id)?' aq-defendant':'')+(concealed?' aq-seat-concealed':'')+'" data-player="'+p.id+'" '+(eligible?'role="button" tabindex="0"':'')+'><span class="aq-seat-number">'+p.seat+'</span><div class="aq-seat-extra">'+extra+'</div><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+esc(p.micOn?"🎙 يتحدث الآن":label)+'</small></div>';
     }).join("");
     if(grid.dataset.markup !== markup){
       const template=document.createElement("template"); template.innerHTML=markup;
@@ -417,7 +417,7 @@
     $("nightCurtainRole").textContent=roleInfo[room.myRole]?.[1]||"";
     if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");}
     $("pushToTalk").disabled = !speak;
-    $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak;
+    $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
     $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
     $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : "الصوت الجماعي";
     $("voiceHint").textContent = !speak ? "الحكم أغلق الميكروفون في هذه المرحلة" : micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
@@ -431,9 +431,9 @@
     $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
   }
   function canSpeak(){return Boolean(room?.canSpeak);}
-  function seatEligible(p){if(!room||!p?.alive||!room.players.find(x=>x.id===playerId)?.alive)return false;const action=room.phase==="day"?"vote":room.myNightAction;if(!action||room.phase==="day"&&room.myVoteCast||room.phase==="night"&&room.myAction)return false;return (p.id!==playerId||["protect","silence"].includes(action))&&!(action==="kill"&&p.isMafia);}
+  function seatEligible(p){if(!room||!p?.alive||!room.players.find(x=>x.id===playerId)?.alive)return false;const action=room.phase==="day"?"vote":room.myNightAction;if(!action||room.phase==="day"&&room.myVoteCast||room.phase==="night"&&room.myAction||room.phase==="day"&&Array.isArray(room.voteCandidates)&&!room.voteCandidates.includes(p.id))return false;return (p.id!==playerId||["protect","silence"].includes(action))&&!(action==="kill"&&p.isMafia);}
   let pendingSeat="";
-  function selectSeat(id){const p=room?.players.find(x=>x.id===id);if(!seatEligible(p))return;const key=room.id+":"+room.round+":"+room.phase+":"+room.nightStep;if(pendingSeat===key)return;pendingSeat=key;setTimeout(()=>{if(pendingSeat===key)pendingSeat="";},1800);send(room.phase==="day"?"vote":"night_action",{action:room.phase==="day"?"vote":room.myNightAction,targetId:id,round:room.round,phase:room.phase});}
+  function selectSeat(id){const p=room?.players.find(x=>x.id===id);if(!seatEligible(p))return;const key=room.id+":"+room.round+":"+room.phase+":"+room.nightStep+":"+room.ballotStage;if(pendingSeat===key)return;pendingSeat=key;setTimeout(()=>{if(pendingSeat===key)pendingSeat="";},1800);send(room.phase==="day"?"vote":"night_action",{action:room.phase==="day"?"vote":room.myNightAction,targetId:id,round:room.round,phase:room.phase,ballot:room.ballotStage});}
   $("playersGrid").addEventListener("click",e=>{const seat=e.target.closest("[data-player]");if(seat)selectSeat(seat.dataset.player);});
   $("playersGrid").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const seat=e.target.closest("[data-player]");if(seat){e.preventDefault();selectSeat(seat.dataset.player);}}});
   $("nightCurtainLeave").onclick=()=>$("leaveBtn").click();
@@ -441,7 +441,8 @@
     const stages={lobby:["بانتظار اللاعبين","تحتاج الغرفة إلى ستة لاعبين متصلين على الأقل. المضيف يبدأ المباراة."],
       night:["الجولة "+room.round+" · حلّ الليل","أصحاب الأدوار الخاصة ينفذون مهامهم سراً. الحكم ينهي الليل عند اكتمال المهام أو انتهاء الوقت."],
       discussion:["الجولة "+room.round+" · دور الحديث",room.canSpeak?"دورك الآن! لديك دقيقة للحديث.":"استمع إلى صاحب المقعد الذي يتحدث. كل مقعد له دقيقة خاصة."],
-      day:["الجولة "+room.round+" · التصويت","صوّت للاعب واحد أو امتنع. ينتهي التصويت عند اكتمال الأصوات أو انتهاء الوقت."],
+      defense:["فرصة التبرير · 30 ثانية",room.canSpeak?"دورك: حاول إقناع اللاعبين بتغيير أصواتهم.":room.canDefendText?"دورك: دافع عن نفسك كتابةً لأنك مسكّت.":"استمع إلى دفاع صاحب المقعد قبل إعادة التصويت."],
+      day:[room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول",room.ballotStage===3?"اختَر من المقاعد المتعادلة فقط، أو امتنع.":room.ballotStage===2?"يمكنك تغيير اختيارك بعد سماع الدفاع.":"صوّت للاعب واحد أو امتنع. لا إقصاء قبل الدفاع."],
       ended:[room.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا","انتهت المباراة. ظهرت أدوار اللاعبين على الطاولة."]};
     let [title,instruction]=stages[room.phase]||stages.lobby;
     if(room.phase==="night"){const desc={intro:["تعريف فريق المافيا","تعرّف إلى فريقك خلال 10 ثوانٍ."],meeting:["اجتماع المافيا","تحدثوا سراً وخططوا مع فريقكم."],joker:["دور الجوكر","عطّل قدرة لاعب في هذه الليلة مرة واحدة في المباراة."],silence:["دور العرّاب","اضغط على مقعد لكتم صوته طوال النهار."],kill:["اختيار هدف المافيا","اضغط على المقعد المستهدف. النتيجة تظهر عند شروق الشمس."],protect:["دور الطبيب","اضغط على مقعد لتحميه، ويمكن حماية نفسك."],citizen_shot:["دور قناص المواطنين","اضغط على مقعد أو أجّل الطلقة إلى ليلة قادمة."]}[room.nightStep];if(desc)[title,instruction]=desc;}
@@ -458,16 +459,17 @@
     if(!room||room.phase==="lobby"){area.innerHTML=room?.training?'<p class="muted">المقاعد ممتلئة بلاعبين آليين. اضغط ابدأ اللعبة.</p>':'<p class="muted">تحتاجون 6 لاعبين على الأقل.</p>';return;}
     if(room.phase==="ended"){area.innerHTML='<div class="action-title">🏆 '+(room.winner==="town"?"فاز أهل المدينة!":"فازت المافيا!")+'</div>';return;}
     if(!me?.alive){area.innerHTML='<p class="muted">تم إقصاؤك. تابع اللعبة بصمت.</p>';return;}
+    if(room.phase==="defense"){area.innerHTML='<div class="aq-defense-banner"><strong>⚖ فرصة التبرير · 30 ثانية</strong><p>'+(room.canSpeak?"دورك الآن، تحدث للدفاع عن نفسك.":room.canDefendText?"أنت مسكّت: يمكنك الدفاع كتابةً في الدردشة.":"استمع إلى اللاعب صاحب أعلى الأصوات.")+'</p></div>';return;}
     if(room.phase==="discussion"){area.innerHTML='<div class="action-title">'+(me.silenced?"🔇 تم تسكيتك لهذا النهار":room.canSpeak?"🎙 دورك في الحديث":"استمع إلى صاحب دور الحديث")+'</div>';return;}
     const action=room.phase==="day"?"vote":room.myNightAction,acted=room.phase==="day"?room.myVoteCast:room.myAction;
     if(acted){area.innerHTML='<div class="aq-action-done">✓ تم تسجيل اختيارك</div>';return;}
     if(!action){area.innerHTML='<p class="muted">'+(room.nightStep==="intro"||room.nightStep==="meeting"?"تواصل مع فريق المافيا فقط.":"انتظر انتهاء المرحلة.")+'</p>';return;}
-    const title={vote:"اضغط على مقعد للتصويت",kill:"اضغط على مقعد لاختيار الهدف",protect:"اضغط على مقعد للحماية",citizen_shot:"اضغط على مقعد للقنص أو أجّل الطلقة",silence:"اضغط على مقعد للتسكيت",joker:"اضغط على مقعد لتعطيل قدرته"}[action];
+    const title={vote:room.ballotStage===3?"صوّت لأحد المتعادلين":room.ballotStage===2?"أعد التصويت بعد الدفاع":"اضغط على مقعد للتصويت",kill:"اضغط على مقعد لاختيار الهدف",protect:"اضغط على مقعد للحماية",citizen_shot:"اضغط على مقعد للقنص أو أجّل الطلقة",silence:"اضغط على مقعد للتسكيت",joker:"اضغط على مقعد لتعطيل قدرته"}[action];
     area.innerHTML='<div class="action-title">'+title+(action==="vote"?' · '+room.voteCount+'/'+room.referee.living:'')+'</div><p class="muted">اختيار واحد مؤكد لكل دور.</p>'+(action==="vote"?'<button class="target-btn aq-abstain">امتناع عن التصويت</button>':room.canDefer?'<button class="target-btn aq-defer">تأجيل الطلقة</button>':"");
-    const abstain=area.querySelector(".aq-abstain");if(abstain)abstain.onclick=()=>{abstain.disabled=true;send("vote",{abstain:true,round:room.round,phase:room.phase});};
+    const abstain=area.querySelector(".aq-abstain");if(abstain)abstain.onclick=()=>{abstain.disabled=true;send("vote",{abstain:true,round:room.round,phase:room.phase,ballot:room.ballotStage});};
     const defer=area.querySelector(".aq-defer");if(defer)defer.onclick=()=>{defer.disabled=true;send("night_action",{action:room.myNightAction,defer:true,round:room.round,phase:room.phase});};
   }
-  function mayHear(id){return !!room?.mediaIds?.includes(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||room.phase==="discussion"&&room.speakerId===id);}
+  function mayHear(id){return !!room?.mediaIds?.includes(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||["discussion","defense"].includes(room.phase)&&room.speakerId===id);}
   function syncPeers() {
     if (!room) return;
     const ids = room.mediaIds||[];
@@ -626,7 +628,7 @@
   document.addEventListener("keyup",e=>{if(e.code==="Space")stopTalking();});
   function updatePhaseClock() {
     const el=$("phaseClock"); if(!el || !room) return;
-    if(!room.phaseEndsAt || !["night","discussion","day"].includes(room.phase)){el.textContent="--:--";$("refereeClock").textContent="--:--";el.classList.remove("urgent");return;}
+    if(!room.phaseEndsAt || !["night","discussion","defense","day"].includes(room.phase)){el.textContent="--:--";$("refereeClock").textContent="--:--";el.classList.remove("urgent");return;}
     const seconds=Math.max(0,Math.ceil((room.phaseEndsAt-Date.now())/1000));
     el.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
     $("refereeClock").textContent=el.textContent;

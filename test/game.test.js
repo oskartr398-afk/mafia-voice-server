@@ -10,7 +10,7 @@ const path = require("node:path");
 async function startServer(databaseUrl) {
   const child = spawn(process.execPath, ["server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "1", MAFIA_NIGHT_STAGE_SECONDS: "3" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "1", MAFIA_NIGHT_STAGE_SECONDS: "3", MAFIA_DEFENSE_SECONDS:"2" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const origin = await new Promise((resolve, reject) => {
@@ -229,6 +229,16 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal(weighted.voteCounts[accounts[mafia].profile.id],3);
   for (const [i, socket] of sockets.entries()) if(i!==mafia&&i!==elder)
     socket.send("vote", { targetId: accounts[mafia].profile.id,round:1,phase:"day" });
+  const defense=(await sockets[mafia].next(state(r=>r.phase==="defense"))).room;
+  assert.equal(defense.speakerId,accounts[mafia].profile.id);
+  assert.equal(defense.canSpeak,true);
+  assert.ok(defense.players.find(p=>p.id===accounts[mafia].profile.id).alive);
+  assert.equal(defense.defenseCandidates.length,1);
+  const revote=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="day"&&r.ballotStage===2))));
+  assert.ok(revote.every(m=>!m.room.myVoteCast&&m.room.voteCandidates===null));
+  sockets[elder].send("vote",{targetId:accounts[mafia].profile.id,round:1,phase:"day",ballot:1});
+  await sockets[elder].next(m=>m.type==="error");
+  for(const [i,socket] of sockets.entries())socket.send("vote",i===mafia?{abstain:true,ballot:2}:{targetId:accounts[mafia].profile.id,ballot:2});
   const result=await sockets[0].next(state(r => r.phase === "ended" && r.winner === "town"));
   assert.ok(result.room.players.every(p=>p.revealedRole));
   assert.equal(result.room.phaseEndsAt,null);
@@ -287,7 +297,18 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   const voted=(await sockets[elder].next(state(r=>r.phase==="day"&&r.myVoteCast))).room;
   assert.equal(voted.voteCounts[id(citizens[2])],3);
   sockets[elder].send("vote",{targetId:id(mafia)});await sockets[elder].next(m=>m.type==="error");
-  for(const [i,socket] of sockets.entries())if(i!==elder&&i!==sniper)socket.send("vote",{abstain:true});
+  const tiedVoters=start.map((_,i)=>i).filter(i=>![elder,sniper,citizens[0]].includes(i)).slice(0,3);
+  for(const [i,socket] of sockets.entries())if(i!==elder&&i!==sniper)socket.send("vote",tiedVoters.includes(i)?{targetId:id(citizens[0]),ballot:1}:{abstain:true,ballot:1});
+  const mutedDefense=(await sockets[citizens[0]].next(state(r=>r.phase==="defense"&&r.speakerId===id(citizens[0])))).room;
+  assert.equal(mutedDefense.canSpeak,false);assert.equal(mutedDefense.canDefendText,true);
+  assert.deepEqual(new Set(mutedDefense.defenseCandidates),new Set([id(citizens[0]),id(citizens[2])]));
+  assert.equal(mutedDefense.voteCounts[id(citizens[0])],3);
+  const otherDefense=(await sockets[citizens[2]].next(state(r=>r.phase==="defense"&&r.speakerId===id(citizens[2])))).room;
+  assert.equal(otherDefense.canSpeak,true);
+  const runoff=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="day"&&r.ballotStage===3))));
+  assert.deepEqual(new Set(runoff[elder].room.voteCandidates),new Set([id(citizens[0]),id(citizens[2])]));
+  sockets[elder].send("vote",{targetId:id(mafia),ballot:3});await sockets[elder].next(m=>m.type==="error");
+  for(const [i,socket] of sockets.entries())if(i!==sniper)socket.send("vote",i===elder?{targetId:id(citizens[2]),ballot:3}:{abstain:true,ballot:3});
   await sockets[silencer].next(state(r=>r.round===2&&r.nightStep==="silence"));
   sockets[silencer].send("night_action",{action:"silence",targetId:id(citizens[0])});
   const assistant=(await sockets[mafia].next(state(r=>r.round===2&&r.nightStep==="kill"))).room;
@@ -322,7 +343,14 @@ test("Solo training fills bots, runs private turns, and does not affect profile"
   const vote=(await socket.next(state(r=>r.phase==="day"&&r.voteCount>0))).room;
   assert.ok(vote.voteCount>=1);
   socket.send("vote",{targetId:day.players.find(p=>p.alive&&p.bot).id});
-  await socket.next(state(r=>r.phase==="ended"||r.round===2));
+  for(let stage=1;stage<3;){
+    const update=(await socket.next(state(r=>r.phase==="ended"||r.round===2||r.phase==="day"&&r.ballotStage>stage))).room;
+    if(update.phase==="ended"||update.round===2)break;
+    stage=update.ballotStage;
+    const candidate=update.players.find(p=>p.bot&&p.alive&&(!update.voteCandidates||update.voteCandidates.includes(p.id)));
+    socket.send("vote",candidate?{targetId:candidate.id,ballot:stage}:{abstain:true,ballot:stage});
+    if(stage===3){await socket.next(state(r=>r.phase==="ended"||r.round===2));break;}
+  }
   socket.send("training_restart");
   const restarted=(await socket.next(state(r=>r.training&&r.phase==="night"&&r.round===1))).room;
   assert.equal(restarted.myRole,"citizen_sniper");assert.equal(restarted.shotUsed,false);
