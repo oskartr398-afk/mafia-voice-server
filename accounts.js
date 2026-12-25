@@ -9,7 +9,7 @@ const cookieName = "mafia_session";
 const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
 const attempts = new Map();
-const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended";
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.avatar_jpeg AS avatar";
 let hashing = 0;
 
 class ApiError extends Error {
@@ -108,12 +108,13 @@ async function issueSession(client, profile, oldHash) {
 function installApi(app, { revoke, notify, lastRoom, moderate }) {
   const api = express.Router();
   app.use("/api", api);
+  const smallJson=express.json({limit:"8kb"}), avatarJson=express.json({limit:"80kb"});
   api.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (req.method !== "GET" && !sameOrigin(req)) return res.sendStatus(403);
     if (req.method === "POST" && !req.is("application/json")) return res.sendStatus(415);
     next();
-  }, express.json({ limit: "8kb" }));
+  }, (req,res,next)=>(req.path==="/profile/avatar"?avatarJson:smallJson)(req,res,next));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   api.use((req, res, next) => getSession(req).then(session => { req.session = session; next(); }, next));
   function profileResult(profile) { return { profile: withPublicId(profile), roomId: profile ? lastRoom(profile.id) : null }; }
@@ -169,6 +170,17 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول بحسابك أولاً." }));
+  api.post("/profile/avatar", route(async(req,res)=>{
+    limited("avatar:"+req.session.profile.id,10,600000);
+    const avatar=req.body?.avatar;
+    if(typeof avatar!=="string"||avatar.length>65000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))fail(400,"اختر صورة شخصية صالحة.");
+    const encoded=avatar.slice("data:image/jpeg;base64,".length);
+    const bytes=Buffer.from(encoded,"base64");
+    if(bytes.length<100||bytes.toString("base64")!==encoded||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)fail(400,"الصورة غير صالحة.");
+    const result=await pool.query("UPDATE aqua_players SET avatar_jpeg=$2 WHERE id=$1 AND login_name IS NOT NULL AND NOT suspended",[req.session.profile.id,avatar]);
+    if(!result.rowCount)fail(401,"سجّل الدخول من جديد.");
+    res.sendStatus(204);
+  }));
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

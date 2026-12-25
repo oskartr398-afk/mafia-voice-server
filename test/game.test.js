@@ -165,7 +165,17 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   const other = await api(server.origin, "register", null, { name: "Omar1", password: "abc123" });
   await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
-  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "Sara1");
+  const dossier=await api(server.origin,"players/"+bid,a.cookie);
+  assert.equal(dossier.name,"Sara1");
+  assert.deepEqual(dossier.profile,{xp:0,wins:0,losses:0,avatar:null});
+  assert.ok(!("password_hash" in dossier)&&!("login_name" in dossier)&&!("role" in dossier));
+  await api(server.origin,"players/"+bid,null,undefined,401);
+  await api(server.origin,"profile/avatar",a.cookie,{avatar:"<script>"},400);
+  await api(server.origin,"profile/avatar",null,{avatar:"invalid"},401);
+  const jpeg="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDzKiiivWPFP//Z";
+  await api(server.origin,"profile/avatar",b.cookie,{avatar:jpeg},204);
+  assert.equal((await api(server.origin,"players/"+bid,a.cookie)).profile.avatar,jpeg);
+  assert.equal((await api(server.origin,"me",b.cookie)).profile.avatar,jpeg);
   const target = "friends/" + bid;
   await api(server.origin, target + "/request", a.cookie, {}, 204);
   await api(server.origin, target + "/accept", a.cookie, {}, 409);
@@ -173,6 +183,8 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin, "messages/" + aid, b.cookie, undefined, 403);
   await api(server.origin, "friends/" + aid + "/accept", b.cookie, {}, 204);
   assert.equal((await api(server.origin, "friends", a.cookie)).friends[0].id, bid);
+  assert.equal((await api(server.origin,"players/"+bid,a.cookie)).relation,"friend");
+  assert.equal((await api(server.origin,"players/"+aid,b.cookie)).relation,"friend");
   const message = { text: "موعد المباراة اليوم", clientId: randomUUID() };
   await api(server.origin, "messages/" + bid, a.cookie, message, 204);
   await api(server.origin, "messages/" + bid, a.cookie, message, 204);

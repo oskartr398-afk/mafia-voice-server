@@ -65,3 +65,16 @@ button:disabled { opacity: .62; }
 .dm-line time { display: block; color: #a8c6d4; font-size: 10px; margin-top: 2px; }
 #friendsPage { padding-bottom: 70px; }
 [hidden].social-panel, .account-form [hidden], #authModes[hidden] { display: none !important; }
+
+
+/* Public player dossiers; owner retains the exclusive gold/red theme. */
+.aq-player-visitor:not(.aq-player-royal){border-color:#46c8ee!important;background:linear-gradient(145deg,#102a3e,#09121e)!important;box-shadow:0 0 28px #22c7ff44!important}
+.aq-player-visitor .aq-player-portrait{position:relative;display:grid;place-items:center;width:84px;height:84px;border:2px solid #52c9ee;border-radius:50%;background:#132e45;color:#a5edff;font-size:32px;font-weight:800;overflow:hidden}
+.aq-player-visitor .aq-player-portrait img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;border:0!important;box-shadow:none!important;border-radius:50%}
+.aq-player-visitor.aq-player-royal .aq-player-portrait{border:3px solid #ffe4a1;box-shadow:0 0 0 3px #96601f,0 0 18px #efb74c80}
+.aq-player-visitor:not(.aq-player-royal) .aq-royal-visitor-stats div{border-color:#438ba6}
+.aq-player-visitor:not(.aq-player-royal) .aq-royal-visitor-stats strong{color:#83e6ff}
+dialog.aq-player-visitor .aq-royal-visitor-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.aq-player-visitor:not(.aq-player-royal) button{border-color:#58c8e9;color:#b8f2ff}
+.aq-player-visitor .aq-player-relation{color:#8eeac5;font-size:12px}
+.aq-player-visitor .aq-player-add{width:100%}

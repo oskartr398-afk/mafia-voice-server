@@ -179,3 +179,8 @@
 #roomView #cameraHint{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 #roomView .local-camera{display:none!important}
 @media(max-width:360px){#roomView .aq-room-meta{gap:3px 4px}#roomView .aq-room-phase{font-size:9px}#roomView .aq-room-buttons .small{padding:3px 5px}}
+
+#roomView #playersGrid .player-card.aq-profile-seat{cursor:pointer}
+#roomView #playersGrid .player-card .avatar{position:relative;overflow:hidden}
+#roomView #playersGrid .aq-seat-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+#roomView #playersGrid .aq-seat-photo.loaded{opacity:1}

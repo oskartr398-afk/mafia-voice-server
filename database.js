@@ -73,6 +73,7 @@ async function initialize() {
         xp integer NOT NULL DEFAULT 0,
         CHECK ((login_name IS NULL) = (password_hash IS NULL))
       );
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS avatar_jpeg text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
       CREATE TABLE IF NOT EXISTS aqua_admin_actions (
