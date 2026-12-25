@@ -88,7 +88,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Install web and Capacitor dependencies
         run: npm ci
@@ -97,7 +97,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Configure Android permissions and signing
         shell: bash
@@ -106,6 +106,13 @@ jobs:
           from pathlib import Path
           import re
           import subprocess
+          sdk = Path("android/variables.gradle")
+          sdk.write_text(re.sub(r"((?:compile|target)SdkVersion\s*=\s*)\d+", r"\g<1>36", sdk.read_text()))
+          # AGP 8.10 supports API 36 with the Gradle 8.11.1 wrapper already in Capacitor 7.
+          for target in ["android/build.gradle", "node_modules/@capacitor/android/capacitor/build.gradle"]:
+              plugin = Path(target)
+              plugin.write_text(re.sub(r"com.android.tools.build:gradle:[0-9.]+",
+                                       "com.android.tools.build:gradle:8.10.1", plugin.read_text()))
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
           permissions = """
@@ -174,6 +181,21 @@ jobs:
         run: |
           cd android
           ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Verify Play target and signatures
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        shell: bash
+        run: |
+          set -eu
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          tools_dir="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools_dir/apksigner" verify "$apk"
+          "$tools_dir/aapt" dump badging "$apk" > "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -F "package: name='com.mafiaaqua.game'" "$RUNNER_TEMP/mafia-aqua-badging"
+          jarsigner -verify "$aab" > "$RUNNER_TEMP/mafia-aqua-bundle-verify"
+          grep -F "jar verified." "$RUNNER_TEMP/mafia-aqua-bundle-verify"
 
       - name: Publish signed release files
         if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
