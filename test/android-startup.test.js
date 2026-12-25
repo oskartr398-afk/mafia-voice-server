@@ -1,0 +1,48 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const vm = require("node:vm");
+
+test("Android sync installs native loading screen without changing remote origin", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aqua-startup-"));
+  try {
+    const root = path.resolve(__dirname, "..");
+    const script = path.join(tmp, "scripts/android-startup.cjs");
+    const target = path.join(tmp, "android/app/src/main/java/com/mafiaaqua/game/MainActivity.java");
+    fs.mkdirSync(path.dirname(script), { recursive: true });
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(root, "scripts/android-startup.cjs"), script);
+    fs.copyFileSync(path.join(root, "capacitor.config.json"), path.join(tmp, "capacitor.config.json"));
+    fs.writeFileSync(target, "original");
+    const run = platform => spawnSync(process.execPath, [script], {
+      env: { ...process.env, CAPACITOR_PLATFORM_NAME: platform }, encoding: "utf8"
+    });
+    assert.equal(run("ios").status, 0);
+    assert.equal(fs.readFileSync(target, "utf8"), "original");
+    const result = run("android");
+    assert.equal(result.status, 0, result.stderr);
+    const java = fs.readFileSync(target, "utf8");
+    const origin = new URL(require(path.join(root, "capacitor.config.json")).server.url).origin;
+    assert.ok(java.includes('SERVER = "' + origin + '"'));
+    assert.ok(java.includes("extends BridgeActivity"));
+    assert.ok(java.includes("web.loadUrl(SERVER"));
+    assert.ok(java.includes("serverHealthy()"));
+    const match = java.match(/READY_JS = ("[^"]+")\s*\+\s*JSONObject\.quote\(SERVER\)\s*\+\s*("[^"]+");/);
+    assert.ok(match, "readiness expression is present");
+    const js = JSON.parse(match[1]) + JSON.stringify(origin) + JSON.parse(match[2]);
+    const evaluate = (pageOrigin, state, ids) => vm.runInNewContext(js, {
+      location: { origin: pageOrigin },
+      document: { readyState: state, getElementById: id => ids.includes(id) ? {} : null }
+    });
+    const ids = ["welcomeView", "appDashboard", "roomView"];
+    assert.equal(evaluate(origin, "complete", []), false, "Render loading/error page stays hidden");
+    assert.equal(evaluate(origin, "loading", ids), false, "partially loaded game stays hidden");
+    assert.equal(evaluate("https://example.org", "complete", ids), false, "foreign page stays hidden");
+    assert.equal(evaluate(origin, "complete", ids), true, "game can be shown");
+    assert.equal(run("android").status, 0, "repeat sync succeeds");
+    assert.equal(fs.readFileSync(target, "utf8"), java, "repeat sync is idempotent");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});

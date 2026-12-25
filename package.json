@@ -6,7 +6,8 @@
     "start": "node server.js",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "capacitor:sync:after": "node scripts/android-startup.cjs"
   },
   "dependencies": {
     "express": "^4.21.0",
