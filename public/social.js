@@ -234,7 +234,12 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       button.dataset.socialAction = type; button.dataset.peer = person.id;
       button.textContent = label; buttons.append(button);
     }
-    row.append(info, buttons); return row;
+    const portrait = document.createElement("span"); portrait.className = "aq-friend-avatar";
+    portrait.textContent = (person.name || "?").slice(0, 1).toUpperCase();
+    const image = document.createElement("img"); image.alt = ""; image.loading = "lazy";
+    image.src = "/api/players/" + encodeURIComponent(person.id) + "/avatar";
+    image.onerror = () => image.remove(); portrait.append(image);
+    row.append(portrait, info, buttons); return row;
   }
   async function loadFriends() {
     const version = ++directoryVersion;

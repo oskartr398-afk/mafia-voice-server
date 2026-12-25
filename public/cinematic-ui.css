@@ -1,0 +1,141 @@
+
+/* Mafia Aqua 27 — cinematic skin. No game state, permission or transport changes. */
+:root{--aq-gold:#d4aa67;--aq-line:#95734588;--aq-ink:#080d14;--aq-cyan:#8ceaff}
+html,body{background:#070a0f!important}
+.ambient.a1{background:radial-gradient(ellipse at 0% 15%,#601b24 0%,transparent 43%),radial-gradient(ellipse at 100% 80%,#133e58 0%,transparent 55%),#070a0f!important}
+.ambient.a2{opacity:.16!important}
+.topbar{background:linear-gradient(105deg,#15100f,#0a141d 55%,#13100e)!important;border-bottom:1px solid #af874b85!important;box-shadow:0 4px 18px #0009}
+.brand b{color:#f0d3a0!important;text-shadow:0 1px 4px #000}
+.brand-mark{border-color:#c5a269!important;background:linear-gradient(145deg,#1b2b36,#0b1118)!important;color:#eed3a5!important}
+.server-chip{border-color:#8a6f4877!important;background:#07111b!important}
+#appDashboard{max-width:780px;margin-inline:auto}
+#appDashboard .hub-page{gap:9px;position:relative}
+#appDashboard .hub-page.hidden{display:none!important}
+#appDashboard .hub-page-heading{padding:14px 13px;margin:0 0 8px;background:linear-gradient(90deg,#07111be6,#0b1016a0),url('/cinema/city.webp') center/cover;border:1px solid var(--aq-line);border-radius:12px;min-height:68px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 5px 18px #0008}
+#appDashboard .hub-page-heading h2{font-size:clamp(21px,6vw,31px)!important;margin:0!important;color:#f2e6ce!important;line-height:1.2}
+#appDashboard .hub-page-heading h2 em{color:#f4ce90!important}
+#appDashboard .hub-page-heading .card-kicker{display:none}
+#appDashboard .hub-page-heading p{font-size:12px;margin:6px 0 0;color:#c4cbd2;line-height:1.4}
+#appDashboard .hub-nav{background:linear-gradient(180deg,#17202a,#080d13)!important;border:1px solid #967542aa!important;box-shadow:0 -5px 24px #000c,inset 0 1px #d9bc7340;border-radius:12px!important}
+#appDashboard .hub-nav-item{border-radius:7px!important;color:#b2bac0!important}
+#appDashboard .hub-nav-item span{color:#bfa274!important}
+#appDashboard .hub-nav-item.active{background:linear-gradient(180deg,#1e5066,#0c2637)!important;border:1px solid #8cedff9c!important;box-shadow:inset 0 0 10px #49c7ff40,0 0 12px #34b9e533;color:#e7fcff!important}
+#appDashboard .hub-nav-item.active span{color:#b8f5ff!important}
+#hubHomePage .aq-home-profile{display:flex!important;align-items:center;text-align:start;gap:10px;min-height:64px;padding:7px 12px!important;margin:0!important;border:1px solid #b48a5199!important;border-radius:10px;background:linear-gradient(110deg,#1d1415,#0d202c 70%,#171316)!important;color:#f7e5c1;box-shadow:inset 0 1px #e3c28433}
+#hubHomePage .aq-home-profile>span.aq-home-portrait{display:grid;place-items:center;position:relative;width:45px;height:45px;flex:0 0 45px;border:2px solid #d7b574;border-radius:50%;background:#17212b;overflow:hidden;color:#e5c98e;font-size:20px}
+.aq-home-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aq-home-portrait [hidden]{display:none!important}
+#hubHomePage .aq-home-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px;align-items:flex-start;color:#f7e5c1}
+#hubHomePage .aq-home-info b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hubHomePage .aq-home-info small{font-size:10px;color:#b7c7d0}
+#hubHomePage .aq-home-level{display:flex;flex-direction:column;align-items:center;color:#eac58a;padding:0 8px;border-inline-start:1px solid #95734577}
+#hubHomePage .aq-home-level small{font-size:9px}#hubHomePage .aq-home-level strong{font-size:19px;line-height:1.1}
+#hubHomePage .aq-home-profile i{font-size:22px;color:#d4b57e}
+#hubHomePage .dashboard-hero{display:flex!important;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;isolation:isolate;overflow:hidden;min-height:clamp(260px,88vw,460px);padding:16px!important;margin:0!important;border:1px solid #b08c556b!important;border-radius:14px;background:linear-gradient(0deg,#060a10 0%,#080d14b0 18%,transparent 55%),url('/cinema/home.webp') center 37%/cover no-repeat!important;box-shadow:0 8px 24px #0009,inset 0 0 30px #0008}
+.aq-cinematic-logo{display:flex;flex-direction:column;align-items:center;font-family:Georgia,serif;letter-spacing:.12em;line-height:.84;text-shadow:0 3px 7px #000,0 0 22px #9e713a75;filter:drop-shadow(0 2px 1px #000);margin-bottom:12px}
+.aq-cinematic-logo strong{font-size:clamp(36px,12vw,70px);color:#f7e1ae;font-weight:900}
+.aq-cinematic-logo>span{font-size:clamp(23px,7vw,43px);color:#bdced9;font-weight:700;letter-spacing:.13em}
+.aq-cinematic-logo em{color:#e5b366;font-style:normal}
+#hubHomePage .dashboard-actions{width:100%;max-width:450px;display:grid;gap:6px;margin:0!important}
+#hubHomePage .dashboard-play,#worldPlayPage .world-match-btn,#roomView #startBtn{background:linear-gradient(180deg,#83ddec,#278fb3 48%,#064265)!important;border:1px solid #c5ffff!important;border-radius:8px!important;box-shadow:0 0 14px #36cbf855,inset 0 2px #e1ffff75,0 4px 0 #061821!important;color:#07141c!important;font-weight:900;min-height:48px}
+#hubHomePage .dashboard-play{font-size:18px!important}
+#hubHomePage .hub-welcome-strip{display:none!important}
+#hubHomePage .hub-quick-grid{gap:6px;margin:0}
+#hubHomePage .hub-feature-card{isolation:isolate;position:relative;overflow:hidden;min-height:86px!important;padding:10px 5px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--aq-line)!important;background:linear-gradient(0deg,#0a1019,#142333)!important;border-radius:9px!important;box-shadow:inset 0 1px #ffe0a522,0 4px 10px #0007}
+#hubHomePage .hub-feature-card>span{font-size:25px!important;color:#e4c389!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#hubHomePage .hub-feature-card b{font-size:12px!important;color:#f3e9d7}
+#hubHomePage .hub-feature-card small,#hubHomePage .hub-feature-card i{display:none!important}
+#hubHomePage .feature-play{background:linear-gradient(0deg,#07121c,#0a152577),url('/cinema/lobby.webp') center/cover!important}
+#hubHomePage .feature-chat{background:linear-gradient(0deg,#0c1019,#140c1680),url('/cinema/lounge.webp') center/cover!important}
+#hubHomePage .feature-rules{background:linear-gradient(0deg,#0c1019,#10101b70),url('/cinema/office.webp') center/cover!important}
+#hubHomePage .hub-status-card{min-height:42px;padding:7px 10px!important;border-color:var(--aq-line)!important;background:#0b141eea!important;border-radius:8px;margin:0!important}
+#hubHomePage .hub-status-card small{font-size:9px}
+#worldPlayPage .hub-page-heading{background:linear-gradient(90deg,#080c14bb,#080c14b5),url('/cinema/lobby.webp') center/cover}
+#worldPlayPage .world-panel{padding:9px!important;border:1px solid var(--aq-line);border-radius:12px;background:linear-gradient(180deg,#111820,#070d14)!important;gap:9px}
+#worldPlayPage .world-heading{min-height:170px;align-items:flex-end;padding:12px;border:1px solid #b48a5166;border-radius:8px;background:linear-gradient(0deg,#090c13 0%,#090c1370 38%,transparent 85%),url('/cinema/lobby.webp') center/cover}
+#worldPlayPage .world-heading .card-kicker,#worldPlayPage .world-heading p{display:none}
+#worldPlayPage .world-heading h2{font-size:18px!important;color:#f6e3bc!important;margin:0}
+#worldPlayPage .world-online{padding:7px!important;min-width:60px;background:#071726e8!important;border-color:#82cae676!important;border-radius:8px}
+#worldPlayPage .world-online strong{font-size:23px}
+#worldPlayPage .world-match-btn{padding:9px!important;min-height:58px;margin:8px 0}
+#worldPlayPage .world-match-btn span{background:#0715265e;border-color:#ddf9ffa0;color:#f4feff}
+#worldPlayPage .world-match-btn small{color:#102f3e!important}
+.aq-match-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:5px 0 10px}
+#worldPlayPage .hub-private-room-btn{width:100%;min-height:45px;margin:0!important;padding:7px!important;font-size:12px;line-height:1.4;border-radius:8px;background:linear-gradient(#312027,#160e16)!important;border:1px solid #ac825a!important;color:#f6d9a5!important}
+#worldPlayPage #openTrainingSetupBtn{background:linear-gradient(#283344,#111924)!important;border-color:#a4acb3!important;color:#e1f5ff!important}
+#worldPlayPage .world-rooms-head{padding:7px 5px;color:#f1d7ad}
+#worldPlayPage .world-room-item{background:#0e1822!important;border-color:var(--aq-line)!important;border-radius:7px}
+#globalChatPage .hub-page-heading{background:linear-gradient(90deg,#0a101499,#090a10dd),url('/cinema/lounge.webp') center/cover}
+#globalChatPage .world-chat-card{border:1px solid var(--aq-line)!important;border-radius:12px;padding:9px!important;background:linear-gradient(#090d14bb,#080e15f2),url('/cinema/lounge.webp') center/cover!important}
+#globalChatPage .world-chat-head{padding:8px 6px!important;margin-bottom:6px;border-color:#c4a16c55}
+#globalChatPage .world-chat-head b{color:#f6d7a1;font-size:13px}
+#globalChatPage .world-chat-messages{height:clamp(200px,49dvh,500px)!important;min-height:180px;max-height:none;gap:10px;padding:9px 2px;overflow-y:auto}
+#globalChatPage .world-chat-line{display:flex!important;align-items:flex-start;gap:8px;border:0!important;background:none!important;padding:0!important}
+.aq-chat-avatar,.aq-friend-avatar{display:grid;place-items:center;position:relative;flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#2e2724,#112a39);border:1px solid #cba972;color:#f4dfb8;font-style:normal;font-weight:700;overflow:hidden}
+.aq-chat-bubble{display:grid;gap:4px;max-width:calc(100% - 42px);min-width:0;padding:8px 10px;border-radius:4px 12px 12px 12px;background:#172831e6;border:1px solid #77684e88}
+#globalChatPage .aq-chat-bubble b{color:#f3d094;font-size:12px}
+#globalChatPage .aq-chat-bubble span{color:#e0e7eb;overflow-wrap:anywhere}
+#globalChatPage .aq-chat-bubble time{color:#a3a9ae;font-size:9px;text-align:end}
+#globalChatPage .world-chat-form input,#friendsPage input{background:#070e16!important;border:1px solid var(--aq-line)!important;border-radius:8px}
+#globalChatPage .world-chat-form button,#friendsPage .social-form button{background:linear-gradient(#66bdcb,#1a6487)!important;color:#08131b;border:1px solid #b4e8e8;border-radius:8px}
+#globalChatPage .hub-chat-rules{background:#10171feb!important;border-color:var(--aq-line)!important;padding:8px 10px}
+#friendsPage .hub-page-heading{background:linear-gradient(90deg,#09121b80,#080d14d9),url('/cinema/office.webp') center/cover}
+#friendsPage .social-panel{border:1px solid var(--aq-line)!important;border-radius:10px!important;background:linear-gradient(135deg,#161e28,#0a111a)!important;padding:11px!important;margin:8px 0!important}
+#friendsPage .social-panel h3{font-size:16px!important;color:#f0d4ab;margin:0 0 8px}
+#friendsPage .friend-row{display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px 8px;align-items:center;padding:8px 0;border-color:#b48a514d}
+.aq-friend-avatar{width:38px;height:38px;grid-row:1}
+.aq-friend-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#friendsPage .friend-row>div:first-of-type{min-width:0}
+#friendsPage .friend-row strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#friendsPage .friend-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:5px}
+#friendsPage .friend-actions button{font-size:11px!important;padding:6px 8px!important;border:1px solid #a9895866;background:#172c39;color:#e8d5ae;border-radius:6px}
+#gameRulesPage .hub-page-heading{background:linear-gradient(90deg,#080e1488,#0d0b12d9),url('/cinema/city.webp') center/cover}
+#gameRulesPage .rules-directory{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.aq-rule-card{min-width:0;overflow:hidden;border:1px solid #bd995f91;border-radius:8px;background:linear-gradient(#1e2831,#0c1219);box-shadow:0 4px 9px #0008}
+.aq-rule-card summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:0 6px 7px;cursor:pointer;list-style:none}
+.aq-rule-card summary::-webkit-details-marker{display:none}
+.aq-rule-art{width:calc(100% + 12px);margin:0 -6px 3px;aspect-ratio:1.18;grid-column:1/-1;display:block;background-image:url('/role-portraits.png');background-size:200% 200%;background-position:0 0;border-bottom:1px solid #c29d5e7d}
+.aq-rule-card b{font-size:13px;color:#ecd2a5;line-height:1.3}
+.aq-rule-icon{color:#eac17d;font-size:17px}
+.aq-rule-card p{font-size:12px;line-height:1.5;color:#c4d0d6;margin:0;padding:8px;border-top:1px solid #8d724b55}
+.aq-rule-card[data-role="mafia"] .aq-rule-art{background-image:url('/advanced-roles.png');background-position:0 100%}
+.aq-rule-card[data-role="sniper"] .aq-rule-art{background-image:url('/advanced-roles.png');background-position:100% 0}
+.aq-rule-card[data-role="silencer"] .aq-rule-art{background-image:url('/town-role-portraits.png');background-position:0 0}
+.aq-rule-card[data-role="doctor"] .aq-rule-art{background-image:url('/town-role-portraits.png');background-position:100% 100%}
+.aq-rule-card[data-role="citizen_sniper"] .aq-rule-art{background-image:url('/town-role-portraits.png');background-position:100% 0}
+.aq-rule-card[data-role="elder"] .aq-rule-art{background-image:url('/town-role-portraits.png');background-position:0 100%}
+.aq-rule-card[data-role="citizen"] .aq-rule-art{background-position:100% 100%}
+.aq-rule-card[data-role="win"] .aq-rule-art{background:url('/cinema/lobby.webp') center/cover}
+#gameRulesPage .hub-rules-note{font-size:12px;border-color:var(--aq-line);background:#101b23}
+#homeView .hero-copy{background:linear-gradient(0deg,#090e17e8,#090e1755),url('/cinema/lobby.webp') center/cover;border:1px solid var(--aq-line);border-radius:12px;padding:15px}
+#homeView .entry-card,#welcomeView .welcome-card{background:linear-gradient(145deg,#141e27ef,#080d15fa)!important;border-color:var(--aq-line)!important}
+#welcomeView{background:linear-gradient(#06101c55,#0a0d16c9),url('/cinema/home.webp') center/cover;border-radius:12px}
+#roomView .players-panel{background:linear-gradient(#090c12cc,#080d14ee),url('/cinema/lobby.webp') center/cover!important;border:1px solid #b58b52a6!important;box-shadow:inset 0 0 25px #000b,0 5px 20px #0009}
+#roomView .aq-room-strip{border-color:#aa87584a}
+#roomView #playersGrid:before{inset:5%;background:url('/cinema/table.webp') center/cover no-repeat!important;border:1px solid #ca9d60a0;border-radius:50%;box-shadow:0 0 15px #b5874c66,0 0 30px #000b}
+#roomView[data-phase="night"] #playersGrid:before{background:linear-gradient(#091b483b,#0a0d2a25),url('/cinema/table.webp') center/cover no-repeat!important}
+#roomView[data-phase="day"] #playersGrid:before{background:linear-gradient(#c7812520,#a0761610),url('/cinema/table.webp') center/cover no-repeat!important}
+#roomView #playersGrid .player-card{background:radial-gradient(ellipse at 50% 22%,#26313b,#090d15 75%);border:1px solid #b99a64a8;box-shadow:0 3px 12px #000b}
+#roomView #playersGrid .player-card:not(.camera-live) .avatar{width:52%;border-color:#d7b478;background:#0e1822}
+#roomView #playersGrid .player-card b{max-width:95%;font-size:clamp(9px,2.6vw,12px);text-shadow:0 1px 3px #000;line-height:1.1}
+#roomView #playersGrid .empty-seat{background:#090f19e8;border:1px dashed #c7a36a91;color:#bfa16b}
+#roomView #playersGrid .player-card.aq-royal-player{border-color:#e0b265}
+#roomView .aq-table-wrap .aq-referee-main{filter:drop-shadow(0 2px 3px #000);width:45%}
+#roomView .aq-table-wrap .aq-referee-avatar{border-color:#e3b86c;box-shadow:0 0 12px #ce9a4b75}
+#roomView .aq-table-wrap #refereeClock{background:#070d18d9;border:1px solid #d2ac73;color:#f8d589;font-variant-numeric:tabular-nums}
+#roomView .aq-table-wrap #refereeTitle{color:#fff0d7;text-shadow:0 2px 4px #000}
+#roomView .voice-panel{background:linear-gradient(#191b23,#0b1019);border-color:#a38657aa}
+#roomView .ptt-button,#roomView .aq-room-tool,#roomView .camera-btn{border:1px solid #b89053a3;background:linear-gradient(#1c303e,#0c1722);color:#ebdcc0}
+#roomView .ptt-button:disabled,#roomView .camera-btn:disabled{opacity:.55}
+#roomUtilityDialog[open]{background:linear-gradient(#080d14f2,#0b1520ee),url('/cinema/lounge.webp') center/cover}
+@media(min-width:700px){#hubHomePage .dashboard-hero{min-height:430px;background-position:center 36%!important}#gameRulesPage .rules-directory{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){#hubHomePage .dashboard-hero{min-height:245px}.aq-home-profile{gap:5px!important}.aq-match-options{gap:4px}#worldPlayPage .world-heading{min-height:135px}.aq-rule-card b{font-size:12px}}
+
+#hubHomePage .dashboard-hero{min-height:clamp(260px,88vw,460px)!important}
+#hubHomePage .dashboard-hero:before,#hubHomePage .dashboard-hero:after{display:none}
+#hubHomePage .aq-home-info .aq-home-owner{color:#ff526b;background:linear-gradient(105deg,#fa3556,#ff9caa,#fff1e2,#fa3556);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:aqRoyalRedSweep 2.8s ease-in-out infinite alternate}
+.aq-chat-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.aq-chat-avatar img.loaded{opacity:1}
+@media(min-width:700px){#hubHomePage .dashboard-hero{min-height:430px!important}}
+@media(max-width:360px){#hubHomePage .dashboard-hero{min-height:245px!important}}
+@media(prefers-reduced-motion:reduce){#hubHomePage .aq-home-info .aq-home-owner{animation:none}}

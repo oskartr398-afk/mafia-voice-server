@@ -102,8 +102,13 @@
     ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. اضغط «العب الآن مع العالم» لإنشاء أول غرفة.</div>';
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
-      '<div class="world-chat-line"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div>'
+      '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
     ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
+    $("worldChatMessages").querySelectorAll(".aq-chat-avatar img").forEach(img=>{
+      img.addEventListener("load",()=>img.classList.add("loaded"),{once:true});
+      img.addEventListener("error",()=>img.remove(),{once:true});
+      if(img.complete && img.naturalWidth) img.classList.add("loaded");
+    });
     $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
   }
   let scoreContext, previousScoreState;
@@ -339,6 +344,16 @@
     $("profileAvatarFallback").hidden = Boolean(photo);
     if (photo) $("profileAvatar").src = photo;
     else $("profileAvatar").removeAttribute("src");
+    $("homePlayerName").textContent = currentProfile?.name || "لاعب";
+    $("homePlayerId").textContent = currentProfile?.publicId || playerId;
+    $("homePlayerLevel").textContent = level;
+    $("homePlayerName").classList.toggle("aq-home-owner",currentProfile?.registered===true && currentProfile.id==="AQ-0B4A5585" && currentProfile.publicId==="AQ-SVQPRO");
+    const homePhoto = photo || (currentProfile?.id === "AQ-0B4A5585" ? "/svqpro-royal-cover-v2.png" : "");
+    $("homeAvatar").hidden = !homePhoto;
+    $("homeAvatarFallback").hidden = Boolean(homePhoto);
+    if (homePhoto) $("homeAvatar").src = homePhoto;
+    else $("homeAvatar").removeAttribute("src");
+    $("homeAvatarFallback").textContent = (currentProfile?.name || "♟").slice(0, 1).toUpperCase();
   }
   $("eliteCopy").onclick = async () => {
     const publicId = currentProfile?.publicId || playerId;
@@ -815,6 +830,10 @@
   $("openPrivateRoomBtn").addEventListener("click",()=>{
     $("appDashboard").classList.add("hidden");
     $("homeView").classList.remove("hidden");
+  });
+  $("openTrainingSetupBtn").addEventListener("click",()=>{
+    $("openPrivateRoomBtn").click();
+    requestAnimationFrame(()=>document.querySelector(".aq-training-setup")?.scrollIntoView({block:"center"}));
   });
   $("resumeRoomBtn").addEventListener("click",async()=>{
     try {
