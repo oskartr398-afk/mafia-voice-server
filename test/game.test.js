@@ -93,15 +93,15 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   const accounts = [];
   const password = randomUUID();
   const guest = await api(server.origin, "guest", null, { name: "أنس" });
-  const a = await api(server.origin, "register", guest.cookie, { name: "أنس", password });
+  const a = await api(server.origin, "register", guest.cookie, { name: "Anas", password });
   assert.equal(a.profile.id, guest.profile.id);
   assert.equal((await api(server.origin, "me", guest.cookie)).profile, null);
-  const b = await api(server.origin, "register", null, { name: "سارة", password });
+  const b = await api(server.origin, "register", null, { name: "Sara", password });
   accounts.push(a, b);
   for (const name of ["زيد", "نور", "ليلى", "تيم"])
     accounts.push(await api(server.origin, "guest", null, { name }));
   const { id: aid } = a.profile, { id: bid } = b.profile;
-  const other = await api(server.origin, "register", null, { name: "عمر", password });
+  const other = await api(server.origin, "register", null, { name: "Omar", password });
   await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
   assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "سارة");
