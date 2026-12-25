@@ -158,10 +158,10 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       royalDialog.setAttribute("aria-label", "الملف الشخصي الخاص بـ SVQPRO");
       document.body.append(royalDialog);
     }
-    const cover = royalNode("img");
-    cover.src = "/svqpro-royal-cover-v2.png";
-    cover.alt = "SVQPRO — المطور إس في كيو برو";
-    cover.decoding = "async";
+    const avatar = royalNode("img", "aq-royal-visitor-avatar");
+    avatar.src = "/svqpro-royal-cover-v2.png";
+    avatar.alt = "SVQPRO — المطور إس في كيو برو";
+    avatar.decoding = "async";
     const body = royalNode("div", "aq-royal-visitor-body");
     const title = royalNode("strong", "aq-royal-title aq-royal-signature", info.name);
     const tag = royalNode("span", "aq-royal-visitor-tag", "");
@@ -177,8 +177,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     const close = royalNode("button", "", "إغلاق"); close.type = "button";
     close.onclick = closeRoyalProfile;
-    body.append(title, tag, id, royalNode("span", "", rank + " · المستوى " + level), stats, close);
-    royalDialog.replaceChildren(cover, body);
+    body.append(avatar, title, tag, id, royalNode("span", "", rank + " · المستوى " + level), stats, close);
+    royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
   }
   function friendRow(person, relation) {

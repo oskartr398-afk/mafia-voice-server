@@ -116,12 +116,6 @@
     }
     #eliteProfile.aq-royal-profile #profileAvatarFallback { color:#ffe9b4; text-shadow:0 0 14px #eeb94e; }
     #eliteProfile.aq-royal-profile #profileName { color:#fff0c5; text-shadow:0 0 15px #e5a84c80; }
-    #eliteProfile .aq-royal-cover[hidden] { display:none!important; }
-    #eliteProfile.aq-royal-profile .aq-royal-cover {
-      display:block; width:100%; height:auto; object-fit:contain;
-      border-radius:21px 21px 0 0; border-bottom:1px solid #d5a35595;
-      background:#08121c;
-    }
     #eliteProfile .aq-royal-badge[hidden] { display:none!important; }
     #eliteProfile.aq-royal-profile .aq-royal-badge {
       display:inline-flex; align-items:center; justify-self:start; direction:ltr;
@@ -165,7 +159,7 @@
     }
     .aq-royal-visitor:not([open]) { display:none; }
     .aq-royal-visitor::backdrop { background:#050a13c9; }
-    .aq-royal-visitor img { display:block; width:100%; height:auto; border-bottom:1px solid #e9c479; }
+    .aq-royal-visitor .aq-royal-visitor-avatar { display:block; width:84px; height:84px; object-fit:cover; border-radius:50%; border:3px solid #ffe4a1; box-shadow:0 0 0 3px #96601f,0 0 18px #efb74c80; }
     .aq-royal-visitor .aq-royal-visitor-body { padding:17px; text-align:center; display:grid; gap:10px; justify-items:center; }
     .aq-royal-visitor .aq-royal-title { font-size:28px; font-weight:800; }
     .aq-royal-visitor .aq-royal-visitor-id { font-size:13px; }
@@ -185,20 +179,11 @@
   ownerProfileBadge.append(ownerProfileBadgeText);
   ownerProfileBadge.hidden = true;
   $("profileName").after(ownerProfileBadge);
-  const ownerProfileCover = document.createElement("img");
-  ownerProfileCover.className = "aq-royal-cover";
-  ownerProfileCover.alt = "SVQPRO — المطور إس في كيو برو";
-  ownerProfileCover.decoding = "async";
-  ownerProfileCover.hidden = true;
-  $("eliteProfile").prepend(ownerProfileCover);
   function renderOwnerProfile(profile) {
     const isOwner = profile?.registered === true && profile.id === "AQ-0B4A5585" &&
       profile.publicId === "AQ-SVQPRO";
     $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
     ownerProfileBadge.hidden = !isOwner;
-    ownerProfileCover.hidden = !isOwner;
-    if (isOwner && !ownerProfileCover.hasAttribute("src")) ownerProfileCover.src = "/svqpro-royal-cover-v2.png";
-    if (!isOwner) ownerProfileCover.removeAttribute("src");
   }
   function renderProfile() {
     renderOwnerProfile(currentProfile);
