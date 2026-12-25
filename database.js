@@ -23,9 +23,43 @@ async function transaction(work) {
   }
 }
 
+
+// Guests are no longer able to play. Purge only accounts that have never
+// acquired login credentials, in the same transaction as database startup.
+async function purgeLegacyGuests(client) {
+  const {rows}=await client.query(
+    "SELECT id FROM aqua_players WHERE login_name IS NULL AND password_hash IS NULL FOR UPDATE"
+  );
+  const ids=rows.map(row=>row.id);
+  if(!ids.length)return 0;
+  // Preserve registered users and their score ledger; remove only references
+  // to the deleted guest IDs. Guest sessions/support threads cascade below.
+  await client.query("DELETE FROM aqua_admin_actions WHERE actor_id=ANY($1::text[]) OR target_id=ANY($1::text[])",[ids]);
+  await client.query("DELETE FROM aqua_friends WHERE first_id=ANY($1::text[]) OR second_id=ANY($1::text[])",[ids]);
+  await client.query("DELETE FROM aqua_messages WHERE sender_id=ANY($1::text[]) OR recipient_id=ANY($1::text[])",[ids]);
+  await client.query("DELETE FROM aqua_results WHERE player_id=ANY($1::text[])",[ids]);
+  // Old room snapshots may refer to guest seats or historical roster members.
+  // Remove them before recovery so a deleted guest cannot reappear in a room.
+  await client.query(`
+    DELETE FROM aqua_rooms r WHERE EXISTS (
+      SELECT 1 FROM jsonb_array_elements(
+        (CASE WHEN jsonb_typeof(r.state->'players')='array' THEN r.state->'players' ELSE '[]'::jsonb END)
+        ||
+        (CASE WHEN jsonb_typeof(r.state->'roster')='array' THEN r.state->'roster' ELSE '[]'::jsonb END)
+      ) AS entry(value)
+      WHERE entry.value->>'id'=ANY($1::text[])
+    )
+  `,[ids]);
+  const result=await client.query(
+    "DELETE FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NULL AND password_hash IS NULL",
+    [ids]
+  );
+  return result.rowCount;
+}
+
 async function initialize() {
   if (!pool) return;
-  await transaction(async client => {
+  const removedGuests = await transaction(async client => {
     // Serialize schema setup during a rolling deploy.
     await client.query("SELECT pg_advisory_xact_lock(270027)");
     await client.query(`
@@ -108,7 +142,9 @@ async function initialize() {
       [resolvePublicId("AQ-SVQPRO"), "svqpro", 9900]
     );
     await client.query("DELETE FROM aqua_rooms WHERE updated_at <= $1", [new Date(Date.now() - ROOM_TTL)]);
+    return purgeLegacyGuests(client);
   });
+  if(removedGuests)console.log("Removed legacy guest accounts: "+removedGuests);
 }
 
 async function readRooms() {

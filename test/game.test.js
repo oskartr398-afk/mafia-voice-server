@@ -85,6 +85,51 @@ test("Guest and anonymous play are blocked without a database", async t => {
   await assert.rejects(connect(server.origin, null),/401/);
 });
 
+
+test("Startup removes legacy guests and only their dependent data", {
+  skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 30000
+}, async t => {
+  const source=new URL(process.env.MAFIA_TEST_DATABASE_URL);
+  const admin=new Pool({connectionString:source.toString()});
+  const schema="aqua_test_"+randomUUID().replaceAll("-","");
+  await admin.query("CREATE SCHEMA "+schema);
+  source.searchParams.set("options","-c search_path="+schema);
+  let server=await startServer(source.toString());
+  t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+  const normal=await api(server.origin,"register",null,{name:"KeepPlayer",password:"test-pass-123"});
+  const friend=await api(server.origin,"register",null,{name:"KeepFriend",password:"test-pass-123"});
+  const keep=normal.profile.id, keep2=friend.profile.id;
+  const guest="AQ-"+randomBytes(4).toString("hex").toUpperCase();
+  const token=randomBytes(32).toString("hex"), tokenHash=createHash("sha256").update(token).digest("hex");
+  await admin.query("INSERT INTO "+schema+".aqua_players(id,name,xp) VALUES($1,$2,$3)",[guest,"Old guest",200]);
+  await admin.query("UPDATE "+schema+".aqua_players SET xp=321,wins=4,losses=2 WHERE id=$1",[keep]);
+  await admin.query("INSERT INTO "+schema+".aqua_sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)",[tokenHash,guest,new Date(Date.now()+60000)]);
+  for(const id of [keep,guest]){
+    await admin.query("INSERT INTO "+schema+".aqua_support_threads(player_id) VALUES($1)",[id]);
+    await admin.query("INSERT INTO "+schema+".aqua_support_messages(player_id,from_admin,topic,client_id,body) VALUES($1,false,'support',$2,'test')",[id,randomUUID()]);
+    await admin.query("INSERT INTO "+schema+".aqua_results(game_id,player_id,won) VALUES($1,$2,true)",[randomUUID(),id]);
+  }
+  for(const id of [guest,keep2]){
+    const [first,second]=[keep,id].sort();
+    await admin.query("INSERT INTO "+schema+".aqua_friends(first_id,second_id,requested_by,accepted) VALUES($1,$2,$3,true)",[first,second,keep]);
+    await admin.query("INSERT INTO "+schema+".aqua_messages(sender_id,recipient_id,client_id,body) VALUES($1,$2,$3,'test')",[keep,id,randomUUID()]);
+    await admin.query("INSERT INTO "+schema+".aqua_admin_actions(actor_id,target_id,action) VALUES($1,$2,'ban_play')",[keep,id]);
+  }
+  await admin.query("INSERT INTO "+schema+".aqua_rooms(id,revision,updated_at,state) VALUES($1,1,now(),$2)",["OLDG01",{players:[{id:guest}],roster:[{id:keep}]}]);
+  await server.stop();server=await startServer(source.toString());
+  const rows=(await admin.query("SELECT id,xp,wins,losses FROM "+schema+".aqua_players ORDER BY id")).rows;
+  assert.deepEqual(new Set(rows.map(p=>p.id)),new Set([keep,keep2]));
+  assert.deepEqual(rows.find(p=>p.id===keep),{id:keep,xp:321,wins:4,losses:2});
+  assert.equal((await api(server.origin,"me",normal.cookie)).profile.id,keep);
+  assert.equal((await api(server.origin,"me","mafia_session="+token)).profile,null);
+  for(const table of ["aqua_support_threads","aqua_support_messages","aqua_results","aqua_friends","aqua_messages","aqua_admin_actions"]){
+    const result=await admin.query("SELECT count(*)::int AS count FROM "+schema+"."+table);
+    assert.equal(result.rows[0].count,1,table);
+  }
+  assert.equal((await admin.query("SELECT count(*)::int AS count FROM "+schema+".aqua_rooms")).rows[0].count,0);
+  assert.equal((await admin.query("SELECT count(*)::int AS count FROM "+schema+".aqua_sessions WHERE player_id=$1",[guest])).rows[0].count,0);
+});
+
 test("Accounts, private conversations, room recovery and exactly-once scores", {
   skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 140000
 }, async t => {
