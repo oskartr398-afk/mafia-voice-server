@@ -1,3 +1,4 @@
+const maskChat = require("./moderation");
 const http = require("http");
 const crypto = require("crypto");
 const express = require("express");
@@ -327,7 +328,7 @@ function handle(ws, data) {
     if (!ws.worldPlayerId) return sendError(ws, "ادخل العالم أولاً.");
     const now = Date.now();
     if (now - (ws.lastWorldChatAt || 0) < 900) return sendError(ws, "تمهّل قليلاً قبل إرسال رسالة أخرى.");
-    const message = clean(data.message, MAX_CHAT);
+    const message = maskChat(clean(data.message, MAX_CHAT));
     if (!message) return;
     ws.lastWorldChatAt = now;
     worldChat.push({ id:id(), playerId:ws.worldPlayerId, name:ws.worldName || "لاعب", message, at:now });
@@ -388,7 +389,7 @@ function handle(ws, data) {
   if (type === "toggle_camera") { p.cameraOn = Boolean(data.cameraOn); broadcast(room, false); return; }
   if (type === "chat") {
     if (!p.alive && room.phase !== "lobby" && room.phase !== "ended") return sendError(ws, "المقصيون لا يمكنهم المشاركة في نقاش الأحياء.");
-    const message = clean(data.message, MAX_CHAT);
+    const message = maskChat(clean(data.message, MAX_CHAT));
     if (!message) return;
     room.chat.push({ id:id(), playerId:p.id, name:p.name, message, at:Date.now() });
     room.chat = room.chat.slice(-80); broadcast(room); return;
