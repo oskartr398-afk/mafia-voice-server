@@ -60,9 +60,15 @@ function options(req) {
   return { httpOnly: true, secure: req.secure || Boolean(process.env.RENDER), sameSite: "lax", path: "/" };
 }
 function newId() { return "AQ-" + crypto.randomBytes(4).toString("hex").toUpperCase(); }
+function safeName(name) {
+  const normalized = name.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[013457@$]/g, ch => ({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"})[ch]).replace(/[^\p{L}]/gu,"");
+  const blocked = /porn|xxx|sex|fuck|bitch|nude|dick|pussy|whore|slut|hentai|اباح|سكس|نيك|شرموط|قحب|عاهر|زب|كسك|منيوك/iu;
+  if (blocked.test(normalized)) fail(400, "اختر اسماً مناسباً لجميع الأعمار.");
+}
 function displayName(value) {
   const name = typeof value === "string" ? value.normalize("NFKC").trim().replace(/\s+/gu, " ") : "";
   if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,19}$/u.test(name)) fail(400, "اكتب اسماً من ١ إلى ٢٠ حرفاً بالأحرف أو الأرقام.");
+  safeName(name);
   return name;
 }
 async function derive(password, salt) {
@@ -148,7 +154,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
   api.post("/register", route(async (req, res) => {
     limited("register:" + req.ip, 12, 600000);
     const name = displayName(req.body?.name);
-    if (name.length < 2 || publicId.test(name.toUpperCase())) fail(400, "اختر اسماً من حرفين على الأقل يختلف عن معرّف اللاعب.");
+    if (!/^[A-Za-z][A-Za-z0-9_]{1,19}$/.test(name) || publicId.test(name.toUpperCase())) fail(400, "اختر اسم حساب بالإنجليزية من ٢ إلى ٢٠ حرفاً، ويمكن استخدام الأرقام والشرطة السفلية.");
     if (req.session?.profile.registered) fail(409, "حسابك مفتوح بالفعل.");
     const password = req.body?.password;
     if (typeof password !== "string" || password.length < 6 || password.length > 128) fail(400, "اختر كلمة مرور من ٦ إلى ١٢٨ حرفاً.");
