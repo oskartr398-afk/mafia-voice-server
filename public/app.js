@@ -146,6 +146,23 @@
     #eliteProfile.aq-royal-profile #profileName { max-width:100%; }
     #eliteProfile.aq-royal-profile .aq-royal-badge { border-color:#f7b75e; }
     @keyframes aqRoyalRedSweep { from { background-position:100% 50%; } to { background-position:0% 50%; } }
+    /* The room state contains canonical server-authenticated player IDs, shared by every viewer. */
+    #roomView #playersGrid .player-card.aq-royal-player > b {
+      color:#ff4260;
+      font-weight:800;
+      background-image:linear-gradient(105deg,#ff3156 0%,#ff3156 34%,#ff8b98 43%,#fff5ee 50%,#ff263f 57%,#ff3156 66%,#ff3156 100%);
+      background-size:300% 100%;
+      background-position:100% 50%;
+      -webkit-background-clip:text;
+      background-clip:text;
+      -webkit-text-fill-color:transparent;
+      text-shadow:none;
+      filter:drop-shadow(0 1px 2px #070914) drop-shadow(0 0 4px #ff204e80);
+      animation:aqRoyalRedSweep 2.8s ease-in-out infinite alternate;
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #roomView #playersGrid .player-card.aq-royal-player > b { animation:none; background-position:50% 50%; }
+    }
     @media(prefers-reduced-motion:reduce) {
       .aq-royal-signature,#eliteProfile.aq-royal-profile #profileName,#eliteProfile.aq-royal-profile #profileId {
         animation:none; background-position:50% 50%; 
@@ -232,7 +249,7 @@
     const markup = room.players.map(p => {
       const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
       const tone=((Number(p.seat)||1)-1)%8;
-      return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
+      return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+(p.id==='AQ-0B4A5585'?' aq-royal-player':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
     }).join("");
     if(grid.dataset.markup !== markup){
       const template=document.createElement("template"); template.innerHTML=markup;
