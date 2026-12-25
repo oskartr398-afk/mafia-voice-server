@@ -78,11 +78,11 @@ function send(ws, payload) {
 }
 function publicRoom(room, viewerId) {
   const me = player(room, viewerId);
-  const mafiaIds = me && me.role === "mafia"
+  const mafiaIds = me && me.alive && me.role === "mafia"
     ? room.players.filter(p => p.role === "mafia").map(p => p.id) : [];
   return {
     id: room.id, settings: room.settings, phase: room.phase, round: room.round,
-    winner: room.winner, hostId: room.hostId, phaseEndsAt: room.phaseEndsAt,
+    winner: room.winner, hostId: room.hostId, phaseEndsAt: room.phaseEndsAt, referee: { name: "الحكم الإلكتروني", automatic: true },
     players: room.players.map(p => ({
       id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected,
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
@@ -231,6 +231,7 @@ function startGame(room) {
   room.gameId = crypto.randomUUID();
   room.roster = participants.map(p => ({ id: p.id, side: p.role === "mafia" ? "mafia" : "town" }));
   room.round = 1; room.winner = null; room.phase = "night"; resetRound(room);
+  note(room, "الحكم الإلكتروني: تم توزيع الأدوار سراً. لا يمكن للمضيف تجاوز المراحل.");
   note(room, "بدأت اللعبة. حلّ الليل على المدينة..."); schedulePhase(room);
 }
 function resolveNight(room) {
@@ -383,7 +384,7 @@ function handle(ws, data) {
     }
     ws.roomId = null; ws.playerId = null; broadcastWorld(); return;
   }
-  if (type === "toggle_mic") { p.micOn = Boolean(data.micOn); broadcast(room, false); return; }
+  if (type === "toggle_mic") { if (data.micOn && ["night","day"].includes(room.phase) && (!p.alive || room.phase === "night")) return sendError(ws, "الحكم: الميكروفون مغلق في هذه المرحلة."); p.micOn = Boolean(data.micOn); broadcast(room, false); return; }
   if (type === "toggle_camera") { p.cameraOn = Boolean(data.cameraOn); broadcast(room, false); return; }
   if (type === "chat") {
     if (!p.alive && room.phase !== "lobby" && room.phase !== "ended") return sendError(ws, "المقصيون لا يمكنهم المشاركة في نقاش الأحياء.");
@@ -402,14 +403,11 @@ function handle(ws, data) {
     action(room, ws, { action: type === "vote" ? "vote" : data.action, targetId: data.targetId }); return;
   }
   if (type === "host_next") {
-    if (p.id !== room.hostId) return sendError(ws, "المضيف فقط يستطيع إنهاء المرحلة.");
-    if (room.phase === "night") resolveNight(room);
-    else if (room.phase === "day") resolveVote(room);
-    else return sendError(ws, "لا توجد مرحلة قابلة للإنهاء.");
-    broadcast(room); return;
+    return sendError(ws, "الحكم الإلكتروني وحده ينهي المرحلة عند انتهاء الوقت أو اكتمال الاختيارات.");
   }
   if (type === "restart") {
     if (p.id !== room.hostId) return sendError(ws, "المضيف فقط يستطيع إعادة الجولة.");
+    if (["night","day"].includes(room.phase)) return sendError(ws, "الحكم: لا يمكن إعادة جولة جارية.");
     clearPhaseTimer(room);
     room.players.forEach(x => { x.role = null; x.alive = true; });
     room.gameId = null; room.roster = []; room.remainingMs = null;
