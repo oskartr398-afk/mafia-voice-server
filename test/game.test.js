@@ -10,7 +10,7 @@ const path = require("node:path");
 async function startServer(databaseUrl) {
   const child = spawn(process.execPath, ["server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "2" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "1", MAFIA_NIGHT_STAGE_SECONDS: "3" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const origin = await new Promise((resolve, reject) => {
@@ -57,7 +57,7 @@ async function connect(origin, cookie) {
       if (index >= 0) return Promise.resolve(queued.splice(index, 1)[0]);
       return new Promise((resolve, reject) => {
         const entry = { matches, resolve: msg => { clearTimeout(timer); resolve(msg); } };
-        const timer = setTimeout(() => { waiting.delete(entry); reject(new Error("Room update timed out")); }, 6000);
+        const timer = setTimeout(() => { waiting.delete(entry); reject(new Error("Room update timed out")); }, 25000);
         waiting.add(entry);
       });
     }
@@ -80,7 +80,7 @@ test("Guests can enter and play locally without PostgreSQL", async t => {
 });
 
 test("Accounts, private conversations, room recovery and exactly-once scores", {
-  skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 70000
+  skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 140000
 }, async t => {
   const source = new URL(process.env.MAFIA_TEST_DATABASE_URL);
   const admin = new Pool({ connectionString: source.toString() });
@@ -202,23 +202,22 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
     const restored = (await socket.next(state(r => r.phase === "night"))).room;
     assert.equal(restored.myRole, night[i].room.myRole);
     assert.equal(restored.chat[0].message, "أهلاً بالطاولة");
-    assert.ok(restored.phaseEndsAt > 0);
+    assert.ok(restored.nightVisible ? restored.phaseEndsAt > 0 : restored.phaseEndsAt===null);
   }
   sockets[0].send("host_next");
   await sockets[0].next(msg => msg.type === "error");
-  const victim = (mafia + 1) % accounts.length;
-  for (const [i, socket] of sockets.entries()) {
-    const role = night[i].room.myRole;
-    const action = { mafia: "kill", doctor: "protect", detective: "inspect" }[role];
-    if (action) socket.send("night_action", { action, targetId: accounts[role === "detective" ? mafia : victim].profile.id });
-  }
+  const victim=(mafia+1)%accounts.length;
+  const doctor=night.findIndex(m=>m.room.myRole==="doctor"), detective=night.findIndex(m=>m.room.myRole==="detective");
+  await sockets[mafia].next(state(r=>r.nightStep==="kill"));
+  sockets[mafia].send("night_action",{action:"kill",targetId:accounts[victim].profile.id});
+  await sockets[doctor].next(state(r=>r.nightStep==="protect"));
+  sockets[doctor].send("night_action",{action:"protect",targetId:accounts[victim].profile.id});
+  await sockets[detective].next(state(r=>r.nightStep==="inspect"));
+  sockets[detective].send("night_action",{action:"inspect",targetId:accounts[mafia].profile.id});
   const discussions=await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="discussion"))));
-  assert.ok(discussions[0].room.referee.notice.includes("الطبيب"));
-  const detective=night.findIndex(m=>m.room.myRole==="detective");
   assert.equal(discussions[detective].room.investigations[0].isMafia,true);
   assert.ok(discussions.every((m,i)=>i===detective||m.room.investigations.length===0));
-  sockets[0].send("vote",{targetId:accounts[mafia].profile.id});
-  await sockets[0].next(m=>m.type==="error");
+  assert.equal(discussions.filter(m=>m.room.canSpeak).length,1);
   await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="day"))));
   sockets[mafia].send("vote",{abstain:true,round:1,phase:"day"});
   const abstained=await sockets[mafia].next(state(r=>r.phase==="day"&&r.myVoteCast));
@@ -240,4 +239,46 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   }
   await api(server.origin, "logout", b.cookie, {}, 204);
   assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
+});
+
+test("Twelve-player role sequence, hidden media, Joker and silencer", {timeout:90000}, async t=>{
+  const server=await startServer("");t.after(()=>server.stop());
+  const accounts=await Promise.all(Array.from({length:12},(_,i)=>api(server.origin,"guest",null,{name:"Player"+(i+10)})));
+  const sockets=await Promise.all(accounts.map(p=>connect(server.origin,p.cookie)));
+  t.after(()=>sockets.forEach(s=>s.ws.terminate()));
+  sockets[0].send("create_room",{settings:{maxPlayers:12}});
+  const roomId=(await sockets[0].next(state(r=>r.phase==="lobby"))).room.id;
+  for(const socket of sockets.slice(1)){socket.send("join_room",{roomId});await socket.next(state(r=>r.id===roomId));}
+  sockets[0].send("start_game");
+  const start=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="night"))));
+  const index=role=>start.findIndex(m=>m.room.myRole===role);
+  const mafia=index("mafia"),silencer=index("silencer"),sniper=index("sniper"),joker=index("joker"),doctor=index("doctor"),detective=index("detective");
+  assert.ok([mafia,silencer,sniper,joker,doctor,detective].every(i=>i>=0));
+  assert.equal(start[mafia].room.mediaIds.length,2);
+  assert.equal(start[doctor].room.nightVisible,false);
+  assert.equal(start[doctor].room.mediaIds.length,0);
+  sockets[doctor].send("toggle_mic",{micOn:true});await sockets[doctor].next(m=>m.type==="error");
+  const citizens=start.map((m,i)=>m.room.myRole==="citizen"?i:-1).filter(i=>i>=0);
+  const id=i=>accounts[i].profile.id;
+  await sockets[joker].next(state(r=>r.nightStep==="joker"));
+  sockets[joker].send("night_action",{action:"joker",targetId:id(doctor)});
+  await sockets[silencer].next(state(r=>r.nightStep==="silence"));
+  sockets[silencer].send("night_action",{action:"silence",targetId:id(citizens[0])});
+  const kill=(await sockets[sniper].next(state(r=>r.nightStep==="kill"))).room;
+  assert.equal(kill.mediaIds.length,0);
+  sockets[sniper].send("night_action",{action:"kill",targetId:id(citizens[1])});
+  await sockets[detective].next(state(r=>r.nightStep==="inspect"));
+  sockets[detective].send("night_action",{action:"inspect",targetId:id(sniper)});
+  const discussion=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="discussion"))));
+  assert.equal(discussion[joker].room.jokerUsed,true);
+  assert.equal(discussion[doctor].room.players.find(p=>p.id===id(citizens[1])).revealedRole,"citizen");
+  assert.equal(discussion[citizens[0]].room.canSpeak,false);
+  assert.equal(discussion[citizens[0]].room.players.find(p=>p.id===id(citizens[0])).silenced,true);
+  assert.equal(discussion.filter(m=>m.room.canSpeak).length,1);
+  sockets[citizens[0]].send("toggle_mic",{micOn:true});await sockets[citizens[0]].next(m=>m.type==="error");
+  await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="day"))));
+  sockets[citizens[0]].send("vote",{targetId:id(sniper)});
+  const voted=(await sockets[citizens[0]].next(state(r=>r.phase==="day"&&r.myVoteCast))).room;
+  assert.equal(voted.voteCounts[id(sniper)],1);
+  sockets[citizens[0]].send("vote",{targetId:id(mafia)});await sockets[citizens[0]].next(m=>m.type==="error");
 });

@@ -12,3 +12,20 @@
 @media(min-width:700px){#roomView .aq-referee-avatar{width:100px;height:100px;flex-basis:100px}}
 
 .aq-referee-name #refereeClock{margin-inline-start:auto;direction:ltr;font-variant-numeric:tabular-nums;padding:3px 7px;border-radius:6px;border:1px solid #536a7c;color:#b9edff;background:#0a1a29}
+#nightCurtain[hidden]{display:none!important}
+#nightCurtain{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#15263d,#070a13 60%);color:#c4d9eb;text-align:center;padding:24px}
+#nightCurtain img{width:120px;height:120px;border-radius:22px;object-fit:cover;border:1px solid #b4a16e;box-shadow:0 0 36px #b3a06e30}#nightCurtain h2{font-size:21px;color:#f2d69e;margin:0}#nightCurtain p{font-size:13px;color:#8fa7bb}#nightCurtain button{color:#e4b9b9;background:#111c2c;border:1px solid #61414d;padding:9px 18px;border-radius:10px}
+#roomView .aq-seat-target{cursor:pointer!important;outline:2px solid #68dcff!important;outline-offset:2px;box-shadow:0 0 14px #68dcff62!important}
+#roomView .aq-seat-selected{outline:2px solid #ffd36c!important;box-shadow:0 0 18px #ffd36c72!important}
+#roomView .aq-speaker{outline:3px solid #63fcb7!important;box-shadow:0 0 20px #44efaa86!important}
+#roomView .aq-seat-concealed{visibility:hidden!important;pointer-events:none!important}
+.aq-seat-number{position:absolute;top:3px;right:5px;font-size:10px;color:#c4dfeb;z-index:4;background:#09111bdc;border-radius:8px;padding:1px 4px}
+.aq-seat-extra{position:absolute;top:-15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;z-index:8;white-space:nowrap;pointer-events:none}
+.aq-seat-votes{color:#fff0b5;background:#372a15;border:1px solid #e9bd58;border-radius:10px;padding:2px 6px;font-size:11px;font-weight:800}
+.aq-seat-role{display:flex;gap:3px;align-items:center;background:#111b29;color:#fae6b5;border:1px solid #9c8b61;border-radius:7px;padding:2px 4px;font-size:9px;filter:none!important}
+.aq-seat-role i{display:block;width:18px;height:18px;background-image:url('/role-portraits.png');background-size:200% 200%;border-radius:3px}
+.aq-seat-role[data-role=doctor] i{background-position:right top}.aq-seat-role[data-role=detective] i{background-position:left bottom}.aq-seat-role[data-role=citizen] i{background-position:right bottom}
+#roomView #roleCard[data-role=silencer]{--role-accent:#c48aff}#roomView #roleCard[data-role=sniper]{--role-accent:#ff6a6a}#roomView #roleCard[data-role=joker]{--role-accent:#d5a2ff}
+#roomView [data-role=silencer] .aq-role-art,#roomView [data-role=sniper] .aq-role-art,#roomView [data-role=joker] .aq-role-art,#roomView [data-role=mafia] .aq-role-art,.aq-seat-role[data-role=silencer] i,.aq-seat-role[data-role=sniper] i,.aq-seat-role[data-role=joker] i,.aq-seat-role[data-role=mafia] i{background-image:url('/advanced-roles.png')}
+#roomView [data-role=silencer] .aq-role-art,.aq-seat-role[data-role=silencer] i{background-position:left top}#roomView [data-role=sniper] .aq-role-art,.aq-seat-role[data-role=sniper] i{background-position:right top}#roomView [data-role=mafia] .aq-role-art,.aq-seat-role[data-role=mafia] i{background-position:left bottom}#roomView [data-role=joker] .aq-role-art,.aq-seat-role[data-role=joker] i{background-position:right bottom}
+#roomView .player-card.dead{filter:none!important;opacity:1!important}#roomView .player-card.dead>.avatar,#roomView .player-card.dead>video,#roomView .player-card.dead>b,#roomView .player-card.dead>small{opacity:.42;filter:grayscale(1)}
