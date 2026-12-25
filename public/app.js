@@ -116,6 +116,12 @@
     }
     #eliteProfile.aq-royal-profile #profileAvatarFallback { color:#ffe9b4; text-shadow:0 0 14px #eeb94e; }
     #eliteProfile.aq-royal-profile #profileName { color:#fff0c5; text-shadow:0 0 15px #e5a84c80; }
+    #eliteProfile .aq-royal-cover[hidden] { display:none!important; }
+    #eliteProfile.aq-royal-profile .aq-royal-cover {
+      display:block; width:100%; height:auto; object-fit:contain;
+      border-radius:21px 21px 0 0; border-bottom:1px solid #d5a35595;
+      background:#08121c;
+    }
     #eliteProfile .aq-royal-badge[hidden] { display:none!important; }
     #eliteProfile.aq-royal-profile .aq-royal-badge {
       display:inline-flex; align-items:center; justify-self:start; direction:ltr;
@@ -139,11 +145,20 @@
   ownerProfileBadge.textContent = "♛ ROYAL EDITION · VIP";
   ownerProfileBadge.hidden = true;
   $("profileName").after(ownerProfileBadge);
+  const ownerProfileCover = document.createElement("img");
+  ownerProfileCover.className = "aq-royal-cover";
+  ownerProfileCover.alt = "SVQPRO — المطور إس في كيو برو";
+  ownerProfileCover.decoding = "async";
+  ownerProfileCover.hidden = true;
+  $("eliteProfile").prepend(ownerProfileCover);
   function renderOwnerProfile(profile) {
     const isOwner = profile?.registered === true && profile.id === "AQ-0B4A5585" &&
       profile.publicId === "AQ-SVQPRO";
     $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
     ownerProfileBadge.hidden = !isOwner;
+    ownerProfileCover.hidden = !isOwner;
+    if (isOwner && !ownerProfileCover.hasAttribute("src")) ownerProfileCover.src = "/svqpro-royal-cover.png";
+    if (!isOwner) ownerProfileCover.removeAttribute("src");
   }
   function renderProfile() {
     renderOwnerProfile(currentProfile);
