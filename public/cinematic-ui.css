@@ -247,3 +247,10 @@ html,body{background:#070a0f!important}
   width:100%;z-index:2;display:flex;justify-content:center;align-items:center;
   margin:0!important;padding:0 8px;pointer-events:none;
 }
+
+/* Top server strip, full-height artwork, and an aligned bottom shortcut row. */
+#hubHomePage>.hub-status-card{flex:0 0 auto;align-self:stretch;width:100%;margin:0!important}
+@media(max-width:760px){
+  #hubHomePage>.dashboard-hero{flex:1 0 220px!important}
+  #hubHomePage>.hub-quick-grid{flex:0 0 auto;margin-top:auto!important;margin-bottom:0!important}
+}
