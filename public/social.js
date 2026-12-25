@@ -38,9 +38,13 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("accountPassword").autocomplete = mode === "register" ? "new-password" : "current-password";
     el("welcomeName").readOnly = saved;
     el("welcomeName").autocomplete = password ? "username" : "nickname";
-    el("authNameLabel").textContent = mode === "login" ? "اسم الحساب أو معرّف اللاعب" : "اسم اللاعب";
+    el("authNameLabel").textContent = mode === "login" ? "اسم الحساب" : mode === "register" ? "اسم الحساب بالإنجليزية" : "اسم اللاعب";
+    el("welcomeName").pattern = mode === "register" ? "[A-Za-z][A-Za-z0-9_]{1,19}" : ".*";
+    el("welcomeName").placeholder = mode === "register" ? "Anas_27" : "";
+    el("welcomeName").autocapitalize = "none";
+    el("welcomeName").spellcheck = false;
     el("enterAppBtn").textContent = ({ login: "تسجيل الدخول", register: "إنشاء حساب ودخول", guest: "دخول كضيف", resume: "متابعة إلى اللعبة" })[mode];
-    el("accountStatus").textContent = mode === "register" ? "اختر كلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? profile.id : "";
+    el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي مناسب للجميع، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? profile.id : "";
     el("accountPassword").value = "";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
   }
