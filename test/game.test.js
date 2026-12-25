@@ -10,7 +10,7 @@ const path = require("node:path");
 async function startServer(databaseUrl) {
   const child = spawn(process.execPath, ["server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "2" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const origin = await new Promise((resolve, reject) => {
@@ -186,6 +186,11 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   const night = await Promise.all(sockets.map(s => s.next(state(r => r.phase === "night"))));
   const mafia = night.findIndex(msg => msg.room.myRole === "mafia");
   assert.ok(mafia >= 0);
+  for(const [i,msg] of night.entries()){
+    assert.equal(msg.room.referee.automatic,true);
+    assert.ok(msg.room.players.every(p=>p.id===accounts[i].profile.id||p.role===undefined));
+    assert.ok(msg.room.players.every(p=>p.revealedRole===undefined));
+  }
   await server.stop();
   server = await startServer(source.toString());
   assert.equal((await api(server.origin, "me", b.cookie)).roomId, roomId);
@@ -207,10 +212,22 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
     const action = { mafia: "kill", doctor: "protect", detective: "inspect" }[role];
     if (action) socket.send("night_action", { action, targetId: accounts[role === "detective" ? mafia : victim].profile.id });
   }
-  await sockets[0].next(state(r => r.phase === "day"));
-  for (const [i, socket] of sockets.entries())
-    socket.send("vote", { targetId: accounts[i === mafia ? (mafia + 1) % 6 : mafia].profile.id });
-  await sockets[0].next(state(r => r.phase === "ended" && r.winner === "town"));
+  const discussions=await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="discussion"))));
+  assert.ok(discussions[0].room.referee.notice.includes("الطبيب"));
+  const detective=night.findIndex(m=>m.room.myRole==="detective");
+  assert.equal(discussions[detective].room.investigations[0].isMafia,true);
+  assert.ok(discussions.every((m,i)=>i===detective||m.room.investigations.length===0));
+  sockets[0].send("vote",{targetId:accounts[mafia].profile.id});
+  await sockets[0].next(m=>m.type==="error");
+  await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="day"))));
+  sockets[mafia].send("vote",{abstain:true,round:1,phase:"day"});
+  const abstained=await sockets[mafia].next(state(r=>r.phase==="day"&&r.myVoteCast));
+  assert.equal(abstained.room.myVoteTarget,null);
+  for (const [i, socket] of sockets.entries()) if(i!==mafia)
+    socket.send("vote", { targetId: accounts[mafia].profile.id,round:1,phase:"day" });
+  const result=await sockets[0].next(state(r => r.phase === "ended" && r.winner === "town"));
+  assert.ok(result.room.players.every(p=>p.revealedRole));
+  assert.equal(result.room.phaseEndsAt,null);
   sockets[0].send("chat", { message: "نهاية الجولة" });
   await sockets[0].next(state(r => r.chat.length === 2));
   await server.stop();

@@ -354,13 +354,14 @@
     const scoreState={phase:room.phase,round:room.round};
     if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
     previousScoreState=scoreState;
-    const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", day:"النهار · النقاش والتصويت", ended:"انتهت اللعبة" };
+    const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", discussion:"النهار · النقاش", day:"التصويت", ended:"انتهت اللعبة" };
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
-    $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "day" ? "وقت النقاش والتصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
+    $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
+    renderReferee(me);
     const grid = $("playersGrid");
     const markup = room.players.map(p => {
-      const label = p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
+      const label = room.phase==="ended" && p.revealedRole ? roleInfo[p.revealedRole]?.[1] : !p.alive ? "مقصي" : p.isMafia && p.id!==playerId ? "زميل المافيا" : p.id === playerId ? "أنت" : p.isHost ? "المضيف" : p.connected ? "متصل" : "غير متصل";
       const tone=((Number(p.seat)||1)-1)%8;
       return '<div class="player-card tone-'+tone+' '+(p.id===playerId?'me ':'')+(!p.alive?'dead':'')+(p.micOn?' speaking':'')+(p.cameraOn?' camera-live':'')+(p.id==='AQ-0B4A5585'?' aq-royal-player':'')+'" data-player="'+p.id+'"><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+(p.micOn?'🎙 يتحدث الآن':p.cameraOn?'📷 الكاميرا مفتوحة':label)+'</small></div>';
     }).join("");
@@ -381,19 +382,29 @@
     if(cameraOn && localCameraStream){const ownVideo=$("video-"+playerId);if(ownVideo && ownVideo.srcObject!==localCameraStream){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
-    $("nextBtn").classList.toggle("hidden", !["night","day"].includes(room.phase) || !isHost);
+    $("nextBtn").classList.add("hidden");
+    $("nextBtn").disabled=true;
+    $("hostControls").classList.toggle("hidden", !isHost || !["lobby","ended"].includes(room.phase));
     $("restartBtn").classList.toggle("hidden", room.phase !== "ended" || !isHost);
     $("startBtn").disabled = room.players.filter(p => p.connected).length < 6;
     const role = room.myRole;
     updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
     if (role && roleInfo[role]) {
+      $("roleCard").dataset.role=role;
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
+    const investigations=$("investigationResults");
+    investigations.classList.toggle("hidden", role!=="detective"||!room.investigations?.length);
+    investigations.textContent=(room.investigations||[]).map(r=>"الجولة "+r.round+" · "+r.name+": "+(r.isMafia?"من المافيا":"ليس من المافيا")).join("\n");
     renderActions(me);
-    $("pushToTalk").disabled = !me || !me.alive || room.phase === "ended";
+    const speak=canSpeak();
+    if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");}
+    $("pushToTalk").disabled = !speak;
+    $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase);
+    $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
     $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : "الصوت الجماعي";
-    $("voiceHint").textContent = micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
+    $("voiceHint").textContent = !speak ? "الحكم أغلق الميكروفون في هذه المرحلة" : micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
     $("voiceDot").classList.toggle("active", micOn);
     $("pushToTalk").classList.toggle("active", micOn);
     $("pushToTalk").setAttribute("aria-pressed", String(micOn));
@@ -402,24 +413,45 @@
     $("chatMessages").innerHTML = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
   }
+  function canSpeak(){const me=room?.players.find(p=>p.id===playerId);return Boolean(me?.alive&&["lobby","discussion"].includes(room.phase));}
+  function renderReferee(me){
+    const stages={lobby:["بانتظار اللاعبين","تحتاج الغرفة إلى ستة لاعبين متصلين على الأقل. المضيف يبدأ المباراة."],
+      night:["الجولة "+room.round+" · حلّ الليل","أصحاب الأدوار الخاصة ينفذون مهامهم سراً. الحكم ينهي الليل عند اكتمال المهام أو انتهاء الوقت."],
+      discussion:["الجولة "+room.round+" · النقاش","ناقشوا الأدلة عبر الصوت أو الدردشة. التصويت يفتح تلقائياً عند انتهاء الوقت."],
+      day:["الجولة "+room.round+" · التصويت","صوّت للاعب واحد أو امتنع. ينتهي التصويت عند اكتمال الأصوات أو انتهاء الوقت."],
+      ended:[room.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا","انتهت المباراة. ظهرت أدوار اللاعبين على الطاولة."]};
+    const [title,instruction]=stages[room.phase]||stages.lobby;
+    $("refereePanel").dataset.stage=room.phase;
+    if($("refereeTitle").textContent!==title)$("refereeTitle").textContent=title;
+    if($("refereeInstruction").textContent!==instruction)$("refereeInstruction").textContent=instruction;
+    const notice=room.referee?.notice||"";
+    if($("refereeNotice").textContent!==notice)$("refereeNotice").textContent=notice;
+    $("refereeNotice").hidden=!notice;
+    $("refereeStages").querySelectorAll("[data-stage]").forEach(el=>{el.classList.toggle("active",el.dataset.stage===room.phase);if(el.dataset.stage===room.phase)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current");});
+  }
   function renderActions(me) {
     const area=$("actionArea");
     if (!room || room.phase==="lobby") { area.innerHTML='<p class="muted">تحتاجون 6 لاعبين على الأقل. المضيف يبدأ عندما تكونون جاهزين.</p>'; return; }
-    if (room.phase==="ended") { area.innerHTML='<div class="action-title">🏆 '+(room.winner==="town"?"فاز أهل المدينة!":"فازت المافيا!")+'</div>'; return; }
+    if (room.phase==="ended") { area.innerHTML='<div class="action-title">🏆 '+(room.winner==="town"?"فاز أهل المدينة!":"فازت المافيا!")+'</div><p class="muted">الأدوار مكشوفة الآن. يمكن للمضيف العودة إلى الردهة.</p>'; return; }
     if (!me || !me.alive) { area.innerHTML='<p class="muted">تم إقصاؤك. تابع مجريات اللعبة بصمت.</p>'; return; }
+    if(room.phase==="discussion"){area.innerHTML='<div class="action-title">☀ وقت النقاش</div><p class="muted">تحدثوا وحللوا الأدلة. سيظهر التصويت هنا تلقائياً.</p>';return;}
     const role=room.myRole;
     let action=null,title="";
     if (room.phase==="night") {
       action={mafia:"kill",doctor:"protect",detective:"inspect"}[role];
-      title=({mafia:"اختروا هدف المافيا",doctor:"اختر لاعباً لتحميه",detective:"اختر لاعباً للتحقيق معه"})[role] || "أنت مواطن — انتظر شروق الشمس";
+      title=({mafia:"اختر هدف المافيا",doctor:"اختر لاعباً لتحميه",detective:"اختر لاعباً للتحقيق معه"})[role] || "أنت مواطن — انتظر شروق الشمس";
     } else { action="vote"; title="صوّت لإخراج لاعب من المدينة"; }
     if (!action) { area.innerHTML='<p class="muted">'+title+'</p>'; return; }
-    const alreadyActed = action === "vote" ? Boolean(room.myVoteTarget) : Boolean(room.myAction);
-    const targets=room.players.filter(p=>p.alive && p.id!==playerId && !(role==="mafia" && p.isMafia));
-    area.innerHTML='<div class="action-title">'+title+'</div><div class="target-list">'+targets.map(p=>'<button class="target-btn" data-target="'+p.id+'" '+(alreadyActed?'disabled':'')+' >'+esc(p.name)+'</button>').join("")+'</div>';
-    area.querySelectorAll("[data-target]").forEach(btn=>btn.addEventListener("click",()=>{
-      send(action==="vote"?"vote":"night_action", { action, targetId:btn.dataset.target });
-      toast(action==="vote"?"تم تسجيل تصويتك.":"تم إرسال اختيارك السري.");
+    const alreadyActed = action === "vote" ? Boolean(room.myVoteCast||room.myVoteTarget) : Boolean(room.myAction);
+    if(alreadyActed){
+      const selected=action==="vote"?room.myVoteTarget:room.myAction?.targetId;
+      const name=room.players.find(p=>p.id===selected)?.name;
+      area.innerHTML='<div class="aq-action-done">✓ '+(action==="vote"?(selected?"تم تسجيل تصويتك":"تم تسجيل امتناعك"):"تم تسجيل اختيارك السري")+(name?" · "+esc(name):"")+'</div><p class="muted">بانتظار انتهاء المرحلة تلقائياً.</p>';return;
+    }
+    const targets=room.players.filter(p=>p.alive && (p.id!==playerId||action==="protect") && !(action==="kill" && p.isMafia));
+    area.innerHTML='<div class="action-title">'+title+(action==="vote"?' <small>'+room.voteCount+'/'+(room.referee?.living||room.players.filter(p=>p.alive).length)+'</small>':'')+'</div><div class="target-list">'+targets.map(p=>'<button class="target-btn" data-target="'+esc(p.id)+'">'+esc(p.name)+(p.id===playerId?' (أنت)':'')+'</button>').join("")+(action==="vote"?'<button class="target-btn aq-abstain" data-abstain="true">امتناع عن التصويت</button>':'')+'</div><p class="muted">اختيار واحد لا يمكن تغييره.</p>';
+    area.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
+      send(action==="vote"?"vote":"night_action", { action, targetId:btn.dataset.target, abstain:btn.dataset.abstain==="true", round:room.round, phase:room.phase });
       area.querySelectorAll("button").forEach(b=>b.disabled=true);
     }));
   }
@@ -498,7 +530,7 @@
     }
   }
   async function startTalking() {
-    if(holdingTalk || micRequest || !room) return;
+    if(holdingTalk || micRequest || !room || !canSpeak()) return;
     holdingTalk=true; micRequest=true; audioUnlocked=true;
     const button=$("pushToTalk");
     button.classList.add("pressed");
@@ -513,7 +545,7 @@
         if(transceiver && transceiver.sender.track!==track) await transceiver.sender.replaceTrack(track);
       }
       track.enabled=true;
-      if(!holdingTalk){track.enabled=false;return;}
+      if(!holdingTalk||!canSpeak()){track.enabled=false;return;}
       micOn=true; send("toggle_mic",{micOn:true}); render();
     } catch(e) {
       holdingTalk=false; button.classList.remove("pressed");button.setAttribute("aria-pressed","false");
@@ -577,9 +609,10 @@
   document.addEventListener("keyup",e=>{if(e.code==="Space")stopTalking();});
   function updatePhaseClock() {
     const el=$("phaseClock"); if(!el || !room) return;
-    if(!room.phaseEndsAt || !["night","day"].includes(room.phase)){el.textContent="--:--";el.classList.remove("urgent");return;}
+    if(!room.phaseEndsAt || !["night","discussion","day"].includes(room.phase)){el.textContent="--:--";$("refereeClock").textContent="--:--";el.classList.remove("urgent");return;}
     const seconds=Math.max(0,Math.ceil((room.phaseEndsAt-Date.now())/1000));
     el.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+    $("refereeClock").textContent=el.textContent;
     el.classList.toggle("urgent",seconds<=10);
   }
   setInterval(updatePhaseClock,250);
