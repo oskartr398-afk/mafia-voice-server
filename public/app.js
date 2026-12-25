@@ -60,7 +60,7 @@
         if (socket !== ws) return;
         social.socketEvent(msg);
         supportPanel.socketEvent(msg);
-        if (msg.type === "room_state") { room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
+        if (msg.type === "room_state") { if(room?.id!==msg.room.id)closeRoomUtility(); room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
@@ -412,13 +412,14 @@
     const cameraAllowed=Boolean(room.canCamera);
     if(!cameraAllowed){cameraOn=false;localCameraStream?.getVideoTracks().forEach(t=>t.enabled=false);$("localCameraWrap").classList.add("hidden");$("cameraBtn").setAttribute("aria-pressed","false");$("cameraBtn").querySelector("b").textContent="تشغيل الكاميرا";$("cameraHint").textContent="الكاميرا محجوبة";}
     $("cameraBtn").disabled=!cameraAllowed;
-    const curtain=$("nightCurtain");curtain.hidden=room.phase!=="night"||room.nightVisible;
+    const curtain=$("nightCurtain");curtain.hidden=room.phase!=="night"||room.nightVisible;if(!curtain.hidden)closeRoomUtility();
     $("nightCurtainText").textContent=room.nightIntro?"يتم تعريف المافيا على بعضها":"المدينة نائمة · انتظر دورك";
     $("nightCurtainRole").textContent=roleInfo[room.myRole]?.[1]||"";
     if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");}
     $("pushToTalk").disabled = !speak;
     $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
     $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
+    $("roomChatStatus").hidden=!$("chatInput").disabled;
     $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : "الصوت الجماعي";
     $("voiceHint").textContent = !speak ? "الحكم أغلق الميكروفون في هذه المرحلة" : micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
     $("voiceDot").classList.toggle("active", micOn);
@@ -427,9 +428,36 @@
     syncPeers();
     for(const audio of $("remoteAudio").querySelectorAll("audio")){const id=audio.id.slice(6);audio.muted=remoteMuted||!mayHear(id);}
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
-    $("chatMessages").innerHTML = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
-    $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+    const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
+    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
+    if(chatList.innerHTML!==chatMarkup){chatList.innerHTML=chatMarkup;if(chatAtBottom)chatList.scrollTop=chatList.scrollHeight;}
   }
+
+  const utilityDialog=$("roomUtilityDialog");
+  function closeRoomUtility(){
+    if(!utilityDialog.open)return;
+    if(typeof utilityDialog.close==="function")utilityDialog.close();
+    else utilityDialog.removeAttribute("open");
+  }
+  function openRoomUtility(page){
+    if(!room||$("roomView").classList.contains("hidden")||!$("nightCurtain").hidden)return;
+    if(holdingTalk||micOn)stopTalking();
+    const isChat=page==="chat";
+    $("roomLogPage").hidden=isChat;
+    $("roomChatPage").hidden=!isChat;
+    $("roomUtilityTitle").textContent=isChat?"الدردشة":"سجل المدينة";
+    if(!utilityDialog.open){
+      if(typeof utilityDialog.showModal==="function")utilityDialog.showModal();
+      else utilityDialog.setAttribute("open","");
+    }
+    $("roomUtilityClose").focus();
+    if(isChat)$("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+  }
+  $("roomLogBtn").addEventListener("click",()=>openRoomUtility("log"));
+  $("roomChatBtn").addEventListener("click",()=>openRoomUtility("chat"));
+  $("roomUtilityClose").addEventListener("click",closeRoomUtility);
+  utilityDialog.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeRoomUtility();}});
+  new MutationObserver(()=>{if($("roomView").classList.contains("hidden"))closeRoomUtility();}).observe($("roomView"),{attributes:true,attributeFilter:["class"]});
   function canSpeak(){return Boolean(room?.canSpeak);}
   function seatEligible(p){if(!room||!p?.alive||!room.players.find(x=>x.id===playerId)?.alive)return false;const action=room.phase==="day"?"vote":room.myNightAction;if(!action||room.phase==="day"&&room.myVoteCast||room.phase==="night"&&room.myAction||room.phase==="day"&&Array.isArray(room.voteCandidates)&&!room.voteCandidates.includes(p.id))return false;return (p.id!==playerId||["protect","silence"].includes(action))&&!(action==="kill"&&p.isMafia);}
   let pendingSeat="";
@@ -661,11 +689,11 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{$("nightCurtain").hidden=true;stopTalking();for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}cameraOn=false;send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}cameraOn=false;send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
-  $("chatForm").addEventListener("submit",e=>{e.preventDefault();const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
+  $("chatForm").addEventListener("submit",e=>{e.preventDefault();if($("chatInput").disabled)return;const message=$("chatInput").value.trim();if(message){send("chat",{message});$("chatInput").value="";}});
   $("worldChatForm").addEventListener("submit",e=>{
     e.preventDefault();
     const message=$("worldChatInput").value.trim();
