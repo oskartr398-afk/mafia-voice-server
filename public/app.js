@@ -213,10 +213,11 @@
     if (peers.has(remoteId)) return peers.get(remoteId);
     const pc = new RTCPeerConnection(rtcConfig);
     peers.set(remoteId,pc);
-    const audioTransceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
-    if(localMicStream){const track=localMicStream.getAudioTracks()[0];if(track)await audioTransceiver.sender.replaceTrack(track);}
-    const videoTransceiver=pc.addTransceiver("video",{direction:"sendrecv"});
-    if(localCameraStream){const track=localCameraStream.getVideoTracks()[0];if(track)await videoTransceiver.sender.replaceTrack(track);}
+    // Only the offerer creates m-lines; the answerer uses the offered transceivers.
+    if(playerId.localeCompare(remoteId)<0){
+      pc.addTransceiver("audio",{direction:"sendrecv"});
+      pc.addTransceiver("video",{direction:"sendrecv"});
+    }
     pc.onicecandidate = e => { if(e.candidate) send("rtc_signal",{targetId:remoteId,signal:{candidate:e.candidate}}); };
     pc.ontrack = e => {
       let stream=remoteStreams.get(remoteId);
@@ -236,6 +237,7 @@
       if(["failed","closed"].includes(pc.connectionState)){pc.close();peers.delete(remoteId);}
     };
     if(playerId.localeCompare(remoteId)<0){
+      await attachLocalMedia(pc);
       const offer=await pc.createOffer();
       await pc.setLocalDescription(offer);
       send("rtc_signal",{targetId:remoteId,signal:{description:pc.localDescription}});
@@ -252,6 +254,8 @@
       for(const candidate of queued) await pc.addIceCandidate(candidate);
       pendingIce.delete(msg.from);
       if(signal.description.type==="offer"){
+        for(const t of pc.getTransceivers()) if(!t.stopped && t.mid!==null) t.direction="sendrecv";
+        await attachLocalMedia(pc);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
         send("rtc_signal",{targetId:msg.from,signal:{description:pc.localDescription}});
@@ -259,6 +263,17 @@
     } else if(signal.candidate){
       if(pc.remoteDescription) await pc.addIceCandidate(signal.candidate);
       else {const q=pendingIce.get(msg.from)||[];q.push(signal.candidate);pendingIce.set(msg.from,q);}
+    }
+  }
+  function mediaTransceiver(pc,kind){
+    const matches=pc.getTransceivers().filter(t=>!t.stopped && t.receiver.track.kind===kind);
+    return matches.find(t=>t.mid!==null && t.currentDirection==="sendrecv") || matches.find(t=>t.mid!==null) || matches[0];
+  }
+  async function attachLocalMedia(pc){
+    for(const [kind,stream] of [["audio",localMicStream],["video",localCameraStream]]){
+      const t=mediaTransceiver(pc,kind);
+      const track=stream?.getTracks().find(t=>t.kind===kind && t.readyState==="live");
+      if(t && track && t.sender.track!==track) await t.sender.replaceTrack(track);
     }
   }
   async function startTalking() {
@@ -269,11 +284,11 @@
     button.setAttribute("aria-pressed","true");
     try {
       if(!navigator.mediaDevices?.getUserMedia) throw new Error("المتصفح لا يدعم الميكروفون أو أن الاتصال غير آمن.");
-      if(!localMicStream) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
+      if(!localMicStream?.getAudioTracks().some(t=>t.readyState==="live")) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
       const track=localMicStream.getAudioTracks()[0];
       if(!track) throw new Error("لم يتم العثور على مسار صوتي.");
       for(const pc of peers.values()){
-        const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==="audio");
+        const transceiver=mediaTransceiver(pc,"audio");
         if(transceiver && transceiver.sender.track!==track) await transceiver.sender.replaceTrack(track);
       }
       track.enabled=true;
@@ -291,11 +306,11 @@
     try {
       if(!cameraOn){
         if(!navigator.mediaDevices?.getUserMedia) throw new Error("الكاميرا تحتاج متصفحاً آمناً يدعم الفيديو.");
-        if(!localCameraStream) localCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}},audio:false});
+        if(!localCameraStream?.getVideoTracks().some(t=>t.readyState==="live")) localCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}},audio:false});
         const track=localCameraStream.getVideoTracks()[0];
         if(!track) throw new Error("لم يتم العثور على كاميرا.");
         for(const pc of peers.values()){
-          const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==="video");
+          const transceiver=mediaTransceiver(pc,"video");
           if(transceiver) await transceiver.sender.replaceTrack(track);
         }
         track.enabled=true;cameraOn=true;
@@ -308,7 +323,7 @@
       } else {
         cameraOn=false;
         for(const pc of peers.values()){
-          const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==="video");
+          const transceiver=mediaTransceiver(pc,"video");
           if(transceiver) await transceiver.sender.replaceTrack(null);
         }
         if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}
