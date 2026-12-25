@@ -68,7 +68,7 @@ function safeName(name) {
 }
 function displayName(value) {
   const name = typeof value === "string" ? value.normalize("NFKC").trim().replace(/\s+/gu, " ") : "";
-  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,19}$/u.test(name)) fail(400, "اكتب اسماً من ١ إلى ٢٠ حرفاً بالأحرف أو الأرقام.");
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{4,19}$/u.test(name)) fail(400, "اكتب اسماً من ٥ إلى ٢٠ حرفاً بالأحرف أو الأرقام.");
   safeName(name);
   return name;
 }
@@ -159,7 +159,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
   api.post("/register", route(async (req, res) => {
     limited("register:" + req.ip, 12, 600000);
     const name = displayName(req.body?.name);
-    if (!/^[A-Za-z][A-Za-z0-9_]{1,19}$/.test(name) || publicId.test(name.toUpperCase())) fail(400, "اختر اسم حساب بالإنجليزية من ٢ إلى ٢٠ حرفاً، ويمكن استخدام الأرقام والشرطة السفلية.");
+    if (!/^[A-Za-z][A-Za-z0-9_]{4,19}$/.test(name) || publicId.test(name.toUpperCase())) fail(400, "اختر اسم حساب بالإنجليزية من ٥ إلى ٢٠ حرفاً، ويمكن استخدام الأرقام والشرطة السفلية.");
     if (req.session?.profile.registered) fail(409, "حسابك مفتوح بالفعل.");
     enforceReservedName(name, req);
     const password = req.body?.password;
