@@ -56,7 +56,7 @@
         if (socket !== ws) return;
         social.socketEvent(msg);
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
-        if (msg.type === "world_state") renderWorld(msg.world);
+        if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
@@ -396,9 +396,26 @@
     try{await ensureConnection();send("quick_match",{name:myName});}
     catch(error){toast("تعذر الاتصال بالعالم. حاول مرة أخرى.");}
   });
+  let refreshTimer = null, refreshLabel = "";
+  function finishWorldRefresh(ok) {
+    if (!refreshTimer) return;
+    clearTimeout(refreshTimer); refreshTimer = null;
+    const btn = $("refreshWorldBtn");
+    btn.disabled = false; btn.textContent = refreshLabel;
+    btn.removeAttribute("aria-busy");
+    toast(ok ? "تم تحديث الغرف العامة" : "تعذر تحديث قائمة الغرف.");
+  }
   $("refreshWorldBtn").addEventListener("click",async()=>{
-    try{await ensureConnection();send("world_list",{name:myName||localStorage.getItem("mafiaAquaName")||"لاعب"});}
-    catch(error){toast("تعذر تحديث قائمة الغرف.");}
+    if (refreshTimer) return;
+    const btn = $("refreshWorldBtn");
+    refreshLabel = btn.textContent;
+    btn.disabled = true; btn.textContent = "↻ جارٍ التحديث...";
+    btn.setAttribute("aria-busy","true");
+    refreshTimer = setTimeout(()=>finishWorldRefresh(false),10000);
+    try {
+      await ensureConnection();
+      if (refreshTimer) send("world_list");
+    } catch(error){finishWorldRefresh(false);}
   });
   $("worldRooms").addEventListener("click",async event=>{
     const button=event.target.closest("[data-world-room]");
