@@ -125,6 +125,27 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin, "admin/players", accounts[2].cookie, undefined, 401);
   await admin.query("INSERT INTO " + schema + ".aqua_players(id,name,login_name,password_hash) SELECT $1,$2,$3,password_hash FROM " + schema + ".aqua_players WHERE id=$4", ["AQ-0B4A5585","SVQPRO","svqpro",other.profile.id]);
   const owner = await api(server.origin, "login", null, { name: "AQ-SVQPRO", password: "abc123" });
+  // Support conversations are private to the session and the canonical owner.
+  await api(server.origin,"support/me",null,undefined,401);
+  await api(server.origin,"support/inbox",a.cookie,undefined,403);
+  const supportMsg={body:"مشكلة في الصوت",topic:"bug",clientId:randomUUID()};
+  await api(server.origin,"support/me",a.cookie,supportMsg,204);
+  await api(server.origin,"support/me",a.cookie,supportMsg,204);
+  await api(server.origin,"support/me",b.cookie,{body:"رسالة خاصة ثانية",topic:"support",clientId:randomUUID()},204);
+  await api(server.origin,"support/me",accounts[2].cookie,{body:"رسالة ضيف",topic:"support",clientId:randomUUID()},204);
+  assert.equal((await api(server.origin,"support/me",a.cookie)).messages.length,1);
+  assert.equal((await api(server.origin,"support/me",b.cookie)).messages[0].body,"رسالة خاصة ثانية");
+  assert.equal((await api(server.origin,"support/unread",owner.cookie)).unread,3);
+  assert.equal((await api(server.origin,"support/inbox",owner.cookie)).threads.length,3);
+  const supportTarget="support/inbox/"+a.profile.id;
+  await api(server.origin,supportTarget,b.cookie,undefined,403);
+  await api(server.origin,supportTarget,b.cookie,supportMsg,403);
+  assert.equal((await api(server.origin,supportTarget,owner.cookie)).messages[0].body,supportMsg.body);
+  await api(server.origin,supportTarget,owner.cookie,{body:"تم الاستلام",topic:"bug",clientId:randomUUID()},204);
+  assert.equal((await api(server.origin,"support/unread",a.cookie)).unread,1);
+  assert.equal((await api(server.origin,"support/me",a.cookie)).messages[1].body,"تم الاستلام");
+  assert.equal((await api(server.origin,"support/unread",a.cookie)).unread,0);
+  assert.equal((await api(server.origin,"support/me",b.cookie)).messages.length,1);
   const directory = await api(server.origin, "admin/players", owner.cookie);
   assert.equal(directory.counts.registered, 4);
   assert.equal(directory.counts.guests, 4);

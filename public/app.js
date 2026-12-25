@@ -55,6 +55,7 @@
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (socket !== ws) return;
         social.socketEvent(msg);
+        supportPanel.socketEvent(msg);
         if (msg.type === "room_state") { room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
@@ -311,9 +312,11 @@
     button.onclick=()=>{if(!isOwner())return;query="";page=0;el(".aq-admin-search input").value="";if(!dialog.open)dialog.showModal();load();};
     return { sync(){button.hidden=!isOwner();if(!isOwner())close();}, close };
   })();
+  const supportPanel = createSupportPanel({getProfile:()=>currentProfile});
   function renderProfile() {
     renderOwnerProfile(currentProfile);
     ownerAdmin.sync();
+    supportPanel.sync();
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
     const level = 1 + Math.floor(xp / 100);
     $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";

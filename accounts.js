@@ -191,6 +191,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     const { password_hash, ...profile } = record;
     signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
+  require("./support")(api, { route, fail, limited, notify });
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول حتى تتواصل مع أصدقائك." }));
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

@@ -74,6 +74,24 @@ async function initialize() {
       );
       CREATE INDEX IF NOT EXISTS aqua_conversation ON aqua_messages
         (least(sender_id,recipient_id), greatest(sender_id,recipient_id), id DESC);
+      CREATE TABLE IF NOT EXISTS aqua_support_threads (
+        player_id text PRIMARY KEY REFERENCES aqua_players(id) ON DELETE CASCADE,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        owner_read_through bigint NOT NULL DEFAULT 0,
+        player_read_through bigint NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS aqua_support_messages (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        player_id text NOT NULL REFERENCES aqua_support_threads(player_id) ON DELETE CASCADE,
+        from_admin boolean NOT NULL,
+        topic text NOT NULL CHECK (topic IN ('support','bug')),
+        client_id uuid NOT NULL,
+        body text NOT NULL CHECK (length(body) BETWEEN 1 AND 1500),
+        sent_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE(player_id,from_admin,client_id)
+      );
+      CREATE INDEX IF NOT EXISTS aqua_support_message_order ON aqua_support_messages(player_id,id DESC);
+      CREATE INDEX IF NOT EXISTS aqua_support_thread_order ON aqua_support_threads(updated_at DESC,player_id);
       CREATE TABLE IF NOT EXISTS aqua_rooms (
         id text PRIMARY KEY, revision bigint NOT NULL, updated_at timestamptz NOT NULL, state jsonb NOT NULL
       );
