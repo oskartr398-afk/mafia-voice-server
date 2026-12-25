@@ -438,6 +438,8 @@ server.on("upgrade", async (req, socket, head) => {
   } catch { reject("503 Service Unavailable"); }
 });
 wss.on("connection", ws => {
+  ws.isAlive = true;
+  ws.on("pong", () => { ws.isAlive = true; });
   ws.on("message", raw => {
     if (Date.now() >= ws.expires) return ws.close(4001, "Session expired");
     const now = Date.now();
@@ -450,19 +452,26 @@ wss.on("connection", ws => {
   ws.on("close", () => {
     const room = roomFor(ws.roomId);
     if (room && ws.playerId && ![...wss.clients].some(other => other !== ws && other.readyState === WebSocket.OPEN && other.roomId === room.id && other.playerId === ws.playerId)) {
-      const p = player(room, ws.playerId);
-      if (p) { p.connected = false; p.micOn = false; p.cameraOn = false; }
-      if (room.hostId === ws.playerId) { const nextHost = room.players.find(x => x.connected); if (nextHost) room.hostId = nextHost.id; }
-      if (["night", "day"].includes(room.phase)) checkWinner(room);
-      if (room.phaseTimer && !room.players.some(p => p.connected)) {
-        room.remainingMs = Math.max(0, room.phaseEndsAt - Date.now());
-        clearPhaseTimer(room);
+      room.players = room.players.filter(p => p.id !== ws.playerId);
+      delete room.actions[ws.playerId]; delete room.votes[ws.playerId];
+      if (!room.players.length) dropRoom(room);
+      else {
+        if (room.hostId === ws.playerId) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
+        if (["night", "day"].includes(room.phase)) checkWinner(room);
+        broadcast(room);
       }
-      broadcast(room);
     }
     broadcastWorld();
   });
 });
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.readyState !== WebSocket.OPEN) continue;
+    if (ws.isAlive === false) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 10000).unref();
 setInterval(() => {
   const now = Date.now();
   for (const ws of wss.clients) if (ws.expires <= now) ws.close(4001, "Session expired");
@@ -476,7 +485,11 @@ setInterval(() => {
 
 async function start() {
   await db.initialize();
-  for (const room of await db.readRooms()) restoreRoom(room);
+  for (const state of await db.readRooms()) {
+    restoreRoom(state);
+    const room = rooms.get(state.id);
+    if (room.phase === "lobby") dropRoom(room);
+  }
   const port = Number(process.env.PORT ?? 3000);
   server.listen(port, () => console.log("Mafia Aqua listening on " + server.address().port));
 }
