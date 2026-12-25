@@ -104,7 +104,7 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   const other = await api(server.origin, "register", null, { name: "Omar", password });
   await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
-  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "سارة");
+  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "Sara");
   const target = "friends/" + bid;
   await api(server.origin, target + "/request", a.cookie, {}, 204);
   await api(server.origin, target + "/accept", a.cookie, {}, 409);
