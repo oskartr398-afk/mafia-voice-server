@@ -68,7 +68,8 @@ const state = filter => event => event.type === "room_state" && filter(event.roo
 test("Guests can enter and play locally without PostgreSQL", async t => {
   const server = await startServer("");
   t.after(() => server.stop());
-  const guest = await api(server.origin, "guest", null, { name: "زائر" });
+  await api(server.origin, "guest", null, { name: "زائر" }, 400);
+  const guest = await api(server.origin, "guest", null, { name: "زائر1" });
   assert.equal(guest.profile.registered, false);
   const socket = await connect(server.origin, guest.cookie);
   t.after(() => socket.ws.terminate());
@@ -92,19 +93,21 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   });
   const accounts = [];
   const password = randomUUID();
-  const guest = await api(server.origin, "guest", null, { name: "أنس" });
-  const a = await api(server.origin, "register", guest.cookie, { name: "Anas", password });
+  await api(server.origin, "register", null, { name: "Anas", password }, 400);
+  await api(server.origin, "register", null, { name: "SVQPRO1", password }, 409);
+  const guest = await api(server.origin, "guest", null, { name: "أنس123" });
+  const a = await api(server.origin, "register", guest.cookie, { name: "Anas1", password });
   assert.equal(a.profile.id, guest.profile.id);
   assert.equal((await api(server.origin, "me", guest.cookie)).profile, null);
-  const b = await api(server.origin, "register", null, { name: "Sara", password });
+  const b = await api(server.origin, "register", null, { name: "Sara1", password });
   accounts.push(a, b);
-  for (const name of ["زيد", "نور", "ليلى", "تيم"])
+  for (const name of ["زيد01", "نور01", "ليلى1", "تيم01"])
     accounts.push(await api(server.origin, "guest", null, { name }));
   const { id: aid } = a.profile, { id: bid } = b.profile;
-  const other = await api(server.origin, "register", null, { name: "Omar", password });
+  const other = await api(server.origin, "register", null, { name: "Omar1", password: "abc123" });
   await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
-  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "Sara");
+  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "Sara1");
   const target = "friends/" + bid;
   await api(server.origin, target + "/request", a.cookie, {}, 204);
   await api(server.origin, target + "/accept", a.cookie, {}, 409);
