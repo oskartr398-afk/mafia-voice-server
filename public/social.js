@@ -77,6 +77,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     } catch { /* The next reconnect or profile visit retries. */ }
   }
   function clearSocial() {
+    closeRoyalProfile();
     searchVersion++; directoryVersion++; threadVersion++;
     rows.clear(); thread = null; lastResult = null; firstMessage = null; pendingMessage = null;
     for (const id of ["friendResult","friendRequests","friendList","directMessages"]) el(id).replaceChildren();
@@ -132,6 +133,54 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     outgoing: [["cancel", "إلغاء الطلب"]],
     friend: [["chat", "محادثة خاصة"]]
   };
+  let royalProfileVersion = 0;
+  let royalDialog = null;
+  const isRoyalAccount = person => person?.id === "AQ-0B4A5585" && person?.publicId === "AQ-SVQPRO";
+  function closeRoyalProfile() {
+    royalProfileVersion++;
+    if (royalDialog?.open) royalDialog.close();
+  }
+  function royalNode(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content !== undefined) node.textContent = content;
+    return node;
+  }
+  async function openRoyalProfile(person) {
+    if (!isRoyalAccount(person)) return;
+    const version = ++royalProfileVersion;
+    const info = await request("players/" + encodeURIComponent(person.id));
+    if (version !== royalProfileVersion || !active || !profile?.registered) return;
+    if (!isRoyalAccount(info) || !info.royalProfile) throw new Error("الملف الشخصي غير متاح الآن.");
+    const { xp, wins, losses } = info.royalProfile;
+    if (!royalDialog) {
+      royalDialog = royalNode("dialog", "aq-royal-visitor");
+      royalDialog.setAttribute("aria-label", "الملف الشخصي الخاص بـ SVQPRO");
+      document.body.append(royalDialog);
+    }
+    const cover = royalNode("img");
+    cover.src = "/svqpro-royal-cover.png";
+    cover.alt = "SVQPRO — المطور إس في كيو برو";
+    cover.decoding = "async";
+    const body = royalNode("div", "aq-royal-visitor-body");
+    const title = royalNode("strong", "aq-royal-title aq-royal-signature", info.name);
+    const tag = royalNode("span", "aq-royal-visitor-tag", "");
+    tag.append(royalNode("span", "aq-royal-signature", "♛ ROYAL EDITION · VIP"));
+    const id = royalNode("span", "aq-royal-visitor-id aq-royal-signature", info.publicId);
+    const level = 1 + Math.floor(Number(xp) / 100);
+    const rank = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
+    const stats = royalNode("div", "aq-royal-visitor-stats");
+    for (const [label, value] of [["XP",xp],["انتصارات",wins],["خسائر",losses]]) {
+      const cell = royalNode("div");
+      cell.append(royalNode("strong", "", value), royalNode("small", "", label));
+      stats.append(cell);
+    }
+    const close = royalNode("button", "", "إغلاق"); close.type = "button";
+    close.onclick = closeRoyalProfile;
+    body.append(title, tag, id, royalNode("span", "", rank + " · المستوى " + level), stats, close);
+    royalDialog.replaceChildren(cover, body);
+    if (!royalDialog.open) royalDialog.showModal();
+  }
   function friendRow(person, relation) {
     rows.set(person.id, person);
     const row = document.createElement("div"); row.className = "friend-row";
@@ -140,7 +189,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const code = document.createElement("small"); code.dir = "ltr"; code.textContent = person.publicId || person.id;
     info.append(name, code);
     const buttons = document.createElement("div"); buttons.className = "friend-actions";
-    for (const [type, label] of actions[relation]) {
+    const options = isRoyalAccount(person) ? [["royalProfile", "عرض الملف الشخصي"], ...actions[relation]] : actions[relation];
+    for (const [type, label] of options) {
       const button = document.createElement("button"); button.type = "button";
       button.dataset.socialAction = type; button.dataset.peer = person.id;
       button.textContent = label; buttons.append(button);
@@ -167,7 +217,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function visit(visible) {
     active = visible;
-    if (!active) { threadVersion++; directoryVersion++; return; }
+    if (!active) { closeRoyalProfile(); threadVersion++; directoryVersion++; return; }
     views(); status();
     if (profile?.registered) {
       loadFriends().catch(e => status(e.message));
@@ -191,6 +241,12 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if (!person) return;
     status();
     const action = button.dataset.socialAction;
+    if (action === "royalProfile") {
+      button.disabled = true;
+      try { await openRoyalProfile(person); } catch (error) { status(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (action === "chat") {
       thread = person; firstMessage = null; oldPage = false; pendingMessage = null;
       el("directText").value = "";

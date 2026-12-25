@@ -138,11 +138,51 @@
     #eliteProfile.aq-royal-profile .elite-button { border-color:#d5a35585; color:#ffe4a4; }
     #eliteProfile.aq-royal-profile .elite-track i { background:linear-gradient(90deg,#bb7830,#ffedac); }
     #eliteProfile.aq-royal-profile .elite-kicker { color:#f2c979; }
+    /* A red highlight travels across the actual letters, not the whole screen. */
+    .aq-royal-signature,
+    #eliteProfile.aq-royal-profile #profileName,
+    #eliteProfile.aq-royal-profile #profileId {
+      display:inline-block; color:#ffe4a1;
+      background-image:linear-gradient(105deg,#e5b66c 0%,#ffeec6 33%,#ff233e 45%,#fff1e9 50%,#ff2446 54%,#ffeec6 67%,#e5b66c 100%);
+      background-size:300% 100%; background-position:100% 50%;
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+      direction:ltr; text-shadow:none; filter:drop-shadow(0 0 4px #f1354260);
+      animation:aqRoyalRedSweep 2.8s ease-in-out infinite alternate;
+    }
+    #eliteProfile.aq-royal-profile #profileName { max-width:100%; }
+    #eliteProfile.aq-royal-profile .aq-royal-badge { border-color:#f7b75e; }
+    @keyframes aqRoyalRedSweep { from { background-position:100% 50%; } to { background-position:0% 50%; } }
+    @media(prefers-reduced-motion:reduce) {
+      .aq-royal-signature,#eliteProfile.aq-royal-profile #profileName,#eliteProfile.aq-royal-profile #profileId {
+        animation:none; background-position:50% 50%; 
+      }
+    }
+    .aq-royal-visitor {
+      position:fixed; inset:0; margin:auto; width:min(92vw,440px); max-height:88dvh;
+      padding:0; overflow:auto; border:2px solid #edc47b; border-radius:22px;
+      background:linear-gradient(145deg,#27161c,#091a29); color:#f6f2ea;
+      box-shadow:0 0 35px #c53e4950;
+    }
+    .aq-royal-visitor:not([open]) { display:none; }
+    .aq-royal-visitor::backdrop { background:#050a13c9; }
+    .aq-royal-visitor img { display:block; width:100%; height:auto; border-bottom:1px solid #e9c479; }
+    .aq-royal-visitor .aq-royal-visitor-body { padding:17px; text-align:center; display:grid; gap:10px; justify-items:center; }
+    .aq-royal-visitor .aq-royal-title { font-size:28px; font-weight:800; }
+    .aq-royal-visitor .aq-royal-visitor-id { font-size:13px; }
+    .aq-royal-visitor .aq-royal-visitor-tag { border:1px solid #e9c479; padding:5px 12px; border-radius:7px; font-size:12px; }
+    .aq-royal-visitor .aq-royal-visitor-stats { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    .aq-royal-visitor .aq-royal-visitor-stats div { padding:10px 3px; border:1px solid #b9955077; border-radius:10px; background:#122331; display:grid; gap:4px; }
+    .aq-royal-visitor .aq-royal-visitor-stats strong { color:#ffe4a1; font-size:18px; }
+    .aq-royal-visitor .aq-royal-visitor-stats small { font-size:11px; color:#c5cbd5; }
+    .aq-royal-visitor button { padding:10px 20px; border:1px solid #e9c479; border-radius:9px; background:#101b29; color:#ffe4a1; cursor:pointer; }
   `;
   document.head.append(ownerProfileStyle);
   const ownerProfileBadge = document.createElement("span");
   ownerProfileBadge.className = "aq-royal-badge";
-  ownerProfileBadge.textContent = "♛ ROYAL EDITION · VIP";
+  const ownerProfileBadgeText = document.createElement("span");
+  ownerProfileBadgeText.className = "aq-royal-signature";
+  ownerProfileBadgeText.textContent = "♛ ROYAL EDITION · VIP";
+  ownerProfileBadge.append(ownerProfileBadgeText);
   ownerProfileBadge.hidden = true;
   $("profileName").after(ownerProfileBadge);
   const ownerProfileCover = document.createElement("img");
