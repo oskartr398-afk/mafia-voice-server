@@ -1,8 +1,9 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const savedId = localStorage.getItem("mafiaAquaPlayerId") || crypto.randomUUID();
-  localStorage.setItem("mafiaAquaPlayerId", savedId);
-  let ws, room = null, playerId = savedId, myName = "", micOn = false, toastTimer;
+  let ws, room = null, playerId = "", myName = "", micOn = false, toastTimer;
+  let connecting = null;
+  let currentProfile = null;
+  const roomKey = () => "mafiaAquaRoom:" + playerId;
   let localMicStream = null, localCameraStream = null, holdingTalk = false, micRequest = false, cameraRequest = false, audioUnlocked = false, cameraOn = false;
   const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
@@ -20,43 +21,58 @@
   }
   function send(type, data={}) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return toast("الاتصال غير جاهز، حاول مرة ثانية.");
-    ws.send(JSON.stringify({ type, playerId, roomId: room?.id || $("roomCode").value.trim(), ...data }));
+    ws.send(JSON.stringify({ type, roomId: room?.id || $("roomCode").value.trim(), ...data }));
   }
   function connect() {
     return new Promise((resolve,reject) => {
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      ws = new WebSocket(proto + "//" + location.host);
+      const socket = new WebSocket(proto + "//" + location.host);
+      ws = socket;
       ws.onopen = () => {
+        if (socket !== ws) { socket.close(); reject(new Error("تغيّرت الجلسة.")); return; }
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
         const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
         if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName}));
         ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));
         clearInterval(pingTimer); pingTimer=setInterval(()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));},5000);
-        const savedRoom = localStorage.getItem("mafiaAquaRoom");
+        social.reconnect();
+        const savedRoom = room?.id;
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
         resolve();
       };
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
-      ws.onclose = () => {
+      ws.onclose = event => {
+        if (socket !== ws) return;
+        if (event.code === 4001) { social.resetSession(); toast("انتهت الجلسة. سجّل الدخول مجدداً."); return; }
         clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
-        if (localStorage.getItem("mafiaAquaRoom") || !$("appDashboard").classList.contains("hidden")) {
+        if (currentProfile && (room || $("welcomeView").classList.contains("hidden"))) {
           clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(() => ensureConnection().catch(()=>{}), 1800);
         }
       };
       ws.onmessage = event => {
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
-        if (msg.type === "room_state") { room = msg.room; localStorage.setItem("mafiaAquaRoom",room.id); showRoom(); render(); }
+        if (socket !== ws) return;
+        social.socketEvent(msg);
+        if (msg.type === "room_state") { room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") renderWorld(msg.world);
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem("mafiaAquaRoom");$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem("mafiaAquaRoom") && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem("mafiaAquaRoom"); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "private_result") toast(msg.text);
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
       };
     });
   }
-  async function ensureConnection() { if (ws && ws.readyState === WebSocket.OPEN) return; await connect(); }
+  async function ensureConnection() {
+    if (ws?.readyState === WebSocket.OPEN) return;
+    if (!currentProfile) throw new Error("ادخل إلى اللعبة أولاً.");
+    if (!connecting) {
+      const pending = connect();
+      connecting = pending;
+      try { await pending; } finally { if (connecting === pending) connecting = null; }
+    } else await connecting;
+  }
   function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   let remoteMuted=false;
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
@@ -74,11 +90,38 @@
     $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
   }
   let scoreContext, previousScoreState;
-  let profileStats={wins:0,losses:0,xp:0};try{profileStats={...profileStats,...JSON.parse(localStorage.getItem("mafiaStats")||"{}")}}catch(e){}
-  function renderProfile(){ const level=1+Math.floor(profileStats.xp/100);$("eliteRank").textContent=level>=30?"زعيم المافيا":level>=20?"العرّاب":level>=10?"قائد العصابة":level>=5?"محترف":"مبتدئ";$("eliteProgress").style.width=(profileStats.xp%100)+"%";$("eliteWins").textContent=profileStats.wins;$("eliteLosses").textContent=profileStats.losses;$("eliteRate").textContent=profileStats.wins+profileStats.losses?Math.round(100*profileStats.wins/(profileStats.wins+profileStats.losses))+"%":"—"; $("profileName").textContent=localStorage.getItem("mafiaAquaName")||"لاعب";$("profileId").textContent="ID: "+playerId.slice(0,8);$("profileLevel").textContent="المستوى "+(1+Math.floor(profileStats.xp/100))+" · XP "+profileStats.xp;$("profileStats").textContent="انتصارات "+profileStats.wins+" | خسائر "+profileStats.losses;const pic=localStorage.getItem("mafiaAvatar");if(pic){$("profileAvatar").src=pic;$("profileAvatar").hidden=false;$("profileAvatarFallback").hidden=true;}}
-  $("eliteCopy").onclick=async()=>{try{await navigator.clipboard.writeText(playerId.slice(0,8));toast("تم نسخ معرّف اللاعب");}catch(e){toast("تعذر نسخ المعرّف");}};
+  let legacyStats = null;
+  try { legacyStats = JSON.parse(localStorage.getItem("mafiaStats") || "null"); } catch { /* Old installations may have no profile. */ }
+  if (!localStorage.getItem("mafiaLegacyName") && savedName && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
+    localStorage.setItem("mafiaLegacyName", savedName);
+  }
+  const photoKey = () => "mafiaAvatar:" + playerId;
+  function renderProfile() {
+    const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
+    const level = 1 + Math.floor(xp / 100);
+    $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
+    $("eliteProgress").style.width = (xp % 100) + "%";
+    $("eliteWins").textContent = wins;
+    $("eliteLosses").textContent = losses;
+    $("eliteRate").textContent = wins + losses ? Math.round(100 * wins / (wins + losses)) + "%" : "—";
+    $("profileName").textContent = currentProfile?.name || "لاعب";
+    $("profileId").textContent = playerId;
+    $("profileLevel").textContent = "المستوى " + level + " · XP " + xp;
+    const showLegacy = Boolean(legacyStats && (legacyStats.xp || legacyStats.wins || legacyStats.losses) && localStorage.getItem("mafiaLegacyOwner") === playerId);
+    $("legacyStats").hidden = !showLegacy;
+    if (showLegacy) $("legacyStats").textContent = "سجل هذا الجهاز قبل التحديث · " + (legacyStats.wins || 0) + " فوز · " + (legacyStats.losses || 0) + " خسارة · " + (legacyStats.xp || 0) + " XP";
+    const photo = playerId && localStorage.getItem(photoKey());
+    $("profileAvatar").hidden = !photo;
+    $("profileAvatarFallback").hidden = Boolean(photo);
+    if (photo) $("profileAvatar").src = photo;
+    else $("profileAvatar").removeAttribute("src");
+  }
+  $("eliteCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(playerId); toast("تم نسخ معرّف اللاعب"); }
+    catch { toast(playerId); }
+  };
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
-  $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0];if(!f||!f.type.startsWith("image/"))return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);localStorage.setItem("mafiaAvatar",cv.toDataURL("image/jpeg",.8));renderProfile();}finally{URL.revokeObjectURL(url);}};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;};
+  $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0];if(!f||!f.type.startsWith("image/"))return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);localStorage.setItem(photoKey(),cv.toDataURL("image/jpeg",.8));renderProfile();}finally{URL.revokeObjectURL(url);}};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;};
   renderProfile();
   document.addEventListener("pointerdown",()=>{try{if(!scoreContext)scoreContext=new (window.AudioContext||window.webkitAudioContext)();scoreContext.resume().catch(()=>{});}catch(e){}},{passive:true});
   function roundScore(end){if(localStorage.getItem("mafiaMusic")==="off")return;try{if(!scoreContext||scoreContext.state!=="running")return;const a=scoreContext,s=a.currentTime+.03;const notes=end?[196,164.81,130.81,98]:[55,55,65.41,82.41,110];notes.forEach((f,i)=>{const t=s+i*.24;[f,f*2].forEach((n,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=n;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(j?.055:.13,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.46);});});}catch(e){}}
@@ -87,7 +130,6 @@
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
     $("roomView").dataset.phase=room.phase;
-    if(room.phase==="ended"&&previousScoreState&&previousScoreState.phase!=="ended"&&room.myRole&&room.winner){const won=(room.myRole==="mafia")===(room.winner==="mafia");profileStats[won?"wins":"losses"]++;profileStats.xp+=won?50:15;localStorage.setItem("mafiaStats",JSON.stringify(profileStats));renderProfile();}
     const scoreState={phase:room.phase,round:room.round};
     if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
     previousScoreState=scoreState;
@@ -120,7 +162,7 @@
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
     $("nextBtn").classList.toggle("hidden", !["night","day"].includes(room.phase) || !isHost);
     $("restartBtn").classList.toggle("hidden", room.phase !== "ended" || !isHost);
-    $("startBtn").disabled = room.players.length < 6;
+    $("startBtn").disabled = room.players.filter(p => p.connected).length < 6;
     const role = room.myRole;
     updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
@@ -307,12 +349,12 @@
   setInterval(updatePhaseClock,250);
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   $("createBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
+    myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
     try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("joinBtn").addEventListener("click", async()=>{
-    myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem("mafiaAquaRoom");
+    myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
     const code=$("roomCode").value.trim().toUpperCase();
     if(!code) return toast("اكتب رمز الغرفة أولاً.");
     try { await ensureConnection(); send("join_room",{roomId:code,name:myName}); }
@@ -322,7 +364,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{stopTalking();for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}cameraOn=false;send("leave_room");room=null;localStorage.removeItem("mafiaAquaRoom");$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{stopTalking();for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}cameraOn=false;send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
@@ -359,13 +401,15 @@
   });
   function setHubPage(pageId){
     renderProfile();
-    const allowed=["hubHomePage","worldPlayPage","globalChatPage","gameRulesPage"];
+    const allowed=["hubHomePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
       if(button.classList.contains("hub-nav-item"))button.classList.toggle("active",button.dataset.hubPage===target);
     });
     $("appDashboard").dataset.hubActive=target;
+    social.visit(target === "friendsPage");
+    if (target === "hubHomePage" && currentProfile) social.refreshProfile();
 
     window.scrollTo({top:0,behavior:"instant"});
   }
@@ -386,9 +430,13 @@
     $("appDashboard").classList.add("hidden");
     $("homeView").classList.remove("hidden");
   });
-  setHubPage("hubHomePage");
   $("resumeRoomBtn").addEventListener("click",async()=>{
-    try { await ensureConnection(); }
+    try {
+      await ensureConnection();
+      const saved = localStorage.getItem(roomKey());
+      if (saved) send("join_room", { roomId: saved });
+      else toast("ما عندك غرفة محفوظة.");
+    }
     catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
   });
   const seatNames={4:"4 لاعبين",5:"5 لاعبين",6:"6 لاعبين",7:"7 لاعبين",8:"8 لاعبين",9:"9 لاعبين",10:"10 لاعبين",11:"11 لاعباً",12:"12 لاعباً"};
@@ -410,17 +458,46 @@
   chooseSeats($("maxPlayers").value);
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
-  $("enterAppBtn").addEventListener("click", async()=>{
-    const name=$("welcomeName").value.trim();
-    if(!name) return toast("اكتب اسمك أولاً حتى يتعرف عليك أصدقاؤك.");
-    myName=name;
-    localStorage.setItem("mafiaAquaName",name);
-    $("playerName").value=name;
+  function showWelcome() {
+    clearTimeout(reconnectTimer); clearInterval(pingTimer);
+    const oldSocket = ws; ws = null; connecting = null;
+    if (oldSocket) oldSocket.close();
+    for (const pc of peers.values()) pc.close();
+    peers.clear(); pendingIce.clear(); remoteStreams.clear();
+    for (const stream of [localCameraStream, localMicStream]) stream?.getTracks().forEach(t => t.stop());
+    localCameraStream = localMicStream = null; cameraOn = micOn = holdingTalk = false;
+    room = null; previousScoreState = null;
+    $("remoteAudio").replaceChildren();
+    $("connectionLabel").textContent = "غير متصل";
+    $("connectionLabel").previousElementSibling.classList.remove("on");
+    for (const id of ["homeView","appDashboard","roomView"]) $(id).classList.add("hidden");
+    $("welcomeView").classList.remove("hidden");
+  }
+  function updateProfile(profile, savedRoom) {
+    currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";
+    if (profile) {
+      if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
+        localStorage.setItem("mafiaLegacyOwner", playerId);
+        const oldPhoto = localStorage.getItem("mafiaAvatar");
+        if (oldPhoto) localStorage.setItem(photoKey(), oldPhoto);
+      }
+      localStorage.setItem("mafiaAquaName", myName);
+      if (savedRoom) localStorage.setItem(roomKey(), savedRoom);
+      else if (!room) localStorage.removeItem(roomKey());
+      $("resumeRoomBtn").classList.toggle("hidden", !localStorage.getItem(roomKey()));
+    }
+    $("playerName").value = myName;
+    renderProfile();
+  }
+  async function enterGame() {
     $("welcomeView").classList.add("hidden");
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
-    $("resumeRoomBtn").classList.toggle("hidden",!localStorage.getItem("mafiaAquaRoom"));
-    try{await ensureConnection();send("world_list",{name:myName});}
-    catch(error){toast("تعذر الاتصال بالعالم حالياً. يمكنك المحاولة مجدداً.");}
-  });
+    setHubPage("hubHomePage");
+    try { await ensureConnection(); send("world_list"); }
+    catch { toast("تعذّر الاتصال بالغرف. حاول مجدداً."); }
+  }
+  const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
+  setHubPage("hubHomePage");
+  social.init();
 })();

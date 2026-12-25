@@ -1,0 +1,165 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { randomUUID } = require("node:crypto");
+const { Pool } = require("pg");
+const WebSocket = require("ws");
+const path = require("node:path");
+
+async function startServer(databaseUrl) {
+  const child = spawn(process.execPath, ["server.js"], {
+    cwd: path.join(__dirname, ".."),
+    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "" },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  const origin = await new Promise((resolve, reject) => {
+    let output = "";
+    const timer = setTimeout(() => { child.kill(); reject(new Error("Server readiness timed out")); }, 10000);
+    child.stdout.on("data", data => {
+      output += data;
+      const match = /listening on (\d+)/.exec(output);
+      if (match) { clearTimeout(timer); resolve("http://127.0.0.1:" + match[1]); }
+    });
+    child.once("exit", code => { clearTimeout(timer); reject(new Error("Server exited with " + code)); });
+  });
+  return { origin, async stop() {
+    if (child.exitCode !== null || child.signalCode) return;
+    const finished = once(child, "exit"); child.kill("SIGKILL"); await finished;
+  } };
+}
+
+async function api(origin, route, cookie, body, expected = 200) {
+  const headers = cookie ? { Cookie: cookie } : {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(origin + "/api/" + route, { method: body === undefined ? "GET" : "POST", headers, body: JSON.stringify(body) });
+  assert.equal(res.status, expected, route);
+  const data = res.headers.get("Content-Type")?.includes("application/json") ? await res.json() : {};
+  return { ...data, cookie: res.headers.get("set-cookie")?.split(";")[0] || cookie };
+}
+async function connect(origin, cookie) {
+  const ws = new WebSocket(origin.replace("http:", "ws:"), { headers: { Cookie: cookie, Origin: origin } });
+  const queued = [];
+  const waiting = new Set();
+  ws.on("message", raw => {
+    const msg = JSON.parse(raw);
+    for (const entry of waiting) {
+      if (entry.matches(msg)) { waiting.delete(entry); entry.resolve(msg); return; }
+    }
+    queued.push(msg);
+  });
+  await once(ws, "open");
+  return {
+    ws,
+    send(type, fields) { ws.send(JSON.stringify({ type, ...fields })); },
+    next(matches) {
+      const index = queued.findIndex(matches);
+      if (index >= 0) return Promise.resolve(queued.splice(index, 1)[0]);
+      return new Promise((resolve, reject) => {
+        const entry = { matches, resolve: msg => { clearTimeout(timer); resolve(msg); } };
+        const timer = setTimeout(() => { waiting.delete(entry); reject(new Error("Room update timed out")); }, 6000);
+        waiting.add(entry);
+      });
+    }
+  };
+}
+const state = filter => event => event.type === "room_state" && filter(event.room);
+
+test("Guests can enter and play locally without PostgreSQL", async t => {
+  const server = await startServer("");
+  t.after(() => server.stop());
+  const guest = await api(server.origin, "guest", null, { name: "زائر" });
+  assert.equal(guest.profile.registered, false);
+  const socket = await connect(server.origin, guest.cookie);
+  t.after(() => socket.ws.terminate());
+  socket.send("create_room", { settings: { maxPlayers: 8 } });
+  const { room } = await socket.next(state(() => true));
+  assert.equal(room.hostId, guest.profile.id);
+  assert.equal(room.settings.maxPlayers, 8);
+});
+
+test("Accounts, private conversations, room recovery and exactly-once scores", {
+  skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 70000
+}, async t => {
+  const source = new URL(process.env.MAFIA_TEST_DATABASE_URL);
+  const admin = new Pool({ connectionString: source.toString() });
+  const schema = "aqua_test_" + randomUUID().replaceAll("-", "");
+  await admin.query("CREATE SCHEMA " + schema);
+  source.searchParams.set("options", "-c search_path=" + schema);
+  let server = await startServer(source.toString());
+  t.after(async () => {
+    await server.stop(); await admin.query("DROP SCHEMA " + schema + " CASCADE"); await admin.end();
+  });
+  const accounts = [];
+  const password = randomUUID();
+  const guest = await api(server.origin, "guest", null, { name: "أنس" });
+  const a = await api(server.origin, "register", guest.cookie, { name: "أنس", password });
+  assert.equal(a.profile.id, guest.profile.id);
+  assert.equal((await api(server.origin, "me", guest.cookie)).profile, null);
+  const b = await api(server.origin, "register", null, { name: "سارة", password });
+  accounts.push(a, b);
+  for (const name of ["زيد", "نور", "ليلى", "تيم"])
+    accounts.push(await api(server.origin, "guest", null, { name }));
+  const { id: aid } = a.profile, { id: bid } = b.profile;
+  const other = await api(server.origin, "register", null, { name: "عمر", password });
+  await api(server.origin, "login", null, { name: aid, password: randomUUID() }, 401);
+  assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
+  assert.equal((await api(server.origin, "players/" + bid, a.cookie)).name, "سارة");
+  const target = "friends/" + bid;
+  await api(server.origin, target + "/request", a.cookie, {}, 204);
+  await api(server.origin, target + "/accept", a.cookie, {}, 409);
+  assert.equal((await api(server.origin, "friends", b.cookie)).incoming[0].id, aid);
+  await api(server.origin, "messages/" + aid, b.cookie, undefined, 403);
+  await api(server.origin, "friends/" + aid + "/accept", b.cookie, {}, 204);
+  assert.equal((await api(server.origin, "friends", a.cookie)).friends[0].id, bid);
+  const message = { text: "موعد المباراة اليوم", clientId: randomUUID() };
+  await api(server.origin, "messages/" + bid, a.cookie, message, 204);
+  await api(server.origin, "messages/" + bid, a.cookie, message, 204);
+  assert.equal((await api(server.origin, "messages/" + aid, b.cookie)).messages.length, 1);
+  await api(server.origin, "messages/" + aid, other.cookie, undefined, 403);
+
+  let sockets = await Promise.all(accounts.map(p => connect(server.origin, p.cookie)));
+  sockets[0].send("create_room", { settings: { maxPlayers: 6 } });
+  const { room: created } = await sockets[0].next(state(r => r.phase === "lobby"));
+  const roomId = created.id;
+  for (const socket of sockets.slice(1)) {
+    socket.send("join_room", { roomId });
+    await socket.next(state(r => r.id === roomId));
+  }
+  sockets[0].send("chat", { message: "أهلاً بالطاولة" });
+  await sockets[0].next(state(r => r.chat.length === 1));
+  sockets[0].send("start_game");
+  const night = await Promise.all(sockets.map(s => s.next(state(r => r.phase === "night"))));
+  const mafia = night.findIndex(msg => msg.room.myRole === "mafia");
+  assert.ok(mafia >= 0);
+  await server.stop();
+  server = await startServer(source.toString());
+  assert.equal((await api(server.origin, "me", b.cookie)).roomId, roomId);
+  assert.equal((await api(server.origin, "messages/" + aid, b.cookie)).messages[0].body, message.text);
+  sockets = [];
+  for (const [i, account] of accounts.entries()) {
+    const socket = await connect(server.origin, account.cookie);
+    sockets.push(socket); socket.send("join_room", { roomId });
+    const restored = (await socket.next(state(r => r.phase === "night"))).room;
+    assert.equal(restored.myRole, night[i].room.myRole);
+    assert.equal(restored.chat[0].message, "أهلاً بالطاولة");
+    assert.ok(restored.phaseEndsAt > 0);
+  }
+  sockets[0].send("host_next");
+  await sockets[0].next(state(r => r.phase === "day"));
+  for (const [i, socket] of sockets.entries())
+    socket.send("vote", { targetId: accounts[i === mafia ? (mafia + 1) % 6 : mafia].profile.id });
+  await sockets[0].next(state(r => r.phase === "ended" && r.winner === "town"));
+  sockets[0].send("chat", { message: "نهاية الجولة" });
+  await sockets[0].next(state(r => r.chat.length === 2));
+  await server.stop();
+  server = await startServer(source.toString());
+  for (const [i, account] of accounts.entries()) {
+    const { profile } = await api(server.origin, "me", account.cookie);
+    assert.equal(profile.xp, i === mafia ? 15 : 50);
+    assert.equal(profile.wins, i === mafia ? 0 : 1);
+    assert.equal(profile.losses, i === mafia ? 1 : 0);
+  }
+  await api(server.origin, "logout", b.cookie, {}, 204);
+  assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
+});

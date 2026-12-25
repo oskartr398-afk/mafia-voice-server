@@ -1,0 +1,96 @@
+const { pool } = require("./database");
+
+module.exports = function installFriends(api, { route, fail, limited, publicId, notify }) {
+  const pair = "first_id=least($1::text,$2::text) AND second_id=greatest($1::text,$2::text)";
+  function participants(req) {
+    const me = req.session.profile.id;
+    const peer = String(req.params.id).trim().toUpperCase();
+    if (!publicId.test(peer)) fail(400, "أدخل معرّف اللاعب كاملاً مثل AQ-1234ABCD.");
+    if (peer === me) fail(400, "هذا معرّفك أنت.");
+    return [me, peer];
+  }
+  async function requireFriend(ids) {
+    const { rowCount } = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair + " AND accepted", ids);
+    if (!rowCount) fail(403, "تفتح المحادثة بعد قبول طلب الصداقة.");
+  }
+  function changed(ids, type) { for (const id of ids) notify(id, { type, peer: ids.find(other => other !== id) }); }
+
+  api.get("/players/:id", route(async (req, res) => {
+    limited("search:" + req.session.profile.id, 60, 60000);
+    const ids = participants(req);
+    const { rows } = await pool.query(`SELECT p.id, p.name, f.requested_by, f.accepted
+      FROM aqua_players p LEFT JOIN aqua_friends f ON ${pair}
+      WHERE p.id=$2 AND p.login_name IS NOT NULL`, ids);
+    if (!rows.length) fail(404, "ما لقينا حساب بهالمعرّف. تأكّد من الرمز مع صاحبك.");
+    const { id, name, accepted, requested_by } = rows[0];
+    res.json({ id, name, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
+  }));
+  api.get("/friends", route(async (req, res) => {
+    const me = req.session.profile.id;
+    const { rows } = await pool.query(`SELECT p.id,p.name,f.requested_by,f.accepted FROM aqua_friends f
+      JOIN aqua_players p ON p.id=CASE WHEN f.first_id=$1 THEN f.second_id ELSE f.first_id END
+      WHERE f.first_id=$1 OR f.second_id=$1 ORDER BY p.name,p.id`, [me]);
+    const result = { friends: [], incoming: [], outgoing: [] };
+    for (const row of rows) {
+      const group = row.accepted ? "friends" : row.requested_by === me ? "outgoing" : "incoming";
+      result[group].push({ id: row.id, name: row.name });
+    }
+    res.json(result);
+  }));
+  api.post("/friends/:id/request", route(async (req, res) => {
+    const ids = participants(req);
+    limited("request:" + ids[0], 30, 600000);
+    const result = await pool.query(`INSERT INTO aqua_friends(first_id,second_id,requested_by)
+      SELECT least($1::text,$2::text), greatest($1::text,$2::text), $1
+      FROM aqua_players WHERE id=$2 AND login_name IS NOT NULL ON CONFLICT DO NOTHING`, ids);
+    if (!result.rowCount) {
+      const existing = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair, ids);
+      if (!existing.rowCount) fail(404, "لم نعثر على هذا اللاعب.");
+    } else changed(ids, "friends_changed");
+    res.sendStatus(204);
+  }));
+  api.post("/friends/:id/:decision", route(async (req, res) => {
+    const ids = participants(req);
+    const decision = req.params.decision;
+    const statements = {
+      accept: "UPDATE aqua_friends SET accepted=true WHERE " + pair + " AND NOT accepted AND requested_by=$2",
+      decline: "DELETE FROM aqua_friends WHERE " + pair + " AND NOT accepted AND requested_by=$2",
+      cancel: "DELETE FROM aqua_friends WHERE " + pair + " AND NOT accepted AND requested_by=$1"
+    };
+    if (!Object.hasOwn(statements, decision)) fail(404, "إجراء غير معروف.");
+    const { rowCount } = await pool.query(statements[decision], ids);
+    if (!rowCount) fail(409, "تغيّرت حالة طلب الصداقة. حدّث القائمة.");
+    changed(ids, "friends_changed");
+    res.sendStatus(204);
+  }));
+
+  api.get("/messages/:id", route(async (req, res) => {
+    const ids = participants(req);
+    await requireFriend(ids);
+    const before = req.query.before;
+    if (before !== undefined && (typeof before !== "string" || !/^[1-9][0-9]{0,18}$/.test(before) || BigInt(before) > 9223372036854775807n))
+      fail(400, "مرجع الرسالة غير صالح.");
+    const { rows } = await pool.query(`SELECT id,sender_id AS sender,body,sent_at AS at FROM aqua_messages
+      WHERE least(sender_id,recipient_id)=least($1::text,$2::text)
+      AND greatest(sender_id,recipient_id)=greatest($1::text,$2::text)
+      AND ($3::bigint IS NULL OR id < $3) ORDER BY id DESC LIMIT 41`, [...ids, before || null]);
+    res.json({ hasMore: rows.length > 40, messages: rows.slice(0, 40).reverse() });
+  }));
+  api.post("/messages/:id", route(async (req, res) => {
+    const ids = participants(req);
+    const body = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    const nonce = req.body?.clientId;
+    if (!body || body.length > 500 || typeof nonce !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(nonce))
+      fail(400, "اكتب رسالة من ١ إلى ٥٠٠ حرف.");
+    await requireFriend(ids);
+    limited("dm:" + ids[0], 60, 60000);
+    const result = await pool.query(`INSERT INTO aqua_messages(sender_id,recipient_id,client_id,body)
+      VALUES ($1,$2,$3,$4) ON CONFLICT(sender_id,client_id) DO NOTHING RETURNING id`, [...ids, nonce, body]);
+    if (result.rowCount) changed(ids, "messages_changed");
+    else {
+      const same = await pool.query("SELECT id FROM aqua_messages WHERE sender_id=$1 AND recipient_id=$2 AND client_id=$3 AND body=$4", [...ids, nonce, body]);
+      if (!same.rowCount) fail(409, "أعد إرسال الرسالة.");
+    }
+    res.sendStatus(204);
+  }));
+};

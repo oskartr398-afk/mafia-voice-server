@@ -1,0 +1,136 @@
+const { Pool } = require("pg");
+
+const ROOM_TTL = 6 * 60 * 60 * 1000;
+const pool = process.env.DATABASE_URL
+  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 8, connectionTimeoutMillis: 6000 })
+  : null;
+
+if (pool) pool.on("error", error => console.error("PostgreSQL pool", error.code || error.name));
+
+async function transaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function initialize() {
+  if (!pool) return;
+  await transaction(async client => {
+    // Serialize schema setup during a rolling deploy.
+    await client.query("SELECT pg_advisory_xact_lock(270027)");
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS aqua_players (
+        id text PRIMARY KEY,
+        name text NOT NULL,
+        login_name text UNIQUE,
+        password_hash text,
+        wins integer NOT NULL DEFAULT 0,
+        losses integer NOT NULL DEFAULT 0,
+        xp integer NOT NULL DEFAULT 0,
+        CHECK ((login_name IS NULL) = (password_hash IS NULL))
+      );
+      CREATE TABLE IF NOT EXISTS aqua_sessions (
+        token_hash text PRIMARY KEY,
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS aqua_session_expiry ON aqua_sessions(expires_at);
+      CREATE TABLE IF NOT EXISTS aqua_friends (
+        first_id text NOT NULL REFERENCES aqua_players(id),
+        second_id text NOT NULL REFERENCES aqua_players(id),
+        requested_by text NOT NULL,
+        accepted boolean NOT NULL DEFAULT false,
+        PRIMARY KEY (first_id, second_id),
+        CHECK (first_id < second_id AND requested_by IN (first_id, second_id))
+      );
+      CREATE INDEX IF NOT EXISTS aqua_friend_second ON aqua_friends(second_id);
+      CREATE TABLE IF NOT EXISTS aqua_messages (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        sender_id text NOT NULL REFERENCES aqua_players(id),
+        recipient_id text NOT NULL REFERENCES aqua_players(id),
+        client_id uuid NOT NULL,
+        body text NOT NULL CHECK (length(body) BETWEEN 1 AND 500),
+        sent_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (sender_id, client_id)
+      );
+      CREATE INDEX IF NOT EXISTS aqua_conversation ON aqua_messages
+        (least(sender_id,recipient_id), greatest(sender_id,recipient_id), id DESC);
+      CREATE TABLE IF NOT EXISTS aqua_rooms (
+        id text PRIMARY KEY, revision bigint NOT NULL, updated_at timestamptz NOT NULL, state jsonb NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS aqua_room_age ON aqua_rooms(updated_at);
+      CREATE TABLE IF NOT EXISTS aqua_results (
+        game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id),
+        won boolean NOT NULL, PRIMARY KEY (game_id, player_id)
+      );
+    `);
+    await client.query("DELETE FROM aqua_rooms WHERE updated_at <= $1", [new Date(Date.now() - ROOM_TTL)]);
+  });
+}
+
+async function readRooms() {
+  if (!pool) return [];
+  const { rows } = await pool.query(
+    "SELECT state, revision FROM aqua_rooms WHERE updated_at > $1", [new Date(Date.now() - ROOM_TTL)]
+  );
+  return rows.map(({ state, revision }) => ({ ...state, revision: Number(revision) }));
+}
+
+// Save game outcomes in the transaction that makes the final room state durable.
+// Unique ledger entries make retries safe for every participant, including one who left early.
+async function saveRoom(snapshot, revision, remove) {
+  if (!pool) return [];
+  return transaction(async client => {
+    let change;
+    if (remove) {
+      change = await client.query("DELETE FROM aqua_rooms WHERE id=$1 AND revision=$2", [snapshot.id, revision - 1]);
+    } else if (revision === 1) {
+      change = await client.query(
+        "INSERT INTO aqua_rooms (id,revision,updated_at,state) VALUES ($1,1,$2,$3) ON CONFLICT DO NOTHING",
+        [snapshot.id, new Date(snapshot.updatedAt), snapshot]
+      );
+    } else {
+      change = await client.query(
+        "UPDATE aqua_rooms SET revision=$2,updated_at=$3,state=$4 WHERE id=$1 AND revision=$2::bigint-1",
+        [snapshot.id, revision, new Date(snapshot.updatedAt), snapshot]
+      );
+    }
+    if (!change.rowCount) {
+      const current = await client.query("SELECT revision,state->>'writeId' AS stamp FROM aqua_rooms WHERE id=$1", [snapshot.id]);
+      const row = current.rows[0];
+      if (remove && !row) return [];
+      if (!row || Number(row.revision) !== revision || row.stamp !== snapshot.writeId)
+        throw Object.assign(new Error("Room revision changed"), { code: "ROOM_CONFLICT" });
+      // A lost COMMIT response may have already applied this operation.
+      return snapshot.winner ? snapshot.roster.map(p => p.id) : [];
+    }
+    if (!snapshot.winner || !snapshot.gameId || !snapshot.roster?.length) return [];
+    const result = await client.query(`
+      WITH recorded AS (
+        INSERT INTO aqua_results (game_id,player_id,won)
+        SELECT $1, p.id, (p.side=$2) FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text)
+        ON CONFLICT DO NOTHING RETURNING player_id, won
+      )
+      UPDATE aqua_players p SET wins=p.wins + r.won::int, losses=p.losses + (NOT r.won)::int,
+          xp=p.xp + CASE WHEN r.won THEN 50 ELSE 15 END
+      FROM recorded r WHERE p.id=r.player_id RETURNING p.id
+    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster)]);
+    return result.rows.map(p => p.id);
+  });
+}
+
+async function cleanup() {
+  if (!pool) return;
+  await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
+}
+
+module.exports = { pool, initialize, transaction, readRooms, saveRoom, cleanup, ROOM_TTL };

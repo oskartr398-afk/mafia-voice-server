@@ -1,0 +1,67 @@
+.auth-modes, .social-form > div, .dm-heading, .friend-row, .friend-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auth-modes {
+  margin: 12px 0;
+  padding: 4px;
+  background: #071320;
+  border: 1px solid #234052;
+  border-radius: 12px;
+}
+.auth-modes button {
+  flex: 1;
+  padding: 9px 4px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a5bfcd;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.auth-modes button[aria-pressed="true"] { color: #dff9ff; border-color: #337b97; background: #113649; }
+.account-form { display: grid; gap: 8px; margin: 0 0 14px; text-align: start; }
+.account-form label, .social-form label { display: block; font-weight: 700; font-size: 13px; }
+.account-form input, .social-form input {
+  width: 100%; min-width: 0; margin: 4px 0; padding: 11px 12px;
+  color: #eff9ff; background: #091622; border: 1px solid #36566b;
+  border-radius: 10px; font: inherit; font-size: 16px;
+}
+.account-form input:focus, .social-form input:focus { outline: 2px solid #55ccee; outline-offset: 1px; }
+.account-form .primary-btn { width: 100%; justify-content: center; }
+.text-action { padding: 7px; color: #8ce4ff; background: transparent; border: 0; font: inherit; cursor: pointer; }
+.account-status, .legacy-stats { margin: 5px 0; font-size: 13px; color: #ffd79b; }
+.account-status:empty { display: none; }
+#appDashboard .hub-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.social-panel {
+  margin: 0 0 12px; padding: 16px; border: 1px solid #2c485c;
+  border-radius: 15px; color: #edf6fa; background: linear-gradient(145deg,#102333,#0a1421);
+}
+.social-panel h3 { margin: 0 0 10px; color: #bcefff; font-size: 17px; }
+.social-panel p { margin: 5px 0 12px; }
+.social-form > div > button, .friend-actions button {
+  flex-shrink: 0; padding: 8px 14px; min-height: 40px; border-radius: 10px;
+  border: 1px solid #397b97; color: #cff6ff; background: #14374b; font: inherit; cursor: pointer;
+}
+button:disabled { opacity: .62; }
+.social-panel .empty-social { margin: 8px 0 1px; color: #a9bdca; font-size: 13px; }
+.friend-row { flex-wrap: wrap; justify-content: space-between; padding: 9px 0; border-top: 1px solid #254052; }
+.friend-row:first-child { border-top: 0; }
+.friend-row strong, .friend-row small { display: block; overflow-wrap: anywhere; }
+.friend-row small { color: #9ab4c5; font-size: 12px; }
+.friend-actions { flex-wrap: wrap; }
+.friend-actions button { font-size: 13px; padding: 5px 9px; }
+#friendResult:not(:empty) { margin-top: 10px; }
+.dm-heading { justify-content: space-between; }
+.dm-heading h3 { margin: 0; }
+.dm-list {
+  display: flex; flex-direction: column; gap: 7px; overflow-y: auto;
+  height: clamp(150px, 36dvh, 430px); margin: 12px 0; padding: 4px 1px;
+}
+.dm-line { max-width: 84%; align-self: flex-end; overflow-wrap: anywhere; padding: 8px 12px; border-radius: 12px; background: #24323f; }
+.dm-line.mine { align-self: flex-start; background: #124358; }
+.dm-line time { display: block; color: #a8c6d4; font-size: 10px; margin-top: 2px; }
+#friendsPage { padding-bottom: 70px; }
+[hidden].social-panel, .account-form [hidden], #authModes[hidden] { display: none !important; }

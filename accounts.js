@@ -1,0 +1,195 @@
+const crypto = require("node:crypto");
+const { promisify } = require("node:util");
+const express = require("express");
+const { pool, transaction } = require("./database");
+
+const scrypt = promisify(crypto.scrypt);
+const cookieName = "mafia_session";
+const ttl = 30 * 24 * 60 * 60 * 1000;
+const publicId = /^AQ-[0-9A-F]{8}$/;
+const guestSessions = new Map();
+const attempts = new Map();
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp";
+let hashing = 0;
+
+class ApiError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+function fail(status, message) { throw new ApiError(status, message); }
+function limited(key, limit, windowMs) {
+  const now = Date.now();
+  let entry = attempts.get(key);
+  if (!entry || now >= entry.until) {
+    entry = { count: 0, until: now + windowMs };
+    attempts.set(key, entry);
+  }
+  if (++entry.count > limit) fail(429, "محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.");
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key);
+  for (const [key, entry] of guestSessions) if (entry.expires <= now) guestSessions.delete(key);
+}, 60000).unref();
+
+function sameOrigin(request) {
+  const origin = request.headers.origin;
+  if (!origin) return true;
+  try {
+    const url = new URL(origin);
+    return ["http:", "https:"].includes(url.protocol) && url.host === request.headers.host;
+  } catch { return false; }
+}
+function sessionHash(request) {
+  const match = (request.headers.cookie || "").match(/(?:^|;\s*)mafia_session=([a-f0-9]{64})(?:;|$)/);
+  return match ? crypto.createHash("sha256").update(match[1]).digest("hex") : null;
+}
+async function getSession(request) {
+  const hash = sessionHash(request);
+  if (!hash) return null;
+  if (!pool) {
+    const local = guestSessions.get(hash);
+    return local && local.expires > Date.now() ? { ...local, hash } : null;
+  }
+  const { rows } = await pool.query(`SELECT ${fields}, s.expires_at FROM aqua_sessions s
+    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now()`, [hash]);
+  if (!rows.length) return null;
+  const { expires_at, ...profile } = rows[0];
+  return { profile, expires: expires_at.getTime(), hash };
+}
+function options(req) {
+  return { httpOnly: true, secure: req.secure || Boolean(process.env.RENDER), sameSite: "lax", path: "/" };
+}
+function newId() { return "AQ-" + crypto.randomBytes(4).toString("hex").toUpperCase(); }
+function displayName(value) {
+  const name = typeof value === "string" ? value.normalize("NFKC").trim().replace(/\s+/gu, " ") : "";
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,19}$/u.test(name)) fail(400, "اكتب اسماً من ١ إلى ٢٠ حرفاً بالأحرف أو الأرقام.");
+  return name;
+}
+async function derive(password, salt) {
+  if (hashing >= 3) fail(429, "تسجيل الدخول مشغول. حاول بعد لحظة.");
+  hashing++;
+  try {
+    return await scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+  } finally { hashing--; }
+}
+async function passwordHash(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return salt + "." + (await derive(password, salt)).toString("hex");
+}
+async function verifyPassword(password, stored) {
+  const [salt, key] = (stored || ("0".repeat(32) + "." + "0".repeat(128))).split(".");
+  const actual = await derive(password, salt);
+  return crypto.timingSafeEqual(actual, Buffer.from(key, "hex")) && Boolean(stored);
+}
+async function insertPlayer(client, name) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { rows } = await client.query(`INSERT INTO aqua_players (id,name) VALUES ($1,$2)
+      ON CONFLICT (id) DO NOTHING RETURNING id`, [newId(), name]);
+    if (rows.length) return rows[0].id;
+  }
+  fail(503, "تعذّر إنشاء معرّف الآن. حاول مجدداً.");
+}
+async function issueSession(client, profile, oldHash) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+  const expires = Date.now() + ttl;
+  if (client) {
+    if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
+    await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
+      [hash, profile.id, new Date(expires)]);
+  } else {
+    if (oldHash) guestSessions.delete(oldHash);
+    guestSessions.set(hash, { profile, expires });
+  }
+  return { token, profile };
+}
+function installApi(app, { revoke, notify, lastRoom }) {
+  const api = express.Router();
+  app.use("/api", api);
+  api.use((req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (req.method !== "GET" && !sameOrigin(req)) return res.sendStatus(403);
+    if (req.method === "POST" && !req.is("application/json")) return res.sendStatus(415);
+    next();
+  }, express.json({ limit: "8kb" }));
+  const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+  api.use((req, res, next) => getSession(req).then(session => { req.session = session; next(); }, next));
+  function profileResult(profile) { return { profile, roomId: profile ? lastRoom(profile.id) : null }; }
+  function signed(req, res, result) {
+    if (req.session) revoke(req.session.hash);
+    res.cookie(cookieName, result.token, { ...options(req), maxAge: ttl });
+    res.json(profileResult(result.profile));
+  }
+  api.get("/me", (req, res) => res.json(profileResult(req.session?.profile || null)));
+  api.post("/guest", route(async (req, res) => {
+    const name = displayName(req.body?.name);
+    if (req.session?.profile.registered) return res.json(profileResult(req.session.profile));
+    if (req.session) {
+      const profile = { ...req.session.profile, name };
+      if (pool) await pool.query("UPDATE aqua_players SET name=$2 WHERE id=$1 AND login_name IS NULL", [profile.id, name]);
+      else guestSessions.get(req.session.hash).profile = profile;
+      return res.json(profileResult(profile));
+    }
+    limited("guest:" + req.ip, 60, 600000);
+    const create = async client => {
+      const id = client ? await insertPlayer(client, name) : newId();
+      return issueSession(client, { id, name, registered: false, wins: 0, losses: 0, xp: 0 });
+    };
+    signed(req, res, pool ? await transaction(create) : await create(null));
+  }));
+  api.post("/logout", route(async (req, res) => {
+    const hash = sessionHash(req);
+    if (pool && hash) await pool.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [hash]);
+    guestSessions.delete(hash);
+    if (hash) revoke(hash);
+    res.clearCookie(cookieName, options(req)).sendStatus(204);
+  }));
+  api.use((_req, res, next) => pool ? next() : res.status(503).json({ error: "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات." }));
+  api.post("/register", route(async (req, res) => {
+    limited("register:" + req.ip, 12, 600000);
+    const name = displayName(req.body?.name);
+    if (name.length < 2 || publicId.test(name.toUpperCase())) fail(400, "اختر اسماً من حرفين على الأقل يختلف عن معرّف اللاعب.");
+    if (req.session?.profile.registered) fail(409, "حسابك مفتوح بالفعل.");
+    const password = req.body?.password;
+    if (typeof password !== "string" || password.length < 10 || password.length > 128) fail(400, "اختر كلمة مرور من ١٠ إلى ١٢٨ حرفاً.");
+    const stored = await passwordHash(password);
+    const result = await transaction(async client => {
+      const id = req.session?.profile.id || await insertPlayer(client, name);
+      const { rows } = await client.query(`UPDATE aqua_players AS p SET name=$2, login_name=$3, password_hash=$4
+        WHERE id=$1 AND login_name IS NULL RETURNING ${fields}`, [id, name, name.toLowerCase(), stored]);
+      if (!rows.length) fail(409, "تغيّر الحساب. افتح صفحة الدخول مجدداً.");
+      return issueSession(client, rows[0], req.session?.hash);
+    });
+    signed(req, res, result);
+  }));
+  api.post("/login", route(async (req, res) => {
+    limited("login:" + req.ip, 40, 600000);
+    const name = typeof req.body?.name === "string" ? req.body.name.normalize("NFKC").trim().replace(/\s+/gu, " ").slice(0, 40) : "";
+    const password = req.body?.password;
+    if (!name || typeof password !== "string" || !password || password.length > 128) fail(400, "أدخل اسم الحساب أو معرّفه وكلمة المرور.");
+    limited("login-pair:" + req.ip + ":" + name.toLowerCase(), 10, 600000);
+    const { rows } = await pool.query(`SELECT ${fields},p.password_hash FROM aqua_players p
+      WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), name.toUpperCase()]);
+    const record = rows[0];
+    if (!(await verifyPassword(password, record?.password_hash))) fail(401, "اسم الحساب أو كلمة المرور غير صحيحة.");
+    const { password_hash, ...profile } = record;
+    signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
+  }));
+  api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول حتى تتواصل مع أصدقائك." }));
+  require("./friends")(api, { route, fail, limited, publicId, notify });
+  api.use((_req, res) => res.sendStatus(404));
+  api.use((err, _req, res, _next) => {
+    if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });
+    if (err.code === "23505") return res.status(409).json({ error: "اسم الحساب مستخدم. اختر اسماً آخر." });
+    if (err.status === 400 || err.status === 413) return res.status(err.status).json({ error: "تعذّرت قراءة الطلب." });
+    console.error("Account request", err.code || err.name);
+    res.status(503).json({ error: "تعذّر الاتصال بقاعدة البيانات. حاول مجدداً." });
+  });
+}
+
+function scoreGuest(id, won) {
+  for (const { profile } of guestSessions.values()) {
+    if (profile.id === id) { profile[won ? "wins" : "losses"]++; profile.xp += won ? 50 : 15; }
+  }
+}
+module.exports = { getSession, sameOrigin, installApi, scoreGuest };

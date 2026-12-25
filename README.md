@@ -9,23 +9,26 @@ npm install
 npm start
 \`\`\`
 
-Open http://localhost:3000. For Render, use **Build Command** \`npm install\` and **Start Command** \`npm start\`. The service serves the game UI and WebSocket endpoint from the same origin.
+Open http://localhost:3000 with Node.js 22 or newer. Set `DATABASE_URL` to a PostgreSQL connection string to enable accounts, friends, private messages and durable rooms. Without it the server supports local guest games. On Render use `npm ci` and `npm start`. The server initializes its tables before accepting connections. The game and its API share a single HTTPS origin.
+
+To test the persistence paths, set `MAFIA_TEST_DATABASE_URL` to a test database on which the test user may create schemas, then run `npm test`. The suite creates and removes its own schema.
 
 ## Gameplay
 
-- 4–6 players: 1 Mafia, Doctor, and Citizens; Detective joins from 6 players.
+- 6 players: 1 Mafia, Doctor, and Citizens; Detective joins from 6 players.
 - 7–9 players: 2 Mafia, Doctor, Detective, and Citizens.
 - 10–12 players: 3 Mafia, Doctor, Detective, and Citizens.
 - Night: Mafia choose a victim, Doctor protects one player, Detective privately investigates one player.
 - Day: players discuss and vote. A tie eliminates nobody.
 - Town wins when all Mafia are eliminated. Mafia win when Mafia equal or outnumber the other living players.
 
-## Notes
+## Accounts and rooms
 
-- Room state is currently held in server memory. Restarting the Render service clears active rooms.
-- This version includes live room sync, role assignment, night actions, voting, chat, host controls, and a responsive Aqua interface.
-- Voice/WebRTC is not yet implemented; the existing mic indicator should not be treated as live voice chat.
-- For production use, add persistent storage, rate limits, authentication/reconnection tokens, and TURN infrastructure for reliable voice.
+- Register with a display name and a password. Use your name or permanent player ID to sign in from another device. Registering a guest account on the same device keeps its ID and server-earned progress.
+- Search by the full ID, accept a friend request, then open a private conversation. Only the two friends can read their messages.
+- Rooms, chat inside a room, secret roles and round outcomes are saved in PostgreSQL. Empty rooms close when everyone leaves explicitly. Disconnected rooms can be resumed for six hours. When everyone disconnects the phase timer pauses until a player returns.
+- The server awards 50 XP for a win and 15 XP for a loss. Old device-only totals are shown separately in the player profile.
+- Room voice and camera use WebRTC. The game server handles signaling and hosts the public lobby.
 
 ## Android app builds (APK + Google Play AAB)
 
