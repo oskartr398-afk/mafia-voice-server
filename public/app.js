@@ -401,7 +401,7 @@
   });
   function setHubPage(pageId){
     renderProfile();
-    const allowed=["hubHomePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage"];
+    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
@@ -409,7 +409,7 @@
     });
     $("appDashboard").dataset.hubActive=target;
     social.visit(target === "friendsPage");
-    if (target === "hubHomePage" && currentProfile) social.refreshProfile();
+    if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
 
     window.scrollTo({top:0,behavior:"instant"});
   }
