@@ -399,6 +399,7 @@
     const role = room.myRole;
     updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
+    if(!role && !$("roomRolePage").hidden)closeRoomUtility();
     if (role && roleInfo[role]) {
       $("roleCard").dataset.role=role;
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
@@ -407,6 +408,7 @@
     investigations.classList.toggle("hidden",!["elder","citizen_sniper","sniper","mafia"].includes(role));
     investigations.textContent=role==="elder"?(room.elderRevealed?"تم كشف بطاقتك · تصويتك بثلاثة أصوات":"بطاقتك سرية حتى تقرر كشفها"):room.shotUsed?"تم استخدام الطلقة":"الطلقة متاحة إذا جاء دورك";
     $("elderRevealBtn").hidden=!room.canReveal;
+    $("roleDetailsBtn").textContent=room.canReveal?"كشف البطاقة ›":"التفاصيل ›";
     renderActions(me);
     const speak=canSpeak();
     const cameraAllowed=Boolean(room.canCamera);
@@ -431,6 +433,7 @@
     const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
     const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     if(chatList.innerHTML!==chatMarkup){chatList.innerHTML=chatMarkup;if(chatAtBottom)chatList.scrollTop=chatList.scrollHeight;}
+    fitRoomTable();
   }
 
   const utilityDialog=$("roomUtilityDialog");
@@ -442,10 +445,12 @@
   function openRoomUtility(page){
     if(!room||$("roomView").classList.contains("hidden")||!$("nightCurtain").hidden)return;
     if(holdingTalk||micOn)stopTalking();
-    const isChat=page==="chat";
-    $("roomLogPage").hidden=isChat;
+    const isChat=page==="chat", isRole=page==="role";
+    if(isRole&&!room.myRole)return;
+    $("roomLogPage").hidden=page!=="log";
     $("roomChatPage").hidden=!isChat;
-    $("roomUtilityTitle").textContent=isChat?"الدردشة":"سجل المدينة";
+    $("roomRolePage").hidden=!isRole;
+    $("roomUtilityTitle").textContent=isRole?($("roleName").textContent||"هويتك السرية"):isChat?"الدردشة":"سجل المدينة";
     if(!utilityDialog.open){
       if(typeof utilityDialog.showModal==="function")utilityDialog.showModal();
       else utilityDialog.setAttribute("open","");
@@ -455,9 +460,34 @@
   }
   $("roomLogBtn").addEventListener("click",()=>openRoomUtility("log"));
   $("roomChatBtn").addEventListener("click",()=>openRoomUtility("chat"));
+  $("roleDetailsBtn").addEventListener("click",()=>openRoomUtility("role"));
   $("roomUtilityClose").addEventListener("click",closeRoomUtility);
   utilityDialog.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeRoomUtility();}});
   new MutationObserver(()=>{if($("roomView").classList.contains("hidden"))closeRoomUtility();}).observe($("roomView"),{attributes:true,attributeFilter:["class"]});
+
+  // Keep the entire board in the available phone viewport, leaving a usable
+  // minimum table size on unusually short screens (normal scroll still works).
+  let tableFitFrame=0;
+  function fitRoomTable(){
+    if(tableFitFrame)return;
+    tableFitFrame=requestAnimationFrame(()=>{
+      tableFitFrame=0;
+      const view=$("roomView"), wrap=view.querySelector(".aq-table-wrap"), panel=view.querySelector(".game-grid");
+      if(view.classList.contains("hidden")||!view.clientHeight||!wrap||!panel)return;
+      const style=getComputedStyle(view);
+      const padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
+      const available=view.clientHeight-padding-(panel.offsetHeight-wrap.offsetHeight)-2;
+      const size=Math.max(250,Math.min(580,Math.floor(available)));
+      if(wrap.style.getPropertyValue("--aq-table-fit")!==size+"px")wrap.style.setProperty("--aq-table-fit",size+"px");
+    });
+  }
+  window.addEventListener("resize",fitRoomTable);
+  if(typeof ResizeObserver==="function"){
+    const fitObserver=new ResizeObserver(fitRoomTable);
+    for(const selector of ["#roomView",".aq-room-strip","#roleCard","#actionArea",".aq-referee-details","#trainingTools","#refereeStages",".voice-panel"]){
+      const el=document.querySelector(selector);if(el)fitObserver.observe(el);
+    }
+  }
   function canSpeak(){return Boolean(room?.canSpeak);}
   function seatEligible(p){if(!room||!p?.alive||!room.players.find(x=>x.id===playerId)?.alive)return false;const action=room.phase==="day"?"vote":room.myNightAction;if(!action||room.phase==="day"&&room.myVoteCast||room.phase==="night"&&room.myAction||room.phase==="day"&&Array.isArray(room.voteCandidates)&&!room.voteCandidates.includes(p.id))return false;return (p.id!==playerId||["protect","silence"].includes(action))&&!(action==="kill"&&p.isMafia);}
   let pendingSeat="";

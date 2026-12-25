@@ -195,9 +195,12 @@
     </section>
 
     <section id="roomView" class="room-view hidden">
-      <div class="room-head glass"><div><div class="eyebrow"><span></span><span id="phaseLabel">ردهة الانتظار</span></div><h2>غرفة <strong id="roomCodeLabel">------</strong></h2><p id="roomSub">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock">--:--</div></div><div class="room-head-actions"><button class="secondary-btn small" id="copyCodeBtn">نسخ الرمز</button><button class="danger-ghost small" id="leaveBtn">خروج</button></div></div>
       <div class="game-grid">
-        <section class="players-panel glass"><div class="section-head"><div><span class="card-kicker">المدينة</span><h3>اللاعبون <small id="playerCount">0/6</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div class="role-card hidden" id="roleCard"><div class="aq-role-art"><div class="role-icon" id="roleIcon">?</div></div><div class="aq-role-copy"><span class="card-kicker">هويتك السرية · لا يراها غيرك</span><h3 id="roleName">دورك</h3><p id="roleDesc"></p><div id="investigationResults" class="aq-investigation hidden"></div><button type="button" id="elderRevealBtn" hidden>كشف بطاقة شيخ الصالحين · 3 أصوات</button></div></div>
+        <section class="players-panel glass"><div class="aq-room-strip">
+          <div class="aq-room-meta"><span class="aq-room-code">غرفة <strong id="roomCodeLabel">------</strong></span><span class="aq-room-phase" id="phaseLabel">ردهة الانتظار</span><span class="aq-room-count" aria-label="اللاعبون"><span id="playerCount">0/6</span></span></div>
+          <div class="aq-room-buttons"><button type="button" class="secondary-btn small" id="copyCodeBtn">نسخ</button><button type="button" class="danger-ghost small" id="leaveBtn">خروج</button></div>
+          <p id="roomSub" class="aq-room-sr">بانتظار انضمام الأصدقاء...</p><div class="phase-clock" id="phaseClock" hidden>--:--</div>
+        </div><div class="role-card hidden" id="roleCard"><div class="aq-role-art"><div class="role-icon" id="roleIcon">?</div></div><div class="aq-role-copy"><span class="card-kicker">هويتك السرية</span><h3 id="roleName">دورك</h3></div><button type="button" id="roleDetailsBtn" aria-haspopup="dialog" aria-controls="roomUtilityDialog">التفاصيل ›</button></div>
           <div class="action-area" id="actionArea"><p class="muted">ابدأ اللعبة عندما يكتمل عدد اللاعبين.</p></div>
           <section id="refereePanel" class="aq-table-section" aria-label="الحكم الإلكتروني">
             <div class="aq-table-wrap">
@@ -228,6 +231,7 @@
       <header class="aq-utility-header"><div><small>MAFIA AQUA · ROOM</small><h2 id="roomUtilityTitle">سجل المدينة</h2></div><button type="button" id="roomUtilityClose" aria-label="رجوع إلى الغرفة">رجوع ←</button></header>
       <section id="roomLogPage" class="aq-utility-page" hidden><div id="eventLog" class="event-log"><p>سيظهر سجل الأحداث هنا.</p></div></section>
       <section id="roomChatPage" class="aq-utility-page" hidden><div id="chatMessages" class="chat-messages" aria-live="polite"></div><p id="roomChatStatus" hidden>الدردشة مغلقة في هذه المرحلة.</p><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="180" placeholder="اكتب رسالتك..." autocomplete="off"><button aria-label="إرسال">➤</button></form></section>
+      <section id="roomRolePage" class="aq-utility-page" hidden><div class="aq-role-detail"><p id="roleDesc"></p><div id="investigationResults" class="aq-investigation hidden"></div><button type="button" id="elderRevealBtn" hidden>كشف بطاقة شيخ الصالحين · 3 أصوات</button></div></section>
     </dialog>
     <div id="nightCurtain" hidden aria-live="polite"><img src="/referee.png" alt=""><h2 id="nightCurtainText">المدينة نائمة</h2><p>هويتك السرية: <strong id="nightCurtainRole"></strong></p><button id="nightCurtainTrainingRestart" type="button" hidden>إعادة التدريب</button><button id="nightCurtainLeave" type="button">خروج من الغرفة</button></div><div id="toast" class="toast hidden"></div>
     <footer><span>MAFIA AQUA 2027</span><span>PLAY SMART. TRUST NO ONE.</span></footer>
