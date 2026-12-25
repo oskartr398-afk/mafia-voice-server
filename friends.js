@@ -1,11 +1,12 @@
 const maskChat = require("./moderation");
 const { pool } = require("./database");
+const { resolvePublicId, publicIdFor } = require("./identity");
 
 module.exports = function installFriends(api, { route, fail, limited, publicId, notify }) {
   const pair = "first_id=least($1::text,$2::text) AND second_id=greatest($1::text,$2::text)";
   function participants(req) {
     const me = req.session.profile.id;
-    const peer = String(req.params.id).trim().toUpperCase();
+    const peer = resolvePublicId(req.params.id);
     if (!publicId.test(peer)) fail(400, "أدخل معرّف اللاعب كاملاً مثل AQ-1234ABCD.");
     if (peer === me) fail(400, "هذا معرّفك أنت.");
     return [me, peer];
@@ -24,7 +25,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
       WHERE p.id=$2 AND p.login_name IS NOT NULL`, ids);
     if (!rows.length) fail(404, "ما لقينا حساب بهالمعرّف. تأكّد من الرمز مع صاحبك.");
     const { id, name, accepted, requested_by } = rows[0];
-    res.json({ id, name, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
+    res.json({ id, publicId: publicIdFor(id), name, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
   }));
   api.get("/friends", route(async (req, res) => {
     const me = req.session.profile.id;
@@ -34,7 +35,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const result = { friends: [], incoming: [], outgoing: [] };
     for (const row of rows) {
       const group = row.accepted ? "friends" : row.requested_by === me ? "outgoing" : "incoming";
-      result[group].push({ id: row.id, name: row.name });
+      result[group].push({ id: row.id, publicId: publicIdFor(row.id), name: row.name });
     }
     res.json(result);
   }));

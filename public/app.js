@@ -105,7 +105,7 @@
     $("eliteLosses").textContent = losses;
     $("eliteRate").textContent = wins + losses ? Math.round(100 * wins / (wins + losses)) + "%" : "—";
     $("profileName").textContent = currentProfile?.name || "لاعب";
-    $("profileId").textContent = playerId;
+    $("profileId").textContent = currentProfile?.publicId || playerId;
     $("profileLevel").textContent = "المستوى " + level + " · XP " + xp;
     const showLegacy = Boolean(legacyStats && (legacyStats.xp || legacyStats.wins || legacyStats.losses) && localStorage.getItem("mafiaLegacyOwner") === playerId);
     $("legacyStats").hidden = !showLegacy;
@@ -117,8 +117,9 @@
     else $("profileAvatar").removeAttribute("src");
   }
   $("eliteCopy").onclick = async () => {
-    try { await navigator.clipboard.writeText(playerId); toast("تم نسخ معرّف اللاعب"); }
-    catch { toast(playerId); }
+    const publicId = currentProfile?.publicId || playerId;
+    try { await navigator.clipboard.writeText(publicId); toast("تم نسخ معرّف اللاعب"); }
+    catch { toast(publicId); }
   };
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
   $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0];if(!f||!f.type.startsWith("image/"))return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);localStorage.setItem(photoKey(),cv.toDataURL("image/jpeg",.8));renderProfile();}finally{URL.revokeObjectURL(url);}};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;};

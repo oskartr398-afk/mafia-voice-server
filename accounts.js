@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const { promisify } = require("node:util");
 const express = require("express");
 const { pool, transaction } = require("./database");
+const { canUseName, resolvePublicId, withPublicId } = require("./identity");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -120,7 +121,10 @@ function installApi(app, { revoke, notify, lastRoom }) {
   }, express.json({ limit: "8kb" }));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   api.use((req, res, next) => getSession(req).then(session => { req.session = session; next(); }, next));
-  function profileResult(profile) { return { profile, roomId: profile ? lastRoom(profile.id) : null }; }
+  function profileResult(profile) { return { profile: withPublicId(profile), roomId: profile ? lastRoom(profile.id) : null }; }
+  function enforceReservedName(name, req) {
+    if (!canUseName(name, req.session?.profile.id)) fail(409, "هذا الاسم محجوز لحساب آخر. اختر اسماً مختلفاً.");
+  }
   function signed(req, res, result) {
     if (req.session) revoke(req.session.hash);
     res.cookie(cookieName, result.token, { ...options(req), maxAge: ttl });
@@ -130,6 +134,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
   api.post("/guest", route(async (req, res) => {
     const name = displayName(req.body?.name);
     if (req.session?.profile.registered) return res.json(profileResult(req.session.profile));
+    enforceReservedName(name, req);
     if (req.session) {
       const profile = { ...req.session.profile, name };
       if (pool) await pool.query("UPDATE aqua_players SET name=$2 WHERE id=$1 AND login_name IS NULL", [profile.id, name]);
@@ -156,6 +161,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
     const name = displayName(req.body?.name);
     if (!/^[A-Za-z][A-Za-z0-9_]{1,19}$/.test(name) || publicId.test(name.toUpperCase())) fail(400, "اختر اسم حساب بالإنجليزية من ٢ إلى ٢٠ حرفاً، ويمكن استخدام الأرقام والشرطة السفلية.");
     if (req.session?.profile.registered) fail(409, "حسابك مفتوح بالفعل.");
+    enforceReservedName(name, req);
     const password = req.body?.password;
     if (typeof password !== "string" || password.length < 6 || password.length > 128) fail(400, "اختر كلمة مرور من ٦ إلى ١٢٨ حرفاً.");
     const stored = await passwordHash(password);
@@ -175,7 +181,7 @@ function installApi(app, { revoke, notify, lastRoom }) {
     if (!name || typeof password !== "string" || !password || password.length > 128) fail(400, "أدخل اسم الحساب أو معرّفه وكلمة المرور.");
     limited("login-pair:" + req.ip + ":" + name.toLowerCase(), 10, 600000);
     const { rows } = await pool.query(`SELECT ${fields},p.password_hash FROM aqua_players p
-      WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), name.toUpperCase()]);
+      WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), resolvePublicId(name)]);
     const record = rows[0];
     if (!(await verifyPassword(password, record?.password_hash))) fail(401, "اسم الحساب أو كلمة المرور غير صحيحة.");
     const { password_hash, ...profile } = record;

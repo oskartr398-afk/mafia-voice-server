@@ -44,7 +44,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("welcomeName").autocapitalize = "none";
     el("welcomeName").spellcheck = false;
     el("enterAppBtn").textContent = ({ login: "تسجيل الدخول", register: "إنشاء حساب ودخول", guest: "دخول كضيف", resume: "متابعة إلى اللعبة" })[mode];
-    el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي مناسب للجميع، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? profile.id : "";
+    el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي مناسب للجميع، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? (profile.publicId || profile.id) : "";
     el("accountPassword").value = "";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
   }
@@ -137,7 +137,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const row = document.createElement("div"); row.className = "friend-row";
     const info = document.createElement("div");
     const name = document.createElement("strong"); name.textContent = person.name;
-    const code = document.createElement("small"); code.dir = "ltr"; code.textContent = person.id;
+    const code = document.createElement("small"); code.dir = "ltr"; code.textContent = person.publicId || person.id;
     info.append(name, code);
     const buttons = document.createElement("div"); buttons.className = "friend-actions";
     for (const [type, label] of actions[relation]) {
