@@ -34,7 +34,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("switchAccount").hidden = !saved;
     el("passwordField").hidden = !password;
     el("accountPassword").required = password;
-    el("accountPassword").minLength = mode === "register" ? 10 : 1;
+    el("accountPassword").minLength = mode === "register" ? 6 : 1;
     el("accountPassword").autocomplete = mode === "register" ? "new-password" : "current-password";
     el("welcomeName").readOnly = saved;
     el("welcomeName").autocomplete = password ? "username" : "nickname";

@@ -6,8 +6,9 @@ const OWNER_NAME = "svqpro";
 const OWNER_ALIAS = "AQ-SVQPRO";
 
 function canUseName(name, accountId) {
-  const key = String(name).normalize("NFKC").trim().toLowerCase();
-  return (key !== OWNER_NAME && key !== OWNER_ALIAS.toLowerCase()) || accountId === OWNER_ID;
+  // Block the entire reserved name anywhere, including common separator/diacritic disguises.
+  const key = String(name).normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[\s._-]+/gu, "");
+  return !key.includes(OWNER_NAME) || accountId === OWNER_ID;
 }
 
 function resolvePublicId(value) {

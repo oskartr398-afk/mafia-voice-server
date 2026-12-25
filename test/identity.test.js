@@ -3,12 +3,12 @@ const assert = require("node:assert/strict");
 const { canUseName, resolvePublicId, publicIdFor, withPublicId } = require("../identity");
 
 test("reserved username cannot be claimed by guests or other accounts", () => {
-  for (const name of ["SVQPRO", "svqpro", " SvQpRo ", "ＳＶＱＰＲＯ", "AQ-SVQPRO"]) {
+  for (const name of ["SVQPRO", "svqpro", " SvQpRo ", "ＳＶＱＰＲＯ", "AQ-SVQPRO", "SVQPRO1", "1SVQPRO", "XSVQPROX", "svqpro99", "SVQPRO_admin", "aq-svqpro99", "SVQ-PRO", "S V Q P R O", "S.V.Q.P.R.O", "SVQPRÓ"]) {
     assert.equal(canUseName(name, undefined), false);
     assert.equal(canUseName(name, "AQ-1234ABCD"), false);
     assert.equal(canUseName(name, "AQ-0B4A5585"), true);
   }
-  assert.equal(canUseName("OtherPlayer", undefined), true);
+  for (const name of ["OtherPlayer", "SVQ", "PRO", "SVQplayer", "SVAQPRO"]) assert.equal(canUseName(name, undefined), true);
 });
 
 test("special ID resolves to the existing owner without changing internal identity", () => {
