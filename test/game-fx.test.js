@@ -7,7 +7,7 @@ test("phase and elimination cues are deduplicated and use actual public seats",a
  const played=[],elements=new Map();
  const element=()=>({hidden:false,dataset:{},classList:{contains:()=>false},addEventListener(){},offsetWidth:100,textContent:""});
  const document={hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},addEventListener(){}};
- class AudioContext{state="running";destination={};resume(){return Promise.resolve();}decodeAudioData(data){return Promise.resolve({name:data.name,duration:60});}createGain(){return {gain:{value:0},connect(){}};}createBufferSource(){return {connect(){},playbackRate:{value:1},start(_t,offset=0){played.push({name:this.buffer.name,offset});queueMicrotask(()=>this.onended?.());},stop(){this.onended?.();}};}}
+ class AudioContext{state="running";destination={};resume(){return Promise.resolve();}decodeAudioData(data){return Promise.resolve({name:data.name,duration:60});}createGain(){return {gain:{value:0},connect(){}};}createBufferSource(){return {connect(){},playbackRate:{value:1},start(_t,offset=0){played.push({name:this.buffer.name,offset,rate:this.playbackRate.value});queueMicrotask(()=>this.onended?.());},stop(){this.onended?.();}};}}
  const window={AudioContext,addEventListener(){}};
  const sandbox={window,document,MutationObserver:class{observe(){}},localStorage:{getItem:()=>null,setItem(){}},fetch:async name=>({ok:true,arrayBuffer:async()=>({name})}),setTimeout:()=>1,clearTimeout(){},queueMicrotask};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../public/game-fx.js"),"utf8"),sandbox);
@@ -18,8 +18,18 @@ test("phase and elimination cues are deduplicated and use actual public seats",a
  const day={...state,phase:"discussion",speakerId:"a",phaseEndsAt:2345,players:[state.players[0],{...state.players[1],alive:false}]};
  fx.update(day);await flush();
  assert.equal(played.filter(p=>p.name.endsWith("/stamp.mp3")).length,1);
- assert(played.some(p=>p.name.endsWith("referee-out.mp3")&&p.offset===4));
+ assert(played.some(p=>p.name.endsWith("referee-out-v2.mp3")&&p.offset===4));
  fx.update(day);await flush();assert.equal(played.filter(p=>p.name.endsWith("/stamp.mp3")).length,1);
  fx.update({...day,phase:"ended",winner:"town",phaseEndsAt:null});await flush();
  assert(played.some(p=>p.name.endsWith("/win.mp3")));
+ fx.reset(); const training={...state,training:true,phase:"discussion",speakerId:"b",players:[state.players[0],{...state.players[1],bot:true}]};
+ fx.update(training);await flush();let before=played.length;
+ fx.tick(training,2);fx.tick(training,1);await flush();assert.equal(played.length,before);
+ assert(played.some(p=>p.name.endsWith("referee-turn-v2.mp3")&&p.offset===4&&p.rate===1));
+ const defense={...training,phase:"defense",speakerId:"a"};fx.update(defense);await flush();
+ fx.update({...defense,speakerId:"b"});await flush();
+ assert.equal(played.filter(p=>p.name.endsWith("referee-phase-v2.mp3")&&p.offset===16).length,1);
+ fx.update({...defense,phase:"discussion"});await flush();before=played.length;
+ fx.tick(defense,5);await flush();fx.tick(defense,4);await flush();fx.tick(defense,5);await flush();fx.tick({...defense,phaseEndsAt:5678},4);await flush();
+ assert.equal(played.length,before+2);
 });

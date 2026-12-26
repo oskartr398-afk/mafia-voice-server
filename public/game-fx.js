@@ -1,7 +1,8 @@
 (function(){
 "use strict";
 const base="/cinema/fx/";
-const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",phase:"referee-phase.mp3",turn:"referee-turn.mp3",out:"referee-out.mp3"};
+const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",phase:"referee-phase-v2.mp3",turn:"referee-turn-v2.mp3",out:"referee-out-v2.mp3"};
+const durations={"phase":[1.48,1.56,1.62,1.52,1.34,1.76,1.66,1.44,0.68,0.78,0.82,0.88,0.9],"turn":[1.6,1.68,1.7,1.68,1.72,1.72,1.68,1.66,1.64,1.64,1.98,2.12],"out":[1.94,2,2.06,2.1,2,2,2.02,2.02,2.02,2.08,2.32,2.32]};
 const phaseNames=["night","day","vote","revote","defense","town","mafia","elimination","five","four","three","two","one"];
 window.createMafiaGameFx=function(){
  const view=document.getElementById("roomView"),banner=document.getElementById("aqRoundBanner"),pref=document.getElementById("refereeVoicePreference");
@@ -54,10 +55,10 @@ window.createMafiaGameFx=function(){
      const [name,slot]=info,b=await getBuffer(name);
      if(epoch!==voiceEpoch||!visible()||!voiceOn()||ctx.state!=="running"){if(epoch===voiceEpoch)voicePriority=0;return;}
      if(!b)continue;
-     const start=slot*4, duration=Math.min(name==="phase"&&slot>=8?0.95:3.30,b.duration-start);
+     const start=slot*4, duration=Math.min(durations[name][slot],b.duration-start);
      if(duration<=0)continue;
      await new Promise(resolve=>{try{
-       const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.playbackRate.value=name==="turn"&&previous?.training?1.7:1;g.gain.value=.78;src.connect(g);g.connect(ctx.destination);voiceSource=src;src.onended=()=>{if(voiceSource===src)voiceSource=null;resolve();};src.start(0,start,duration);
+       const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.playbackRate.value=1;g.gain.value=.78;src.connect(g);g.connect(ctx.destination);voiceSource=src;src.onended=()=>{if(voiceSource===src)voiceSource=null;resolve();};src.start(0,start,duration);
      }catch{resolve();}});
    }
    if(epoch===voiceEpoch)voicePriority=0;
@@ -89,7 +90,7 @@ window.createMafiaGameFx=function(){
      if(p?.seat>=1&&p.seat<=12)speech.push("turn"+p.seat);
    }
    if(room.phase==="defense"&&(!old||old.phase!=="defense"||old.speaker!==room.speakerId)){
-     speech.push("defense");const p=room.players.find(p=>p.id===room.speakerId);if(p?.seat>=1&&p.seat<=12)speech.push("turn"+p.seat);
+     if(!old||old.phase!=="defense")speech.push("defense");const p=room.players.find(p=>p.id===room.speakerId);if(p?.seat>=1&&p.seat<=12&&!(room.training&&p.bot&&speech.includes("defense")))speech.push("turn"+p.seat);
    }
    if(room.phase==="day"&&(!old||old.phase!=="day"||old.ballot!==room.ballotStage)){
      speech.push(room.ballotStage>1?"revote":"vote");
@@ -99,16 +100,17 @@ window.createMafiaGameFx=function(){
      show(town?"town":"mafia",town?"انتصار أهل المدينة":"انتصار المافيا",town?"نجت المدينة من المافيا":"سيطرت المافيا على المدينة",town?"♚":"♠",4300);
      playFx("win",.29);speech.push(town?"town":"mafia");
    }
-   const key=[room.id,room.round,room.phase,room.phase==="night"?room.nightStep:room.speakerId,room.ballotStage,room.phaseEndsAt].join("|");
+   const key=[room.id,room.round,room.phase,room.phase==="night"?room.nightStep:room.speakerId,room.ballotStage].join("|");
    if(key!==contextKey){contextKey=key;countKey="";countLast=null;if(!speech.length&&old&&old.phase!==room.phase)stopVoice();}
    if(speech.length)say(speech,eliminated.length||room.phase==="ended"||speech.includes("night")||speech.includes("day")?3:room.phase==="day"||room.phase==="defense"?2:1);
  }
  function tick(room,seconds){
    if(!visible()||!room||!room.phaseEndsAt||!voiceOn()||seconds<1||seconds>5)return;
    if(room.phase==="night"&&!room.nightVisible)return;
-   const key=[room.id,room.phase,room.round,room.phaseEndsAt].join("|");
+   if(room.training&&["discussion","defense"].includes(room.phase)&&room.players.some(p=>p.id===room.speakerId&&p.bot))return;
+   const key=[room.id,room.phase,room.round,room.phase==="night"?room.nightStep:room.speakerId,room.ballotStage].join("|");
    if(countKey!==key){countKey=key;countLast=null;}
-   if(seconds===countLast)return;countLast=seconds;say([["","one","two","three","four","five"][seconds]]);
+   if(countLast!==null&&seconds>=countLast)return;countLast=seconds;say([["","one","two","three","four","five"][seconds]]);
  }
  return {update,tick,reset};
 };
