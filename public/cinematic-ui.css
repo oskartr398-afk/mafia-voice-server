@@ -672,3 +672,57 @@ html, body, * {
   #hubHomePage .aq-home-weather::before,
   #hubHomePage .aq-home-weather::after{animation:none!important;opacity:.3}
 }
+
+/* Elimination stamp: applies to every eliminated seat, including bots and photo/camera seats.
+   The public game state remains the only source of elimination and role disclosure. */
+#roomView #playersGrid .player-card.dead:not(.aq-seat-concealed)::after {
+  content:"تم الإقصاء";
+  position:absolute!important;
+  top:36%!important;
+  bottom:auto!important;
+  left:50%!important;
+  right:auto!important;
+  width:88%!important;
+  min-width:0;
+  max-width:none;
+  height:auto!important;
+  padding:3px 0;
+  box-sizing:border-box;
+  border:2px solid #ff4355!important;
+  border-radius:4px!important;
+  background:linear-gradient(155deg,rgba(49,3,10,.94),rgba(103,5,17,.88))!important;
+  color:#ffb2b8!important;
+  text-align:center;
+  white-space:nowrap;
+  font-size:clamp(8px,2.2vw,13px);
+  font-weight:900;
+  line-height:1.15;
+  letter-spacing:0;
+  text-shadow:0 1px 2px #360008;
+  box-shadow:0 0 0 1px #5f0814,0 2px 7px #120003,inset 0 0 7px #fd283f46!important;
+  pointer-events:none;
+  z-index:7!important;
+  transform:translate(-50%,-50%) rotate(-12deg);
+  animation:aqEliminationStamp .52s cubic-bezier(.2,.8,.3,1) both!important;
+}
+#roomView #playersGrid .player-card.dead {
+  border-color:#d73a4b!important;
+  box-shadow:0 0 9px #ff23354d,0 3px 12px #000a!important;
+}
+#roomView #playersGrid .player-card.dead > b,
+#roomView #playersGrid .player-card.dead > small {
+  opacity:.76;
+  filter:none;
+}
+#roomView #playersGrid .player-card.dead.camera-live {
+  overflow:visible!important;
+}
+@keyframes aqEliminationStamp {
+  0% {opacity:0;transform:translate(-50%,-50%) rotate(-22deg) scale(1.58)}
+  44% {opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(.88)}
+  72% {opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1.045)}
+  100% {opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+}
+@media(prefers-reduced-motion:reduce) {
+  #roomView #playersGrid .player-card.dead:not(.aq-seat-concealed)::after {animation:none!important}
+}
