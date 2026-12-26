@@ -27,6 +27,7 @@ on:
       - "capacitor.config.json"
       - "public/**"
       - "scripts/android-startup.cjs"
+      - "scripts/android-icon.cjs"
       - "assets/android/**"
       - ".github/workflows/android-release.yml"
 
@@ -99,6 +100,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/android-icon.cjs
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Configure Android permissions and signing
