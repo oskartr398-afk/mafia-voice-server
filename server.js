@@ -291,7 +291,7 @@ function schedulePhase(room, remainingMs) {
   clearPhaseTimer(room);
   const duration = room.phase === "night" ? nightSeconds(room.nightStep) : room.phase === "discussion" ? (Math.max(1,Math.min(180,Number(process.env.MAFIA_DISCUSSION_SECONDS)||60))) : room.phase==="defense"?Math.max(1,Math.min(30,Number(process.env.MAFIA_DEFENSE_SECONDS)||30)):room.settings.daySeconds;
   let delay = remainingMs ?? duration * 1000;
-  if(room.training){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2500);}
+  if(room.training){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2800);}
 
   room.remainingMs = null;
   room.phaseEndsAt = Date.now() + delay;

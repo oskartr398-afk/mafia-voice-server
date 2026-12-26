@@ -1,8 +1,8 @@
 (function(){
 "use strict";
 const base="/cinema/fx/";
-const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",phase:"referee-phase-v2.mp3",turn:"referee-turn-v2.mp3",out:"referee-out-v2.mp3"};
-const durations={"phase":[1.48,1.56,1.62,1.52,1.34,1.76,1.66,1.44,0.68,0.78,0.82,0.88,0.9],"turn":[1.6,1.68,1.7,1.68,1.72,1.72,1.68,1.66,1.64,1.64,1.98,2.12],"out":[1.94,2,2.06,2.1,2,2,2.02,2.02,2.02,2.08,2.32,2.32]};
+const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",phase:"referee-phase-v3.mp3",turn:"referee-turn-v3.mp3",out:"referee-out-v3.mp3"};
+const durations={"phase":[2.3,2.16,2.42,2.38,2.18,2.24,2.3,2.06,0.7,0.74,0.8,0.94,0.7],"turn":[2.1,2.06,2.12,2.08,2.12,2.08,2.16,2.06,2.16,2.24,2.18,2.52],"out":[2.58,2.54,2.58,2.58,2.62,2.62,2.64,2.6,2.62,2.58,2.76,2.72]};
 const phaseNames=["night","day","vote","revote","defense","town","mafia","elimination","five","four","three","two","one"];
 window.createMafiaGameFx=function(){
  const view=document.getElementById("roomView"),banner=document.getElementById("aqRoundBanner"),pref=document.getElementById("refereeVoicePreference");
