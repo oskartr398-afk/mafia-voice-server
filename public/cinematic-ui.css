@@ -631,3 +631,44 @@ html, body, * {
 #roomView #playersGrid .player-card.dead:not(.camera-live):has(>.avatar>.aq-seat-photo.loaded)::after {
   z-index:3;
 }
+
+/* Living noir home screen: localized lamp pulses and rain, behind all interactive UI. */
+#hubHomePage .dashboard-hero > .aq-home-weather {
+  position:absolute!important;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;overflow:hidden;isolation:isolate;
+}
+#hubHomePage .aq-home-weather canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+#hubHomePage .aq-home-weather::before,
+#hubHomePage .aq-home-weather::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  mix-blend-mode:screen;will-change:opacity;
+}
+#hubHomePage .aq-home-weather::before {
+  background:radial-gradient(ellipse 12% 14% at 10% 25%,rgba(255,55,28,.46),transparent 100%),
+      radial-gradient(ellipse 13% 23% at 94% 50%,rgba(255,32,40,.34),transparent 100%),
+      radial-gradient(ellipse 10% 17% at 91% 74%,rgba(255,44,47,.17),transparent 100%);
+  animation:aqHomeRedLamps 5.4s ease-in-out infinite;
+}
+#hubHomePage .aq-home-weather::after {
+  background:radial-gradient(ellipse 27% 23% at 84% 5%,rgba(57,169,255,.22),transparent 100%),
+      radial-gradient(ellipse 15% 28% at 85% 30%,rgba(35,167,255,.15),transparent 100%),
+      radial-gradient(ellipse 22% 20% at 83% 68%,rgba(52,167,255,.12),transparent 100%);
+  animation:aqHomeBlueLamps 7.8s ease-in-out infinite;
+}
+@keyframes aqHomeRedLamps {
+  0%,100%{opacity:.36} 29%{opacity:.92} 46%{opacity:.48} 73%{opacity:.82}
+}
+@keyframes aqHomeBlueLamps {
+  0%,100%{opacity:.32} 38%{opacity:.82} 67%{opacity:.52}
+}
+#hubHomePage .dashboard-hero > .aq-cinematic-logo,
+#hubHomePage .dashboard-hero > .dashboard-actions {
+  position:relative;z-index:2;
+}
+@media(prefers-reduced-motion:reduce) {
+  #hubHomePage .aq-home-weather canvas{display:none}
+  #hubHomePage .aq-home-weather::before,
+  #hubHomePage .aq-home-weather::after{animation:none!important;opacity:.3}
+}
