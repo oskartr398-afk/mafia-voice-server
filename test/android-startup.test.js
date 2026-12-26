@@ -16,8 +16,8 @@ test("Android sync installs native loading screen without changing remote origin
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(root, "scripts/android-startup.cjs"), script);
     fs.copyFileSync(path.join(root, "capacitor.config.json"), path.join(tmp, "capacitor.config.json"));
-    const picture = "assets/android/mafia_startup_cinematic.png";
-    fs.mkdirSync(path.join(tmp, "assets/android"), { recursive: true });
+    const picture = "public/cinema/intro-v9.webp";
+    fs.mkdirSync(path.dirname(path.join(tmp, picture)), { recursive: true });
     fs.copyFileSync(path.join(root, picture), path.join(tmp, picture));
     fs.writeFileSync(target, "original");
     const run = platform => spawnSync(process.execPath, [script], {
@@ -33,10 +33,11 @@ test("Android sync installs native loading screen without changing remote origin
     assert.ok(java.includes("extends BridgeActivity"));
     assert.ok(java.includes("web.loadUrl(SERVER"));
     assert.ok(java.includes("serverHealthy()"));
-    assert.ok(java.includes("R.drawable.mafia_startup_cinematic"));
+    assert.ok(java.includes("R.drawable.mafia_intro_cinematic"));
     assert.ok(java.includes("ValueAnimator.REVERSE"));
+    assert.ok(java.includes("loading.animate().alpha(0f)"), "ready game fades into the matching entrance");
     assert.ok(java.includes("stopCinematicGlow()"));
-    assert.deepEqual(fs.readFileSync(path.join(tmp, "android/app/src/main/res/drawable-nodpi/mafia_startup_cinematic.png")), fs.readFileSync(path.join(root, picture)));
+    assert.deepEqual(fs.readFileSync(path.join(tmp, "android/app/src/main/res/drawable-nodpi/mafia_intro_cinematic.webp")), fs.readFileSync(path.join(root, picture)));
     const match = java.match(/READY_JS = ("[^"]+")\s*\+\s*JSONObject\.quote\(SERVER\)\s*\+\s*("[^"]+");/);
     assert.ok(match, "readiness expression is present");
     const js = JSON.parse(match[1]) + JSON.stringify(origin) + JSON.parse(match[2]);
