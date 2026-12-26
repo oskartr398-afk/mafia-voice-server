@@ -9,7 +9,7 @@
   if (!canvas || !dashboard) return;
   const ctx = canvas.getContext("2d");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const rain = new Audio("/cinema/home-rain-v1.mp3");
+  const rain = new Audio("/cinema/home-noir-rain-v2.mp3");
   rain.loop = true;
   rain.preload = "none";
   rain.volume = 0.32;
