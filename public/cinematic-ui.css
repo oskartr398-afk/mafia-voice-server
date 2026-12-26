@@ -561,3 +561,17 @@ dialog.aq-player-visitor:not(.aq-player-royal) .aq-royal-visitor-body>button:las
 
 /* A saved account is checked in the entrance menu, with no intermediate welcome page. */
 #cinemaIntro #cinemaSkip[aria-busy="true"] {opacity:.8;cursor:wait;animation:none!important}
+
+
+/* Suppress Android WebView's native blue/white tap rectangle without disabling game input. */
+html, body, * {
+  -webkit-tap-highlight-color: transparent !important;
+}
+/* Keep the game's own interaction colours, and keep keyboard focus accessible. */
+:where(button, a[href], [role="button"], summary, input[type="button"], input[type="submit"]):focus:not(:focus-visible) {
+  outline: none;
+}
+:where(button, a[href], [role="button"], summary, input[type="button"], input[type="submit"]):focus-visible {
+  outline: 2px solid #eac68b;
+  outline-offset: 2px;
+}
