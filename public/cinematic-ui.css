@@ -797,3 +797,21 @@ html, body, * {
 #roomView #aqRoundBanner,#roomView #playersGrid .player-card:is(.aq-entry-gold,.aq-entry-aqua,.aq-entry-crimson,.aq-entry-royal){animation:none!important}
 #roomView #playersGrid::before,#roomView .aq-round-light{transition:none!important}
 }
+
+/* Each entry theme has an actual signature colour; all accounts get the basic arrival. */
+.aq-entry-classic,[data-entry-style=classic]{--aq-arrival:#cfad7c}
+.aq-entry-gold,[data-entry-style=gold]{--aq-arrival:#ffc76c}
+.aq-entry-aqua,[data-entry-style=aqua]{--aq-arrival:#42dfff}
+.aq-entry-crimson,[data-entry-style=crimson]{--aq-arrival:#ff3e59}
+.aq-entry-royal,[data-entry-style=royal]{--aq-arrival:#d6a0ff}
+#roomView #playersGrid .player-card:is(.aq-entry-classic,.aq-entry-gold,.aq-entry-aqua,.aq-entry-crimson,.aq-entry-royal):not(.dead):not(.speaking){animation:aqColoredArrival .82s cubic-bezier(.16,.8,.35,1) both}
+@keyframes aqColoredArrival{
+  0%{opacity:.08;scale:.67;filter:drop-shadow(0 0 0 var(--aq-arrival))}
+  52%{opacity:1;scale:1.07;filter:drop-shadow(0 0 11px var(--aq-arrival))}
+  100%{opacity:1;scale:1;filter:none}
+}
+.aq-style-preview[data-entry-style]{border-color:var(--aq-arrival);box-shadow:0 0 10px color-mix(in srgb,var(--aq-arrival) 30%,transparent)}
+#roomRolePage[data-card-style]:not([data-card-style=classic]) .aq-role-detail{
+ border:1px solid var(--aq-card);border-radius:10px;padding:12px;background:linear-gradient(135deg,var(--aq-card-bg),#0b1620 80%);
+}
+@media(prefers-reduced-motion:reduce){#roomView #playersGrid .player-card:is(.aq-entry-classic,.aq-entry-gold,.aq-entry-aqua,.aq-entry-crimson,.aq-entry-royal){animation:none!important}}

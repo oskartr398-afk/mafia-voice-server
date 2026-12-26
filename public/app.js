@@ -421,6 +421,7 @@
     if (role && roleInfo[role]) {
       $("roleCard").dataset.role=role;
       $("roleCard").dataset.cardStyle=safeStyle(currentProfile?.card_style);
+      $("roomRolePage").dataset.cardStyle=safeStyle(currentProfile?.card_style);
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
     const investigations=$("investigationResults");
