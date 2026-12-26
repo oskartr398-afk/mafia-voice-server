@@ -206,7 +206,16 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     body.append(avatar,title);
     if(royal){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
-    body.append(id,royalNode("span","",rank+" · المستوى "+level),stats);
+    body.append(id,royalNode("span","",rank+" · المستوى "+level));
+    if(!royal){
+      const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");
+      const amount=Math.max(0,Math.min(100,Number(xp)%100||0));
+      progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","التقدم نحو المستوى التالي");
+      progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");
+      progress.setAttribute("aria-valuenow",String(amount));fill.style.width=amount+"%";
+      progress.append(fill);body.append(progress);
+    }
+    body.append(stats);
     const relation=royalNode("span","aq-player-relation",{friend:"صديق",outgoing:"طلب الصداقة مرسل",incoming:"طلب صداقة وارد",none:""}[info.relation]||"");
     if(info.relation!=="none")body.append(relation);
     if(info.relation==="none"||info.relation==="incoming"){
@@ -217,6 +226,11 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const close = royalNode("button", "", "إغلاق"); close.type = "button";
     close.onclick = ()=>closeRoyalProfile();
     body.append(close);
+    if(!royal){
+      const closeTop=royalNode("button","aq-visitor-close-top","×");closeTop.type="button";
+      closeTop.setAttribute("aria-label","إغلاق");closeTop.onclick=()=>closeRoyalProfile();
+      body.prepend(closeTop);
+    }
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
   }

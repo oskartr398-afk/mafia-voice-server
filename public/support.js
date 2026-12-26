@@ -65,7 +65,8 @@ function createSupportPanel({getProfile}) {
         const title=document.createElement("strong");title.textContent=item.name+" · "+item.publicId+(item.unread?" · "+item.unread+" جديدة":"");
         const meta=document.createElement("small");meta.textContent=(item.registered?"حساب":"ضيف")+" · "+(item.topic==="bug"?"بلاغ مشكلة":"الدعم")+" · "+date(item.updated_at);
         const preview=document.createElement("span");preview.textContent=item.preview;
-        el.append(title,meta,preview);el.onclick=()=>openThread(item);list.append(el);
+        const portrait=document.createElement("i");portrait.className="aq-support-avatar";portrait.setAttribute("aria-hidden","true");portrait.textContent=(item.name||"?").slice(0,1).toUpperCase();
+        const summary=document.createElement("div");summary.className="aq-support-preview";summary.append(title,meta,preview);el.append(portrait,summary);el.onclick=()=>openThread(item);list.append(el);
       }
       $("[data-prev]").disabled=page===0;$("[data-next]").disabled=!data.hasMore;setStatus("");unread();
     }catch(e){if(gen===generation&&request===pending)setStatus(e.message);}
