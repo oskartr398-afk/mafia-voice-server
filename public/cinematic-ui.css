@@ -558,3 +558,6 @@ dialog.aq-player-visitor:not(.aq-player-royal) .aq-royal-visitor-body>button:las
   #welcomeView .welcome-title,#welcomeView .welcome-title em,.topbar .brand b,.topbar .brand b i,
   #cinemaIntro #cinemaSkip,#hubHomePage .dashboard-play,#worldPlayPage #quickMatchBtn,#appDashboard .hub-nav-item.active,#welcomeView #enterAppBtn {animation:none!important}
 }
+
+/* A saved account is checked in the entrance menu, with no intermediate welcome page. */
+#cinemaIntro #cinemaSkip[aria-busy="true"] {opacity:.8;cursor:wait;animation:none!important}

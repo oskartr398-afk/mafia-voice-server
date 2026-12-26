@@ -123,9 +123,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       if (password.length > 128) throw new Error("خطأ: الحد الأقصى لكلمة المرور 128 حرفاً.");
     }
   }
-  el("accountForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    if (authBusy) return;
+  async function submitAccount() {
+    if (authBusy) return false;
     authBusy = true;
     el("enterAppBtn").disabled = true;
     el("accountStatus").style.removeProperty("color");
@@ -139,9 +138,15 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       clearSocial();
       adopt(result); setMode("resume");
       await enterGame();
-    } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; }
+      return true;
+    } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; return false; }
     finally { authBusy = false; el("enterAppBtn").disabled = false; }
-  });
+  }
+  el("accountForm").addEventListener("submit", event => { event.preventDefault(); void submitAccount(); });
+  async function resumeFromCinema() {
+    if (mode !== "resume" || !profile?.registered) return false;
+    return submitAccount();
+  }
 
   function note(text) {
     const node = document.createElement("p");
@@ -378,5 +383,5 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     refreshProfile();
     if (active) visit(true);
   }
-  return { init, visit, socketEvent, refreshProfile, reconnect, resetSession, openPlayerProfile, closePlayerProfile:closeRoyalProfile };
+  return { init, resumeFromCinema, visit, socketEvent, refreshProfile, reconnect, resetSession, openPlayerProfile, closePlayerProfile:closeRoyalProfile };
 }

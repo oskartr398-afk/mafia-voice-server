@@ -921,10 +921,12 @@
     $("homeView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
     setHubPage("hubHomePage");
+    window.dispatchEvent(new Event("aq:entered"));
     try { await ensureConnection(); send("world_list"); }
     catch { toast("تعذّر الاتصال بالغرف. حاول مجدداً."); }
   }
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
   setHubPage("hubHomePage");
-  social.init();
+  const initialAccount = social.init();
+  window.aqEnterFromCinema = async () => { await initialAccount; return social.resumeFromCinema(); };
 })();
