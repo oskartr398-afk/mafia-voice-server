@@ -575,3 +575,59 @@ html, body, * {
   outline: 2px solid #eac68b;
   outline-offset: 2px;
 }
+
+/* Full-seat profile covers for every player when their camera is off.
+   A successfully loaded photo is required, so missing photos and bots keep their initials. */
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > .avatar {
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  overflow:hidden;
+  box-shadow:none!important;
+  background:transparent!important;
+  z-index:0;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) .aq-seat-initial {
+  visibility:hidden;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) .aq-seat-photo.loaded {
+  border-radius:50%!important;
+  object-fit:cover;
+  object-position:center;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > .avatar::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:linear-gradient(180deg,transparent 45%,rgba(3,8,14,.48) 62%,rgba(3,8,14,.96) 100%);
+  pointer-events:none;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > b,
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > small {
+  position:absolute;
+  left:7%;
+  right:7%;
+  text-align:center;
+  z-index:2;
+  text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > b {
+  bottom:19%;
+  color:#fff;
+}
+#roomView #playersGrid .player-card:not(.camera-live):not(.aq-seat-concealed):has(>.avatar>.aq-seat-photo.loaded) > small {
+  bottom:6%;
+  color:#e3e8ed;
+}
+#roomView #playersGrid .player-card:not(.camera-live):has(>.avatar>.aq-seat-photo.loaded) > .status,
+#roomView #playersGrid .player-card.dead:not(.camera-live):has(>.avatar>.aq-seat-photo.loaded)::after {
+  z-index:3;
+}
