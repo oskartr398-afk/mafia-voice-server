@@ -77,10 +77,8 @@ function makeRoom(hostId, settings = {}) {
 }
 function player(room, playerId) { return room.players.find(p => p.id === playerId); }
 function alive(room) { return room.players.filter(p => p.alive); }
-const MAFIA_ROLES=new Set(["mafia","silencer","sniper"]);
+const {isMafia,nightActors,citizenShotVictim}=require("./night-rules");
 const JOKER_ENABLED=false;
-const MAFIA_ONE_SHOT=true;
-const isMafia=p=>MAFIA_ROLES.has(p?.role);
 const nightStages=["intro","meeting","joker","silence","kill","protect","citizen_shot"];
 const nightSeconds=stage=>Math.max(1,Math.min(120,Number(process.env.MAFIA_NIGHT_STAGE_SECONDS)||({intro:10,meeting:20,joker:25,silence:25,kill:30,protect:25,citizen_shot:25}[stage]||25)));
 function rolesFor(count) {
@@ -90,16 +88,6 @@ function rolesFor(count) {
   if(count===12&&JOKER_ENABLED)roles.push("joker");
   while(roles.length<count)roles.push("citizen");
   return roles;
-}
-function nightActors(room,stage=room.nightStep){
-  const living=alive(room), eligible=living.filter(p=>p.id!==room.blockedId);
-  if(["intro","meeting"].includes(stage))return living.filter(isMafia);
-  if(stage==="joker")return room.jokerUsed?[]:living.filter(p=>p.role==="joker");
-  if(stage==="silence")return eligible.filter(p=>p.role==="silencer");
-  if(stage==="kill"){const snipers=living.filter(p=>p.role==="sniper");const candidates=snipers.length?snipers.filter(p=>p.id!==room.blockedId):eligible.filter(p=>p.role==="mafia");return candidates.filter(p=>!MAFIA_ONE_SHOT||!room.shotsUsed?.[p.id]);}
-  if(stage==="protect")return eligible.filter(p=>p.role==="doctor");
-  if(stage==="citizen_shot")return eligible.filter(p=>p.role==="citizen_sniper"&&!room.shotsUsed?.[p.id]);
-  return [];
 }
 function nightVisible(room,p){return room.phase!=="night"||nightActors(room).some(a=>a.id===p?.id);}
 function canSpeak(room,p){
@@ -133,7 +121,7 @@ function publicRoom(room, viewerId) {
     winner: room.winner, hostId: room.hostId, phaseEndsAt: room.phase==="night"&&!visible?null:room.phaseEndsAt,
     nightStep: room.phase==="night"?(visible?room.nightStep:"hidden"):null, nightVisible:visible, nightIntro: room.phase==="night"&&room.nightStep==="intro",
     jokerUsed:me?.role==="joker"?!!room.jokerUsed:undefined,
-    shotUsed:me?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"&&MAFIA_ONE_SHOT), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
+    shotUsed:me?.role==="citizen_sniper"?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
     myNightAction: room.phase==="night"&&visible&&["joker","silence","kill","protect","citizen_shot"].includes(room.nightStep)?room.nightStep:null,
     canSpeak:canSpeak(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
     ballotStage:room.ballotStage||1, voteCandidates:room.phase==="day"&&Array.isArray(room.voteCandidates)?room.voteCandidates.filter(id=>player(room,id)?.alive):null,
@@ -320,7 +308,7 @@ function scheduleBots(room) {
         // A first-night practice kill leaves the human a chance to use daytime controls.
         if(["kill","citizen_shot"].includes(step)&&round===1&&candidates.some(p=>p.bot))candidates=candidates.filter(p=>p.bot);
         const target=botPick(candidates);
-        if(target){room.actions[key]={type:step,targetId:target.id};if(step==="joker"){room.jokerUsed=true;room.blockedId=target.id;}if(step==="citizen_shot"||step==="kill"&&MAFIA_ONE_SHOT){room.shotsUsed ||= {};room.shotsUsed[bot.id]=true;}}
+        if(target){room.actions[key]={type:step,targetId:target.id};if(step==="joker"){room.jokerUsed=true;room.blockedId=target.id;}if(step==="citizen_shot"){room.shotsUsed ||= {};room.shotsUsed[bot.id]=true;}}
       }
       if(actors.every(p=>room.actions[step+":"+p.id]))advanceNight(room);
       broadcast(room);
@@ -413,12 +401,12 @@ function resolveNight(room) {
   const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
   const mafiaTarget=ranked.length && (!ranked[1]||ranked[0][1]!==ranked[1][1]) ? ranked[0][0] : null;
   const doctorTarget=actions.find(([pid,a])=>player(room,pid).role==="doctor"&&a.type==="protect")?.[1].targetId;
-  const citizenTarget=actions.find(([pid,a])=>player(room,pid).role==="citizen_sniper"&&a.type==="citizen_shot")?.[1].targetId;
+  const citizenShot=actions.find(([pid,a])=>player(room,pid).role==="citizen_sniper"&&a.type==="citizen_shot");
   const outcomes=[];
   if(mafiaTarget&&mafiaTarget===doctorTarget)outcomes.push("نجح الطبيب في إنقاذ ضحية المافيا.");
   else if(mafiaTarget){const victim=player(room,mafiaTarget);victim.alive=false;victim.micOn=false;outcomes.push("مع شروق الشمس، خرج "+victim.name+" من اللعبة بسبب ضربة المافيا.");}
   else if(ranked.length>1)outcomes.push("لم تتفق المافيا على هدف.");
-  if(citizenTarget){const victim=player(room,citizenTarget);if(victim?.alive){victim.alive=false;victim.micOn=false;outcomes.push("طلق قناص المواطنين فأُقصي "+victim.name+" من اللعبة.");}}
+  if(citizenShot){const shooter=player(room,citizenShot[0]),target=player(room,citizenShot[1].targetId),victim=citizenShotVictim(shooter,target);if(victim?.alive){victim.alive=false;victim.micOn=false;victim.cameraOn=false;outcomes.push(victim===shooter?"أخطأ قناص المواطنين هدفه، فأُقصي "+shooter.name+" من اللعبة.":"أصاب قناص المواطنين أحد أفراد المافيا، فأُقصي "+victim.name+" من اللعبة.");}}
   const result=outcomes.join(" ")||"مرّ الليل دون إقصاء أي لاعب.";
   note(room,result);
   room.silencedId=actions.find(([pid,a])=>player(room,pid).role==="silencer"&&a.type==="silence")?.[1].targetId||null;
@@ -490,11 +478,11 @@ function action(room, ws, data) {
     if (room.actions[room.nightStep+":"+p.id]) return sendError(ws, "لقد أرسلت اختيارك لهذه المرحلة بالفعل.");
     const expected=room.nightStep, actors=nightActors(room);
     if(!["joker","silence","kill","protect","citizen_shot"].includes(expected)||data.action!==expected||!nightActors(room).some(x=>x.id===p.id))return sendError(ws,"ليس دورك الآن.");
-    if(data.defer&&["citizen_shot","kill"].includes(expected)&&(expected==="citizen_shot"||MAFIA_ONE_SHOT)){room.actions[expected+":"+p.id]={type:expected,targetId:null};if(actors.every(x=>room.actions[expected+":"+x.id]))advanceNight(room);broadcast(room);return;}
+    if(data.defer&&["citizen_shot","kill"].includes(expected)){room.actions[expected+":"+p.id]={type:expected,targetId:null};if(actors.every(x=>room.actions[expected+":"+x.id]))advanceNight(room);broadcast(room);return;}
     if(!target||!target.alive||(target.id===p.id&&!["protect","silence"].includes(expected)))return sendError(ws,"اختر مقعداً حياً صالحاً.");
     if(expected==="kill"&&isMafia(target))return sendError(ws,"لا يمكنك استهداف زميلك في المافيا.");
     room.actions[expected+":"+p.id]={type:expected,targetId:target.id};
-    if(expected==="citizen_shot"||expected==="kill"&&MAFIA_ONE_SHOT){room.shotsUsed ||= {};room.shotsUsed[p.id]=true;}
+    if(expected==="citizen_shot"){room.shotsUsed ||= {};room.shotsUsed[p.id]=true;}
     if(expected==="joker"){room.jokerUsed=true;room.blockedId=target.id;advanceNight(room);broadcast(room);return;}
     if(nightActors(room).every(x=>room.actions[expected+":"+x.id]))advanceNight(room);
   } else if (room.phase === "day" && data.action === "vote") {
