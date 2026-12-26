@@ -7,6 +7,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 
 const db = require("./database");
 const accounts = require("./accounts");
+const { cosmeticsFor } = require("./progression");
 const app = express();
 app.disable("x-powered-by");
 if (process.env.RENDER) app.set("trust proxy", 1);
@@ -139,7 +140,7 @@ function publicRoom(room, viewerId) {
     defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
     voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
     players: room.players.map(p => ({
-      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot,
+      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot, frameStyle:p.frameStyle||"classic", entryStyle:p.entryStyle||"classic",
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
       revealedRole: room.phase==="ended"||(!p.alive&&room.phase!=="lobby")||room.elderRevealed===p.id ? p.role : undefined,
       teammateRole: mafiaIds.includes(p.id)?p.role:undefined, silenced:["discussion","defense","day"].includes(room.phase)&&room.silencedId===p.id,
@@ -164,7 +165,15 @@ function publish(room) {
   broadcastWorld();
 }
 function notifyPlayer(id, payload) {
-  for (const ws of wss.clients) if (ws.identity.id === id) send(ws, payload);
+  for (const ws of wss.clients) if (ws.identity.id === id) {
+    if(Number.isFinite(payload.xp))ws.identity.xp=payload.xp;
+    if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.frame_style,card_style:payload.card_style,entry_style:payload.entry_style});
+    send(ws, payload);
+  }
+  if(payload.cosmetics)for(const room of rooms.values()){
+    const p=player(room,id);if(!p)continue;
+    Object.assign(p,payload.cosmetics);broadcast(room);
+  }
 }
 function restoreRoom(state) {
   const remaining = state.remainingMs ?? (state.phaseEndsAt ? Math.max(0, state.phaseEndsAt - Date.now()) : null);
@@ -501,6 +510,7 @@ function handle(ws, data) {
   const type = data.type;
   if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
   const { id: pid, name } = ws.identity;
+  const cosmetics=cosmeticsFor(ws.identity);
   const flags = moderationCache.get(pid) || ws.identity;
   if (flags.suspended) return ws.close(4001, "Account suspended");
   if (flags.play_banned && (["create_room","create_training","join_room","quick_match"].includes(type) || ws.roomId)) {
@@ -514,12 +524,13 @@ function handle(ws, data) {
     // Each authenticated user may have at most one practice room.
     for(const existing of rooms.values())if(existing.training&&existing.hostId===pid)dropRoom(existing);
     let room;try{room=makeTraining(pid,name,data.settings,data.role);}catch(e){return sendError(ws,e.message);}
+    Object.assign(player(room,pid),cosmetics);
     ws.roomId=room.id;ws.playerId=pid;broadcast(room);return;
   }
   if (type === "create_room") {
     const room = makeRoom(pid, data.settings || {});
     ws.roomId = room.id; ws.playerId = pid; ws.worldPlayerId = pid; ws.worldName = name;
-    room.players.push({ id: pid, name: name, seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
+    room.players.push({ id: pid, name: name, ...cosmetics, seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     broadcast(room); return;
   }
   if (type === "world_join") {
@@ -557,9 +568,9 @@ function handle(ws, data) {
     if (!player(publicRoom, pid)) {
       const used = publicRoom.players.map(existing => existing.seat);
       const seat = Array.from({length:publicRoom.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
-      publicRoom.players.push({ id:pid, name, seat, alive:true, connected:true, ready:true, micOn:false, cameraOn:false, role:null });
+      publicRoom.players.push({ id:pid, name, ...cosmetics, seat, alive:true, connected:true, ready:true, micOn:false, cameraOn:false, role:null });
     } else {
-      const existing = player(publicRoom, pid); existing.connected = true; existing.name = name;
+      const existing = player(publicRoom, pid); existing.connected = true; existing.name = name; Object.assign(existing,cosmetics);
     }
     ws.roomId = publicRoom.id; ws.playerId = pid;
     broadcast(publicRoom);
@@ -571,13 +582,13 @@ function handle(ws, data) {
     if(room.training&&room.hostId!==pid)return sendError(ws,"هذه غرفة تدريب خاصة.");
     const existing = player(room, pid);
     const wasOffline = !room.players.some(p => p.connected);
-    if (existing) { existing.connected = true; existing.name = name; }
+    if (existing) { existing.connected = true; existing.name = name; Object.assign(existing,cosmetics); }
     else {
       if (room.phase !== "lobby") return sendError(ws, "اللعبة بدأت بالفعل.");
       if (room.players.length >= room.settings.maxPlayers) return sendError(ws, "الغرفة ممتلئة.");
       const used = room.players.map(p => p.seat);
       const seat = Array.from({length:room.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
-      room.players.push({ id: pid, name: name, seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
+      room.players.push({ id: pid, name: name, ...cosmetics, seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
     if (wasOffline) room.hostId = pid;
     if (!room.phaseTimer && ["night","discussion","defense","day"].includes(room.phase)) schedulePhase(room, room.remainingMs);

@@ -76,6 +76,10 @@ async function initialize() {
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS avatar_jpeg text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS daily_reward_date date;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS frame_style text NOT NULL DEFAULT 'classic';
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS card_style text NOT NULL DEFAULT 'classic';
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS entry_style text NOT NULL DEFAULT 'classic';
       CREATE TABLE IF NOT EXISTS aqua_admin_actions (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         actor_id text NOT NULL REFERENCES aqua_players(id),
@@ -135,6 +139,12 @@ async function initialize() {
         game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id),
         won boolean NOT NULL, PRIMARY KEY (game_id, player_id)
       );
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS finished_at timestamptz;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS side text;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS winning_side text;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS rounds integer;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS player_count integer;
+      CREATE INDEX IF NOT EXISTS aqua_results_history ON aqua_results(player_id,finished_at DESC);
     `);
     // Owner XP grant: only the existing registered account, never a guest or a name match alone.
     // Keep all higher XP and scores intact on subsequent server starts.
@@ -187,14 +197,14 @@ async function saveRoom(snapshot, revision, remove) {
     if (!snapshot.winner || !snapshot.gameId || !snapshot.roster?.length) return [];
     const result = await client.query(`
       WITH recorded AS (
-        INSERT INTO aqua_results (game_id,player_id,won)
-        SELECT $1, p.id, (p.side=$2) FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text)
+        INSERT INTO aqua_results (game_id,player_id,won,finished_at,side,winning_side,rounds,player_count)
+        SELECT $1, p.id, (p.side=$2),$4,p.side,$2,$5,$6 FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text)
         ON CONFLICT DO NOTHING RETURNING player_id, won
       )
       UPDATE aqua_players p SET wins=p.wins + r.won::int, losses=p.losses + (NOT r.won)::int,
           xp=p.xp + CASE WHEN r.won THEN 50 ELSE 15 END
       FROM recorded r WHERE p.id=r.player_id RETURNING p.id
-    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster)]);
+    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length]);
     return result.rows.map(p => p.id);
   });
 }

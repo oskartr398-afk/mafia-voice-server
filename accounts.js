@@ -9,7 +9,7 @@ const cookieName = "mafia_session";
 const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
 const attempts = new Map();
-const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.avatar_jpeg AS avatar";
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.avatar_jpeg AS avatar, p.frame_style, p.card_style, p.entry_style";
 let hashing = 0;
 
 class ApiError extends Error {
@@ -181,6 +181,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     if(!result.rowCount)fail(401,"سجّل الدخول من جديد.");
     res.sendStatus(204);
   }));
+  require("./progression").installProgression(api, { route, fail, limited, notify });
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

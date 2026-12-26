@@ -191,6 +191,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     royalDialog.classList.toggle("aq-player-royal",royal);
     royalDialog.setAttribute("aria-label","الملف الشخصي: "+info.name);
     const avatar = royalNode("div", "aq-player-portrait", info.name.slice(0,1).toUpperCase());
+    avatar.dataset.frameStyle=["classic","gold","aqua","crimson","royal"].includes(info.profile.frameStyle)?info.profile.frameStyle:"classic";
     const validPhoto=typeof photo==="string"&&photo.startsWith("data:image/jpeg;base64,");
     if(royal||validPhoto){
       const image=royalNode("img","aq-royal-visitor-avatar");

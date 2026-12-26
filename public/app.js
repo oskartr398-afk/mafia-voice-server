@@ -1,5 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
+  const gameFx=window.createMafiaGameFx();
+  const safeStyle=v=>["classic","gold","aqua","crimson","royal"].includes(v)?v:"classic";
   let ws, room = null, playerId = "", myName = "", micOn = false, toastTimer;
   let connecting = null;
   let currentProfile = null;
@@ -63,14 +65,14 @@
         if (msg.type === "room_state") { if(room?.id!==msg.room.id){closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;previousScoreState=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
             for(const pc of peers.values())pc.close();
             peers.clear(); pendingIce.clear(); remoteStreams.clear();
             for(const stream of [localMicStream,localCameraStream])stream?.getTracks().forEach(t=>t.stop());
             localMicStream=localCameraStream=null; holdingTalk=micOn=cameraOn=false;
-            room=null;previousScoreState=null;localStorage.removeItem(roomKey());
+            room=null;localStorage.removeItem(roomKey());
             $("remoteAudio").replaceChildren();$("roomCode").value="";
             $("roomView").classList.add("hidden");$("homeView").classList.add("hidden");$("appDashboard").classList.remove("hidden");
             setHubPage("hubHomePage");toast(msg.suspended?"تم إيقاف حسابك بواسطة الإدارة.":"تم حظرك من اللعب بواسطة الإدارة.");
@@ -111,7 +113,7 @@
     });
     $("worldChatMessages").scrollTop = $("worldChatMessages").scrollHeight;
   }
-  let scoreContext, previousScoreState;
+
   let legacyStats = null;
   try { legacyStats = JSON.parse(localStorage.getItem("mafiaStats") || "null"); } catch { /* Old installations may have no profile. */ }
   if (!localStorage.getItem("mafiaLegacyName") && savedName && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
@@ -328,6 +330,9 @@
     supportPanel.sync();
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
     const level = 1 + Math.floor(xp / 100);
+    $("eliteRank").dataset.rank=level>=30?"royal":level>=20?"crimson":level>=10?"aqua":level>=5?"gold":"classic";
+    document.querySelector(".elite-avatar").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
+    document.querySelector(".aq-home-portrait").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
     $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
     $("eliteProgress").style.width = (xp % 100) + "%";
     $("eliteWins").textContent = wins;
@@ -363,16 +368,12 @@
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
   $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0],account=playerId;if(!f||!f.type.startsWith("image/")||!currentProfile?.registered)return;const url=URL.createObjectURL(f),img=new Image();img.onload=async()=>{try{if(account!==playerId)return;const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);const avatar=cv.toDataURL("image/jpeg",.8);const response=await fetch("/api/profile/avatar",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar})});if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||"تعذّر حفظ الصورة.");if(account!==playerId)return;localStorage.setItem(photoKey(),avatar);currentProfile={...currentProfile,avatar};renderProfile();toast("تم حفظ الصورة الشخصية");}catch(e){toast(e.message||"تعذّر حفظ الصورة.");}finally{URL.revokeObjectURL(url);}};img.onerror=()=>{URL.revokeObjectURL(url);toast("الصورة غير صالحة.");};img.src=url;};
   renderProfile();
-  document.addEventListener("pointerdown",()=>{try{if(!scoreContext)scoreContext=new (window.AudioContext||window.webkitAudioContext)();scoreContext.resume().catch(()=>{});}catch(e){}},{passive:true});
-  function roundScore(end){if(localStorage.getItem("mafiaMusic")==="off")return;try{if(!scoreContext||scoreContext.state!=="running")return;const a=scoreContext,s=a.currentTime+.03;const notes=end?[196,164.81,130.81,98]:[55,55,65.41,82.41,110];notes.forEach((f,i)=>{const t=s+i*.24;[f,f*2].forEach((n,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=n;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(j?.055:.13,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.46);});});}catch(e){}}
   function render() {
     if (!room) return;
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
     $("roomView").dataset.phase=room.phase;
-    const scoreState={phase:room.phase,round:room.round};
-    if(previousScoreState){if(room.phase==="ended"&&previousScoreState.phase!=="ended")roundScore(true);else if(room.phase==="night"&&(previousScoreState.phase!=="night"||previousScoreState.round!==room.round)){if(previousScoreState.phase==="day")roundScore(true);setTimeout(()=>roundScore(false),previousScoreState.phase==="day"?1300:0);}}
-    previousScoreState=scoreState;
+    gameFx.update(room);
     const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", discussion:"النهار · النقاش", defense:"فرصة التبرير", day:room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول", ended:"انتهت اللعبة" };
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
     $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "defense" ? "فرصة التبرير" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
@@ -388,7 +389,7 @@
       const label=p.revealedRole?roleInfo[p.revealedRole]?.[1]:p.silenced?"مكتوم":room.speakerId===p.id?"دور الحديث":p.isMafia&&p.id!==playerId?roleInfo[p.teammateRole]?.[1]||"زميل المافيا":p.id===playerId?"أنت":p.isHost?"المضيف":p.connected?"متصل":"غير متصل";
       const tone=((Number(p.seat)||1)-1)%8, eligible=seatEligible(p), selected=(room.phase==="day"?room.myVoteTarget:room.myAction?.targetId)===p.id, concealed=room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&!p.isMafia;
       const extra=(["day","defense"].includes(room.phase)?'<span class="aq-seat-votes">✓ '+(room.voteCounts?.[p.id]||0)+'</span>':"")+(p.revealedRole?'<span class="aq-seat-role" data-role="'+esc(p.revealedRole)+'"><i></i><b>'+esc(roleInfo[p.revealedRole]?.[1]||"")+'</b></span>':"");
-      const seatClasses=["player-card","tone-"+tone,p.id===playerId&&"me",p.bot&&"aq-bot-seat",!p.alive&&"dead",p.micOn&&"speaking",p.cameraOn&&"camera-live",p.id==="AQ-0B4A5585"&&"aq-royal-player",eligible&&"aq-seat-target",selected&&"aq-seat-selected",room.speakerId===p.id&&"aq-speaker",room.phase==="defense"&&room.defenseCandidates?.includes(p.id)&&"aq-defendant",concealed&&"aq-seat-concealed",roomProfileAllowed(p)&&"aq-profile-seat"].filter(Boolean).join(" ");
+      const seatClasses=["player-card","tone-"+tone,!p.bot&&"aq-frame-"+safeStyle(p.frameStyle),!p.bot&&"aq-entry-"+safeStyle(p.entryStyle),p.id===playerId&&"me",p.bot&&"aq-bot-seat",!p.alive&&"dead",p.micOn&&"speaking",p.cameraOn&&"camera-live",p.id==="AQ-0B4A5585"&&"aq-royal-player",eligible&&"aq-seat-target",selected&&"aq-seat-selected",room.speakerId===p.id&&"aq-speaker",room.phase==="defense"&&room.defenseCandidates?.includes(p.id)&&"aq-defendant",concealed&&"aq-seat-concealed",roomProfileAllowed(p)&&"aq-profile-seat"].filter(Boolean).join(" ");
       return '<div class="'+seatClasses+'" data-player="'+p.id+'" '+((eligible||roomProfileAllowed(p))?'role="button" tabindex="0"':'')+'><span class="aq-seat-number">'+p.seat+'</span><div class="aq-seat-extra">'+extra+'</div><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar"><span class="aq-seat-initial">'+esc(p.name.slice(0,1).toUpperCase())+'</span>'+(!p.bot?'<img class="aq-seat-photo" alt="" loading="lazy" src="'+(p.id==="AQ-0B4A5585"?"/svqpro-royal-cover-v2.png":"/api/players/"+encodeURIComponent(p.id)+"/avatar")+'">':"")+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+esc(p.micOn?"🎙 يتحدث الآن":label)+'</small></div>';
     }).join("");
     if(grid.dataset.markup !== markup){
@@ -419,6 +420,7 @@
     if(!role && !$("roomRolePage").hidden)closeRoomUtility();
     if (role && roleInfo[role]) {
       $("roleCard").dataset.role=role;
+      $("roleCard").dataset.cardStyle=safeStyle(currentProfile?.card_style);
       $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
     const investigations=$("investigationResults");
@@ -741,6 +743,7 @@
     el.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
     $("refereeClock").textContent=el.textContent;
     el.classList.toggle("urgent",seconds<=10);
+    gameFx.tick(room,seconds);
   }
   setInterval(updatePhaseClock,250);
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -823,7 +826,7 @@
   });
   function setHubPage(pageId){
     renderProfile();
-    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage"];
+    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage","progressionPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
@@ -831,6 +834,7 @@
     });
     $("appDashboard").dataset.hubActive=target;
     social.visit(target === "friendsPage");
+    progression.visit(target==="progressionPage");
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
 
     window.scrollTo({top:0,behavior:"instant"});
@@ -885,6 +889,7 @@
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   function showWelcome() {
+    progression.reset();gameFx.reset();
     clearTimeout(reconnectTimer); clearInterval(pingTimer);
     const oldSocket = ws; ws = null; connecting = null;
     if (oldSocket) oldSocket.close();
@@ -892,7 +897,7 @@
     peers.clear(); pendingIce.clear(); remoteStreams.clear();
     for (const stream of [localCameraStream, localMicStream]) stream?.getTracks().forEach(t => t.stop());
     localCameraStream = localMicStream = null; cameraOn = micOn = holdingTalk = false;
-    room = null; previousScoreState = null;
+    room = null; 
     $("remoteAudio").replaceChildren();
     $("connectionLabel").textContent = "غير متصل";
     $("connectionLabel").previousElementSibling.classList.remove("on");
@@ -927,6 +932,7 @@
     catch { toast("تعذّر الاتصال بالغرف. حاول مجدداً."); }
   }
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
+  const progression=window.createProgressionPanel({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast});
   setHubPage("hubHomePage");
   const initialAccount = social.init();
   window.aqEnterFromCinema = async () => { await initialAccount; return social.resumeFromCinema(); };
