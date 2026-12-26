@@ -26,6 +26,8 @@ on:
       - "test/**"
       - "capacitor.config.json"
       - "public/**"
+      - "scripts/android-startup.cjs"
+      - "assets/android/**"
       - ".github/workflows/android-release.yml"
 
 permissions:
