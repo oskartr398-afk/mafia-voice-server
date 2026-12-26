@@ -815,3 +815,8 @@ html, body, * {
  border:1px solid var(--aq-card);border-radius:10px;padding:12px;background:linear-gradient(135deg,var(--aq-card-bg),#0b1620 80%);
 }
 @media(prefers-reduced-motion:reduce){#roomView #playersGrid .player-card:is(.aq-entry-classic,.aq-entry-gold,.aq-entry-aqua,.aq-entry-crimson,.aq-entry-royal){animation:none!important}}
+
+/* Current speaker only: a compact action under the referee. */
+#roomView #endTurnBtn{display:block;width:min(100%,260px);min-height:40px;margin:6px auto 0;padding:7px 14px;border:1px solid #bd9c61;border-radius:9px;background:linear-gradient(180deg,#173749,#0b202c);color:#f5db9b;font-weight:800;box-shadow:none;cursor:pointer}
+#roomView #endTurnBtn[hidden]{display:none!important}
+#roomView #endTurnBtn:disabled{opacity:.55;cursor:default}

@@ -90,6 +90,14 @@ function rolesFor(count) {
   return roles;
 }
 function nightVisible(room,p){return room.phase!=="night"||nightActors(room).some(a=>a.id===p?.id);}
+function canEndTurn(room,p){
+  return !!(p?.alive&&p.connected&&!p.bot&&["discussion","defense"].includes(room.phase)&&room.speakerId===p.id&&Number.isFinite(room.phaseEndsAt));
+}
+function endSpeakerTurn(room,p,request){
+  if(!canEndTurn(room,p)||request.round!==room.round||request.phase!==room.phase||request.phaseEndsAt!==room.phaseEndsAt)return false;
+  if(room.phase==="defense")advanceDefense(room);else advanceSpeaker(room);
+  return true;
+}
 function canSpeak(room,p){
   if(!p?.alive)return false;
   if(room.phase==="lobby")return true;
@@ -123,7 +131,7 @@ function publicRoom(room, viewerId) {
     jokerUsed:me?.role==="joker"?!!room.jokerUsed:undefined,
     shotUsed:me?.role==="citizen_sniper"?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
     myNightAction: room.phase==="night"&&visible&&["joker","silence","kill","protect","citizen_shot"].includes(room.nightStep)?room.nightStep:null,
-    canSpeak:canSpeak(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
+    canSpeak:canSpeak(room,me), canEndTurn:canEndTurn(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
     ballotStage:room.ballotStage||1, voteCandidates:room.phase==="day"&&Array.isArray(room.voteCandidates)?room.voteCandidates.filter(id=>player(room,id)?.alive):null,
     defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
     voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
@@ -622,9 +630,12 @@ function handle(ws, data) {
   if (type === "host_next") {
     return sendError(ws, "الحكم الإلكتروني وحده ينهي المرحلة عند انتهاء الوقت أو اكتمال الاختيارات.");
   }
-  if(type==="training_end_turn"){
-    if(!room.training||p.id!==room.hostId||!["discussion","defense"].includes(room.phase)||room.speakerId!==p.id)return sendError(ws,"إنهاء الحديث متاح لدورك في التدريب فقط.");
-    if(room.phase==="defense")advanceDefense(room);else advanceSpeaker(room);broadcast(room);return;
+  if(type==="end_turn"||type==="training_end_turn"){
+    // Keep old practice clients compatible; all new requests must identify the exact turn.
+    if(type==="training_end_turn"&&(!room.training||p.id!==room.hostId))return sendError(ws,"إنهاء الحديث متاح لصاحب الدور فقط.");
+    const request=type==="training_end_turn"?{round:room.round,phase:room.phase,phaseEndsAt:room.phaseEndsAt}:data;
+    if(!endSpeakerTurn(room,p,request))return sendError(ws,"انتهى هذا الدور أو ليس دورك في الحديث.");
+    broadcast(room);return;
   }
   if(type==="training_restart"){
     if(!room.training||p.id!==room.hostId)return sendError(ws,"هذا الخيار خاص بالتدريب.");

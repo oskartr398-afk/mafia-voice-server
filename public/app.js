@@ -4,6 +4,7 @@
   const safeStyle=v=>["classic","gold","aqua","crimson","royal"].includes(v)?v:"classic";
   let ws, room = null, playerId = "", myName = "", micOn = false, toastTimer;
   let connecting = null;
+  let pendingEndTurn = "";
   let currentProfile = null;
   const roomKey = () => "mafiaAquaRoom:" + playerId;
   let localMicStream = null, localCameraStream = null, holdingTalk = false, micRequest = false, cameraRequest = false, audioUnlocked = false, cameraOn = false;
@@ -379,7 +380,9 @@
     $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "defense" ? "فرصة التبرير" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
     $("playerCount").textContent = room.players.length + "/" + room.settings.maxPlayers;
     $("trainingTools").hidden=!room.training;
-    $("trainingEndTurn").hidden=!(room.training&&["discussion","defense"].includes(room.phase)&&room.speakerId===playerId);
+    const endTurn=$("endTurnBtn");
+    endTurn.hidden=!room.canEndTurn;
+    endTurn.disabled=pendingEndTurn===speechTurnKey(room);
     $("nightCurtainTrainingRestart").hidden=!room.training;
     $("copyCodeBtn").hidden=!!room.training;
     renderReferee(me);
@@ -759,7 +762,16 @@
     catch(e){toast(e.message);}finally{setTimeout(()=>btn.disabled=false,1500);}
   });
   $("elderRevealBtn").onclick=()=>{if(room?.canReveal)send("reveal_elder");};
-  $("trainingEndTurn").onclick=()=>send("training_end_turn");
+  function speechTurnKey(r){return r?[r.id,r.round,r.phase,r.speakerId,r.phaseEndsAt].join(":"):"";}
+  $("endTurnBtn").onclick=()=>{
+    if(!room?.canEndTurn||room.speakerId!==playerId)return;
+    const key=speechTurnKey(room);
+    if(pendingEndTurn===key)return;
+    pendingEndTurn=key;$("endTurnBtn").disabled=true;
+    const request={round:room.round,phase:room.phase,phaseEndsAt:room.phaseEndsAt};
+    stopTalking();send("end_turn",request);
+    setTimeout(()=>{if(pendingEndTurn===key){pendingEndTurn="";if(room)render();}},1500);
+  };
   $("trainingRestart").onclick=()=>send("training_restart");
   $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
   $("joinBtn").addEventListener("click", async()=>{
