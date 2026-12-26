@@ -433,3 +433,128 @@ dialog.aq-player-visitor:not(.aq-player-royal) .aq-royal-visitor-body>button:las
 #cinemaIntro .aq-cinema-modal-card button{min-height:40px;border:1px solid #7bd7e8;border-radius:6px;background:linear-gradient(#1b4a60,#0b2533);color:#e3faff;font:inherit}
 @media(max-height:600px){#cinemaIntro .cinema-brand{font-size:39px}#cinemaIntro .cinema-controls{gap:5px}#cinemaIntro .cinema-controls button{min-height:39px;padding:6px 10px}#cinemaIntro #cinemaSkip{min-height:42px}}
 @media(prefers-reduced-motion:reduce){#cinemaIntro .cinema-content{animation:none!important}}
+
+
+/* Cinematic lighting: illuminate the existing photographs, not the whole screen. */
+@keyframes aqSceneLamps {
+  0%,100% {opacity:.18}
+  34% {opacity:.61}
+  48% {opacity:.38}
+  71% {opacity:.72}
+}
+@keyframes aqLetterSweep {
+  0%, 8% {background-position:100% 50%}
+  92%, 100% {background-position:0% 50%}
+}
+@keyframes aqButtonLight {
+  0%,100% {box-shadow:inset 0 1px #fff2,0 0 7px #40c7f530}
+  50% {box-shadow:inset 0 1px #c3faff80,0 0 17px #40c7f56b}
+}
+/* The illuminated copy uses the identical background sizing and crop.
+   Only the lamps, windows and nearby reflections are revealed by the mask. */
+#cinemaIntro:not([hidden]),
+#hubHomePage .dashboard-hero,
+#worldPlayPage .world-heading,
+#appDashboard .hub-page-heading,
+#hubHomePage .hub-feature-card,
+#homeView .aq-setup-hero,
+#welcomeView .aq-welcome-hero {isolation:isolate}
+#worldPlayPage .world-heading,
+#appDashboard .hub-page-heading {position:relative;overflow:hidden}
+#cinemaIntro:not([hidden])::before,
+#hubHomePage .dashboard-hero::before,
+#worldPlayPage .world-heading::before,
+#appDashboard .hub-page-heading::before,
+#hubHomePage .hub-feature-card::before,
+#homeView .aq-setup-hero::before,
+#welcomeView .aq-welcome-hero::before {
+  content:"";display:block!important;position:absolute!important;inset:0!important;
+  z-index:-1;pointer-events:none;border-radius:inherit;
+  background:inherit!important;
+  filter:brightness(1.55) saturate(1.22);
+  -webkit-mask-image:var(--aq-lamp-mask,radial-gradient(ellipse 48% 70% at 50% 18%,#000 0%,transparent 100%));
+  mask-image:var(--aq-lamp-mask,radial-gradient(ellipse 48% 70% at 50% 18%,#000 0%,transparent 100%));
+  opacity:.18;animation:aqSceneLamps 6.8s ease-in-out infinite;
+}
+#cinemaIntro {
+  --aq-lamp-mask:radial-gradient(ellipse 19% 17% at 3% 23%,#000 0%,transparent 100%),radial-gradient(ellipse 46% 21% at 78% 18%,#000 0%,transparent 100%),radial-gradient(ellipse 16% 32% at 99% 37%,#000 0%,transparent 100%),radial-gradient(ellipse 55% 10% at 50% 70%,#000 0%,transparent 100%);
+}
+#hubHomePage .dashboard-hero {
+  --aq-lamp-mask:radial-gradient(ellipse 21% 23% at 13% 25%,#000 0%,transparent 100%),radial-gradient(ellipse 29% 41% at 91% 37%,#000 0%,transparent 100%),radial-gradient(ellipse 22% 15% at 84% 4%,#000 0%,transparent 100%),radial-gradient(ellipse 23% 23% at 89% 72%,#000 0%,transparent 100%);
+}
+#worldPlayPage .world-heading {
+  --aq-lamp-mask:radial-gradient(ellipse 35% 28% at 50% 23%,#000 0%,transparent 100%),radial-gradient(ellipse 17% 36% at 15% 23%,#000 0%,transparent 100%),radial-gradient(ellipse 23% 32% at 50% 61%,#000 0%,transparent 100%),radial-gradient(ellipse 23% 28% at 95% 13%,#000 0%,transparent 100%);
+}
+#worldPlayPage .world-heading::before {animation-delay:-2s}
+#hubHomePage .hub-feature-card::before {animation-duration:8.4s;animation-delay:-3s}
+#appDashboard .hub-page-heading::before {animation-duration:8s;animation-delay:-1s}
+
+/* Keep text readable: the strip traverses the glyphs while the base colour stays bright. */
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  #cinemaIntro .cinema-brand,
+  #cinemaIntro .cinema-brand span,
+  #cinemaIntro .cinema-kicker,
+  #cinemaIntro .cinema-controls h2,
+  #cinemaIntro #cinemaSettings b,
+  #cinemaIntro #cinemaExit b,
+  #hubHomePage .aq-cinematic-logo strong,
+  #hubHomePage .aq-cinematic-logo>span,
+  #hubHomePage .aq-cinematic-logo em,
+  #hubHomePage .hub-feature-card b,
+  #appDashboard .hub-page-heading h2,
+  #appDashboard .hub-page-heading h2 em,
+  #worldPlayPage .world-heading h2,
+  #worldPlayPage .world-rooms-head b,
+  #globalChatPage .world-chat-head b,
+  #gameRulesPage .aq-rule-card summary b,
+  #homeView .aq-setup-hero h1,
+  #welcomeView .aq-welcome-brand,
+  #welcomeView .aq-welcome-brand em,
+  #welcomeView .welcome-title,
+  #welcomeView .welcome-title em,
+  .topbar .brand b,
+  .topbar .brand b i {
+    --aq-letter-base:#edcf95;
+    background-image:linear-gradient(105deg,var(--aq-letter-base) 13%,var(--aq-letter-base) 35%,#fff7d9 45%,#fffdf3 49%,#ff9699 54%,var(--aq-letter-base) 64%,var(--aq-letter-base) 82%)!important;
+    background-size:235% 100%!important;
+    background-repeat:no-repeat!important;
+    background-position:100% 50%;
+    -webkit-background-clip:text!important;background-clip:text!important;
+    -webkit-text-fill-color:transparent!important;color:transparent!important;
+    text-shadow:none!important;
+    filter:drop-shadow(0 1px 1px #0009);
+    animation:aqLetterSweep 3.8s ease-in-out infinite alternate!important;
+  }
+  #hubHomePage .aq-cinematic-logo>span,
+  #cinemaIntro .cinema-controls h2,
+  #hubHomePage .hub-feature-card b,
+  #worldPlayPage .world-rooms-head b,
+  #gameRulesPage .aq-rule-card summary b {--aq-letter-base:#e2e8ed}
+  #hubHomePage .aq-cinematic-logo em {--aq-letter-base:#efbe6b}
+  #welcomeView .welcome-title em,.topbar .brand b i {--aq-letter-base:#85e3ef}
+  #cinemaIntro .cinema-brand span {--aq-letter-base:#dca75d;animation-delay:-.4s!important}
+  #hubHomePage .aq-cinematic-logo>span {animation-delay:-.65s!important}
+  #appDashboard .hub-page-heading h2 em {animation-delay:-.3s!important}
+}
+#cinemaIntro #cinemaSkip,
+#hubHomePage .dashboard-play,
+#worldPlayPage #quickMatchBtn,
+#appDashboard .hub-nav-item.active,
+#welcomeView #enterAppBtn {
+  animation:aqButtonLight 4.6s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce) {
+  #cinemaIntro:not([hidden])::before,
+  #hubHomePage .dashboard-hero::before,
+  #worldPlayPage .world-heading::before,
+  #appDashboard .hub-page-heading::before,
+  #hubHomePage .hub-feature-card::before,
+  #homeView .aq-setup-hero::before,
+  #welcomeView .aq-welcome-hero::before {animation:none!important;opacity:.26}
+  #cinemaIntro .cinema-brand,#cinemaIntro .cinema-brand span,#cinemaIntro .cinema-kicker,#cinemaIntro .cinema-controls h2,#cinemaIntro #cinemaSettings b,#cinemaIntro #cinemaExit b,
+  #hubHomePage .aq-cinematic-logo strong,#hubHomePage .aq-cinematic-logo>span,#hubHomePage .aq-cinematic-logo em,#hubHomePage .hub-feature-card b,
+  #appDashboard .hub-page-heading h2,#appDashboard .hub-page-heading h2 em,#worldPlayPage .world-heading h2,#worldPlayPage .world-rooms-head b,
+  #globalChatPage .world-chat-head b,#gameRulesPage .aq-rule-card summary b,#homeView .aq-setup-hero h1,#welcomeView .aq-welcome-brand,#welcomeView .aq-welcome-brand em,
+  #welcomeView .welcome-title,#welcomeView .welcome-title em,.topbar .brand b,.topbar .brand b i,
+  #cinemaIntro #cinemaSkip,#hubHomePage .dashboard-play,#worldPlayPage #quickMatchBtn,#appDashboard .hub-nav-item.active,#welcomeView #enterAppBtn {animation:none!important}
+}
