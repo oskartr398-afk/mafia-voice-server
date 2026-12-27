@@ -26,7 +26,7 @@ function createSupportPanel({getProfile}) {
     const id=identity;if(!id)return;
     try{const d=await api("unread");if(id!==identity)return;badge.hidden=!d.unread;badge.textContent=d.unread>99?"99+":d.unread;button.setAttribute("aria-label",button.title+(d.unread?"، رسائل جديدة: "+d.unread:""));}catch{}
   }
-  function cleanThread(){rows=[];more=false;messages.replaceChildren();form.reset();nonce=null;$("[data-older]").hidden=true;submitting=false;form.querySelector('button').disabled=false;}
+  function cleanThread(){rows=[];more=false;messages.replaceChildren();form.reset();nonce=null;$("[data-older]").hidden=true;submitting=false;form.querySelector('button[type="submit"]').disabled=false;}
   function reset(){generation++;pending++;selected=null;page=0;cleanThread();list.replaceChildren();inbox.hidden=true;thread.hidden=true;setStatus("");}
   function path(){return owner()&&selected?"inbox/"+encodeURIComponent(selected.id):"me";}
   function renderMessages(stick) {
@@ -71,7 +71,7 @@ function createSupportPanel({getProfile}) {
       $("[data-prev]").disabled=page===0;$("[data-next]").disabled=!data.hasMore;setStatus("");unread();
     }catch(e){if(gen===generation&&request===pending)setStatus(e.message);}
   }
-  function openThread(item=null){generation++;pending++;selected=item;cleanThread();inbox.hidden=true;thread.hidden=false;$("[data-back]").hidden=!owner();$("[data-title]").textContent=item?item.name+" · "+item.publicId:"محادثتي مع الإدارة";if(item?.topic==="bug")form.elements.topic.value="bug";loadThread();}
+  function openThread(item=null){generation++;pending++;selected=item;cleanThread();inbox.hidden=true;thread.hidden=false;$("[data-back]").hidden=!owner();$("[data-title]").textContent=item?item.name+" · "+item.publicId:"محادثتي مع الإدارة";if(item?.topic==="bug")form.elements.topic.value="bug";window.AquaSelect?.refresh(form.elements.topic);loadThread();}
   function openInbox(){generation++;pending++;selected=null;cleanThread();thread.hidden=true;inbox.hidden=false;loadInbox();}
   function refresh(silent=false){if(!dialog.open||!identity)return;if(!thread.hidden)loadThread(false,silent);else if(!inbox.hidden)loadInbox(silent);}
   function sync(){
@@ -101,10 +101,10 @@ function createSupportPanel({getProfile}) {
     if(!body)return;
     const gen=generation, destination=path();
     if(!nonce||nonce.body!==body||nonce.topic!==topic)nonce={body,topic,clientId:crypto.randomUUID()};
-    submitting=true;form.querySelector('button').disabled=true;setStatus("جارٍ الإرسال...");
+    submitting=true;form.querySelector('button[type="submit"]').disabled=true;setStatus("جارٍ الإرسال...");
     try{await api(destination,nonce);if(gen!==generation)return;if(form.elements.body.value.trim()===body)form.elements.body.value="";nonce=null;await loadThread();}
     catch(e){if(gen===generation)setStatus(e.message);}
-    finally{if(gen===generation){submitting=false;form.querySelector('button').disabled=false;}}
+    finally{if(gen===generation){submitting=false;form.querySelector('button[type="submit"]').disabled=false;}}
   };
   return {sync,socketEvent(msg){if(msg.type==="support_changed"){unread();refresh(true);}}};
 }

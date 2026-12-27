@@ -1,0 +1,39 @@
+/* In-game selection controls: no Android/WebView native popup. */
+select.aq-select-native{display:none!important}
+button.aq-select-trigger.aq-select-trigger{
+ appearance:none!important;-webkit-appearance:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:11px!important;
+ width:100%!important;min-width:0!important;min-height:48px!important;box-sizing:border-box!important;padding:10px 14px!important;margin:0!important;
+ border:1px solid #ad8952!important;border-radius:9px!important;background:linear-gradient(135deg,#142a39,#0b151f 63%,#1a1520)!important;
+ color:#f4e5c8!important;box-shadow:inset 0 1px #ffe4a917,0 4px 10px #0003!important;
+ text-align:start!important;font-family:inherit!important;font-size:15px!important;font-weight:700!important;line-height:1.35!important;letter-spacing:normal!important;cursor:pointer;touch-action:manipulation;
+}
+button.aq-select-trigger[hidden]{display:none!important}
+button.aq-select-trigger:disabled{opacity:.45;cursor:default}
+button.aq-select-trigger[aria-expanded="true"]{border-color:#8de7fa!important;box-shadow:0 0 0 2px #5ddaf233,0 0 14px #46d5ef30!important}
+.aq-select-trigger-label{min-width:0;flex:1;overflow-wrap:anywhere;font-size:15px;font-weight:700}
+.aq-select-trigger-icon{font-size:23px;line-height:1;color:#f0ce85;flex:0 0 auto;text-shadow:0 0 12px #edbe5760}
+.aq-select-chevron{width:9px;height:9px;flex:0 0 9px;border-right:2px solid #dfc38c;border-bottom:2px solid #dfc38c;transform:rotate(45deg) translateY(-2px);margin-inline:4px}
+.aq-select-modal{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(calc(100% - 28px),440px);max-width:calc(100% - 28px);max-height:min(82dvh,640px);padding:15px!important;border:1px solid #d9b573!important;border-radius:17px!important;overflow:hidden;background:radial-gradient(ellipse at 0% 0%,#16394a65,transparent 56%),linear-gradient(145deg,#121b29,#070e17 60%,#20121b)!important;color:#f4e4c5;box-shadow:0 25px 70px #000c,0 0 28px #b193582a,inset 0 1px #ffe4b233}
+.aq-select-modal:not([open]){display:none!important}
+.aq-select-modal[open]{display:flex!important;flex-direction:column;gap:12px;animation:aqSelectIn .19s ease-out both}
+.aq-select-modal::backdrop{background:#02070bd4}
+.aq-select-header{display:flex;align-items:center;gap:9px;padding-block-end:11px;border-block-end:1px solid #c8a36155}
+.aq-select-heading-mark{color:#e7c17c;font-size:17px;text-shadow:0 0 12px #eccc7290}
+.aq-select-title{flex:1;min-width:0;margin:0!important;font-family:inherit;font-size:clamp(17px,4.7vw,22px);font-weight:800;line-height:1.3;color:#f7d99b!important;text-align:start;overflow-wrap:anywhere}
+.aq-select-modal .aq-select-close{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border:1px solid #a98b5e!important;border-radius:9px!important;background:#10202b!important;color:#f7dba9!important;font:400 26px/1 sans-serif!important;cursor:pointer}
+.aq-select-options{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0;padding:1px 2px 5px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9a7948 #0a141e}
+.aq-select-modal .aq-select-option{appearance:none!important;display:flex!important;align-items:center;gap:12px;flex:0 0 auto;width:100%;min-height:56px;padding:10px 13px!important;border:1px solid #8f764555!important;border-radius:10px!important;background:linear-gradient(105deg,#111f2b,#0b131e)!important;color:#e9e8df!important;text-align:start;font-family:inherit!important;font-size:16px!important;font-weight:700!important;line-height:1.35!important;cursor:pointer;touch-action:manipulation;box-shadow:none!important}
+.aq-select-modal .aq-select-option[aria-selected="true"]{border-color:#79dff3!important;background:linear-gradient(105deg,#153a4b,#0b2735 60%,#14202b)!important;box-shadow:inset 3px 0 #d6b26d,0 0 12px #64cced20!important;color:#fcdf9e!important}
+.aq-select-modal[dir="rtl"] .aq-select-option[aria-selected="true"]{box-shadow:inset -3px 0 #d6b26d,0 0 12px #64cced20!important}
+.aq-select-option-label{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+.aq-select-option-icon{display:grid;place-items:center;min-width:34px;min-height:38px;color:#eac77d;font-size:30px;line-height:1;text-shadow:0 0 10px #dec27444}
+.aq-select-option-icon[hidden],.aq-select-trigger-icon[hidden]{display:none!important}
+.aq-select-indicator{position:relative;display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border:1px solid #ad925e;border-radius:50%;background:#08141e}
+.aq-select-option[aria-selected="true"] .aq-select-indicator{border-color:#7ae4fa;background:#16829b;box-shadow:0 0 10px #54d3ee77}
+.aq-select-option[aria-selected="true"] .aq-select-indicator::after{content:"";width:9px;height:5px;border-left:2px solid white;border-bottom:2px solid white;transform:rotate(-45deg) translate(1px,-1px)}
+.aq-select-modal .aq-select-option[hidden]{display:none!important}
+.aq-select-modal .aq-select-option:disabled{opacity:.4;cursor:default}
+.aq-select-modal button:focus-visible,button.aq-select-trigger:focus-visible{outline:2px solid #8be5f7!important;outline-offset:2px}
+@keyframes aqSelectIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.aq-select-modal[open]{animation:none}}
+@media(max-height:490px){.aq-select-modal{max-height:88dvh;padding:10px!important}.aq-select-modal .aq-select-option{min-height:44px}}

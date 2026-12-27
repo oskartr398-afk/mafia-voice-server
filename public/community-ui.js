@@ -100,7 +100,7 @@ function render(){
    const b=button(a.claimed?"✓ تم استلامها":a.ready?"فتح صندوق الإنجاز":"🔒 مقفل",()=>mutate("community/achievement",{key:a.key},"تم استلام المكافأة."));b.disabled=!a.ready;c.append(b);output.append(c);}
  }else if(tab==="report"){
   const c=card("إبلاغ عن لاعب","تصل البلاغات للإدارة للمراجعة، بدون حظر تلقائي.");
-  const target=input("معرّف اللاعب AQ-…",20),reason=node("select"),body=node("textarea");body.placeholder="تفاصيل البلاغ";body.maxLength=500;body.setAttribute("aria-label","تفاصيل البلاغ");
+  const target=input("معرّف اللاعب AQ-…",20),reason=node("select"),body=node("textarea");reason.setAttribute("aria-label","سبب البلاغ");body.placeholder="تفاصيل البلاغ";body.maxLength=500;body.setAttribute("aria-label","تفاصيل البلاغ");
   for(const [v,t] of [["cheating","غش"],["abuse","إساءة"],["other","أخرى"]]){const o=node("option",t);o.value=v;reason.append(o);}
   c.append(target,reason,body,button("إرسال البلاغ",()=>mutate("community/report",{target:target.value,reason:reason.value,body:body.value},"تم إرسال البلاغ للإدارة.")));output.append(c);
  }else if(tab==="admin"&&data.admin){
