@@ -9,10 +9,10 @@
   if (!canvas || !dashboard) return;
   const ctx = canvas.getContext("2d");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const rain = new Audio("/cinema/home-noir-rain-v2.mp3");
-  rain.loop = true;
-  rain.preload = "none";
-  rain.volume = 0.32;
+  const music = new Audio("/cinema/fx/noir-menu-v1.mp3");
+  music.loop = true;
+  music.preload = "none";
+  music.volume = 0.40;
   let running = false, frame = 0, previous = 0, width = 0, height = 0, drops = [], active = false, attempted = false;
   const isVisible = () => !document.hidden && !dashboard.classList.contains("hidden") &&
     !dashboard.hidden && !home.classList.contains("hidden") && !home.hidden && (!intro || intro.hidden);
@@ -69,10 +69,10 @@
     ctx.clearRect(0,0,width,height);
   }
   function trySound(force) {
-    if (!active || !soundEnabled()) {rain.pause(); attempted = false; return;}
-    if (!rain.paused || (attempted && !force)) return;
+    if (!active || !soundEnabled()) {music.pause(); attempted = false; return;}
+    if (!music.paused || (attempted && !force)) return;
     attempted = true;
-    rain.play().then(() => {if (!active || !soundEnabled()) rain.pause();}).catch(() => {});
+    music.play().then(() => {if (!active || !soundEnabled()) music.pause();}).catch(() => {});
   }
   function sync() {
     const visible = isVisible();
@@ -91,7 +91,7 @@
   if (reduced.addEventListener) reduced.addEventListener("change",sync);
   document.addEventListener("pointerup",() => {sync();trySound(true);},{passive:true});
   document.addEventListener("keydown",() => {sync();trySound(true);});
-  window.addEventListener("pagehide",()=>{active=false;attempted=false;rain.pause();stopWeather();});
+  window.addEventListener("pagehide",()=>{active=false;attempted=false;music.pause();stopWeather();});
   window.addEventListener("pageshow",sync);
   sync();
 })();

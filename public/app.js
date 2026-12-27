@@ -27,6 +27,7 @@
     citizen:["◈","مواطن","حلّل كلام اللاعبين وحدد المشتبه بانتمائهم للمافيا وصوّت لإقصائهم."]
   };
   function toast(message) {
+    window.MafiaAudio?.cue("notice");
     $("toast").textContent = message; $("toast").classList.remove("hidden");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3200);
   }
@@ -55,7 +56,7 @@
       ws.onclose = event => {
         if (socket !== ws) return;
         if (event.code === 4001) { social.resetSession(); toast(event.reason==="Account suspended"?"تم إيقاف حسابك بواسطة الإدارة.":"انتهت الجلسة. سجّل الدخول مجدداً."); return; }
-        mediaReady=false; mediaEpoch++; holdingTalk=false; micOn=false; localMicStream?.getAudioTracks().forEach(t=>t.enabled=false); pauseCamera(); clearPeers(); if(room)render();
+        mediaReady=false; mediaEpoch++; holdingTalk=false; micOn=false; window.MafiaAudio?.mic(false); localMicStream?.getAudioTracks().forEach(t=>t.enabled=false); pauseCamera(); clearPeers(); if(room)render();
         clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
         if (currentProfile && (room || $("welcomeView").classList.contains("hidden"))) {
@@ -481,7 +482,7 @@
     const curtain=$("nightCurtain");curtain.hidden=room.phase!=="night"||room.nightVisible;if(!curtain.hidden)closeRoomUtility();
     $("nightCurtainText").textContent=room.nightIntro?"يتم تعريف المافيا على بعضها":"المدينة نائمة · انتظر دورك";
     $("nightCurtainRole").textContent=roleInfo[room.myRole]?.[1]||"";
-    if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");refreshSenders();}
+    if(!speak){holdingTalk=false;micOn=false;window.MafiaAudio?.mic(false);localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");refreshSenders();}
     $("pushToTalk").disabled = !speak;
     $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
     $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
@@ -805,7 +806,7 @@
   }
   async function startTalking(){
     if(holdingTalk||micRequest||!canSpeak())return;
-    holdingTalk=true;micRequest=true;audioUnlocked=true;refreshRemoteAudio();
+    window.MafiaAudio?.cue("mic");holdingTalk=true;micRequest=true;audioUnlocked=true;refreshRemoteAudio();
     const epoch=mediaEpoch,button=$("pushToTalk");
     button.classList.add("pressed");button.setAttribute("aria-pressed","true");
     try{
@@ -820,7 +821,7 @@
       const track=localMicStream.getAudioTracks().find(t=>t.readyState==="live");
       if(!track)throw new Error("لم يتم العثور على مسار صوتي.");
       if(epoch!==mediaEpoch||!holdingTalk||!canSpeak())return;
-      track.enabled=true;micOn=true;refreshSenders();send("toggle_mic",{micOn:true});render();
+      window.MafiaAudio?.mic(true);track.enabled=true;micOn=true;refreshSenders();send("toggle_mic",{micOn:true});render();
     }catch(e){
       if(epoch===mediaEpoch){stopTalking();toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من الإعدادات.":"تعذر تشغيل الميكروفون: "+e.message);}
     }finally{micRequest=false;}
@@ -911,7 +912,7 @@
   window.addEventListener("online",()=>{if(room&&!mediaReady)scheduleReconnect();checkMediaHealth();});
   $("cameraBtn").addEventListener("click",toggleCamera);
   function stopTalking() {
-    holdingTalk=false;
+    holdingTalk=false;window.MafiaAudio?.mic(false);
     $("pushToTalk").classList.remove("pressed");
     $("pushToTalk").setAttribute("aria-pressed","false");
     if(localMicStream) localMicStream.getAudioTracks().forEach(t=>t.enabled=false);
