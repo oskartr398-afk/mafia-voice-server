@@ -149,6 +149,11 @@ async function initialize() {
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS player_count integer;
       CREATE INDEX IF NOT EXISTS aqua_results_history ON aqua_results(player_id,finished_at DESC);
     `);
+    await client.query("ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS royal_vip boolean NOT NULL DEFAULT false");
+    await client.query(
+      "UPDATE aqua_players SET royal_vip=true, xp=GREATEST(xp,$2) WHERE id=$1 AND login_name IS NOT NULL AND password_hash IS NOT NULL AND NOT royal_vip",
+      ["AQ-CED3CC89", xpForLevel(45)]
+    );
     // Owner XP grant: only the existing registered account, never a guest or a name match alone.
     // Keep all higher XP and scores intact on subsequent server starts.
     await client.query(

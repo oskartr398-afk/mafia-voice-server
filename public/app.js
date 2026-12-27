@@ -232,8 +232,9 @@
   function renderOwnerProfile(profile) {
     const isOwner = profile?.registered === true && profile.id === "AQ-0B4A5585" &&
       profile.publicId === "AQ-SVQPRO";
-    $("eliteProfile").classList.toggle("aq-royal-profile", isOwner);
-    ownerProfileBadge.hidden = !isOwner;
+    const hasRoyalEdition = isOwner || (profile?.registered === true && profile.royal_vip === true);
+    $("eliteProfile").classList.toggle("aq-royal-profile", hasRoyalEdition);
+    ownerProfileBadge.hidden = !hasRoyalEdition;
   }
   // This panel is only a UI convenience; the API verifies the authenticated owner separately.
   const ownerAdmin = (() => {

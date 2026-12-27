@@ -10,7 +10,7 @@ const cookieName = "mafia_session";
 const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
 const attempts = new Map();
-const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.avatar_jpeg AS avatar, p.frame_style, p.card_style, p.entry_style";
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.royal_vip, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.avatar_jpeg AS avatar, p.frame_style, p.card_style, p.entry_style";
 let hashing = 0;
 
 class ApiError extends Error {
