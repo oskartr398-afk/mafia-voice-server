@@ -142,3 +142,85 @@ dialog.aq-player-visitor .imperial .aq-royal-title{font-family:Georgia,serif;let
 .imperial-entry .founder-call{font-size:11px;letter-spacing:.6px;color:#ffd898}
 .imperial-entry .aq-crest-title b .aq-developer-label{font-size:11px}
 .imperial-entry .aq-crest-title b .aq-developer-label>span{font-size:8px}
+
+/* Black Diamond — exclusive founder profile. All labels and controls remain live. */
+#appDashboard #eliteProfile.imperial{
+ border:1px solid #bea06a!important;border-radius:12px!important;
+ box-shadow:0 0 0 1px #211b20,0 0 0 3px #674c37,0 12px 28px #000b,inset 0 0 12px #000a!important;
+ background:linear-gradient(180deg,transparent 27%,#08090c50 48%,#07090bd6 79%),url('/cinema/founder-diamond.webp') center top/100% 100% no-repeat,#08090e!important
+}
+#eliteProfile.imperial::before{display:none}
+#eliteProfile.imperial::after{inset:0;mask-image:linear-gradient(transparent 30%,#000 70%);background:radial-gradient(ellipse at 85% 78%,#a3002033,transparent 65%);filter:none;animation:diamondGlow 5s ease-in-out infinite}
+@keyframes diamondGlow{0%,100%{opacity:.25}50%{opacity:.65}}
+#eliteProfile.imperial .elite-header{padding:39px 13px 11px!important;gap:17px!important}
+#eliteProfile.imperial .elite-header::before,#eliteProfile.imperial .elite-header::after{border-color:#b8a58b;width:20px;height:20px}
+#eliteProfile.imperial .elite-avatar{width:96px!important;height:96px!important;flex-basis:96px!important;margin-bottom:4px!important}
+#eliteProfile.imperial .elite-identity{gap:6px}
+#eliteProfile.imperial #profileName,#profilePage.founder-diamond #profileName,.imperial .aq-royal-title{
+ font-family:Georgia,serif;letter-spacing:2px;
+ background:linear-gradient(110deg,#987551 1%,#ffedcc 25%,#aa8358 40%,#fff2d5 51%,#c12343 62%,#fbe4b9 74%,#987551 99%) 100% 50%/240% 100% text!important;
+ -webkit-text-fill-color:transparent!important;filter:drop-shadow(0 2px 2px #000)
+}
+#eliteProfile.imperial .elite-kicker{color:#e2c796!important;letter-spacing:3px}
+#eliteProfile.imperial .aq-royal-badge,
+#eliteProfile.imperial .elite-stats div,
+#eliteProfile.imperial .elite-actions .elite-button,
+#profilePage.founder-diamond #previewArrival,
+dialog.aq-player-visitor .imperial .aq-royal-visitor-tag,
+dialog.aq-player-visitor .imperial .aq-royal-visitor-stats>div,
+dialog.aq-player-visitor .imperial .aq-visitor-demo{
+ position:relative;isolation:isolate;border:0!important;border-radius:0!important;
+ clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
+ background:linear-gradient(135deg,#fff1cd,#9c7951 19%,#3a3436 48%,#f1c990 77%,#a30e29 91%,#fb2949)!important;
+ color:#ffe7b0!important
+}
+#eliteProfile.imperial .aq-royal-badge::before,
+#eliteProfile.imperial .elite-stats div::before,
+#eliteProfile.imperial .elite-actions .elite-button::before,
+#profilePage.founder-diamond #previewArrival::before,
+dialog.aq-player-visitor .imperial .aq-royal-visitor-tag::before,
+dialog.aq-player-visitor .imperial .aq-royal-visitor-stats>div::before,
+dialog.aq-player-visitor .imperial .aq-visitor-demo::before{
+ content:"";position:absolute;inset:1px;pointer-events:none;z-index:-1;
+ clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+ background:linear-gradient(155deg,#27252c,#0b0c11 38%,#121016 70%,#360c18)
+}
+#eliteProfile.imperial .aq-royal-badge{font-size:10px;padding:7px 18px;justify-self:center}
+#eliteProfile.imperial .elite-stats div{padding:9px 2px}
+#eliteProfile.imperial .elite-stats div strong{color:#f6dca5!important;font-weight:700}
+#eliteProfile.imperial .elite-track i{background:linear-gradient(90deg,#8c0e27,#fa3c57 28%,#f3d4a9 72%,#fff5de)!important}
+#eliteProfile.imperial .elite-actions .elite-button{padding:10px 7px}
+#profilePage.founder-diamond #previewArrival{min-height:46px;letter-spacing:.25px;color:#ffe3a2!important}
+#profilePage.founder-diamond #previewArrival::before{background:linear-gradient(135deg,#29282e,#0b0a10 48%,#2e1017)}
+dialog.aq-player-visitor .imperial{background:linear-gradient(180deg,#09090d20,#09090dba 52%,#08090ef0 84%),url('/cinema/founder-diamond.webp') center top/100% 100% no-repeat,#08090e!important}
+.imperial-entry::before{border-radius:0;clip-path:polygon(50% 0,100% 30%,91% 100%,9% 100%,0 30%);background:radial-gradient(ellipse at center,#08090ce0 15%,#09090c9e 68%,transparent 90%),url('/cinema/founder-diamond.webp') center 18%/cover no-repeat}
+.imperial-entry .aq-crest:before{background:linear-gradient(90deg,transparent,#b11130,#ffebce,#b11130,transparent);box-shadow:0 0 12px #c51b36}
+@media(prefers-reduced-motion:reduce){#eliteProfile.imperial::after{animation:none!important}}
+/* Align the actual avatar to the empty round recess in the original artwork. */
+#appDashboard #eliteProfile.imperial,dialog.aq-player-visitor .imperial{
+ container-type:inline-size;
+ background-size:100% 100%,100% auto!important;
+ background-position:center top!important
+}
+#eliteProfile.imperial .elite-header{padding-top:24cqw!important;gap:17px!important}
+#eliteProfile.imperial .elite-avatar,dialog.aq-player-visitor .imperial .aq-player-portrait{
+ width:32cqw!important;height:32cqw!important;flex:0 0 32cqw!important;min-width:0!important;
+ border:0!important;box-shadow:0 0 8px #ffd68e40!important;border-radius:50%!important;
+ background:#09090e!important;overflow:hidden!important;margin:0!important;
+}
+#eliteProfile.imperial .elite-avatar>img,dialog.aq-player-visitor .imperial .aq-player-portrait>img{width:100%!important;height:100%!important;object-fit:cover;border:0!important;box-shadow:none!important}
+#eliteProfile.imperial .elite-avatar>.aq-insignia,dialog.aq-player-visitor .imperial .aq-player-portrait>.aq-insignia{display:none}
+#eliteProfile.imperial .elite-avatar::after,dialog.aq-player-visitor .imperial .aq-player-portrait::after{
+ content:"";position:absolute;inset:0;border:1px solid #ffdc9766;border-radius:50%;pointer-events:none;animation:diamondRim 4s ease-in-out infinite
+}
+@keyframes diamondRim{50%{box-shadow:inset 0 0 13px #eec38388;border-color:#ffe6bb}}
+#eliteProfile.imperial .elite-identity{padding-top:11cqw}
+dialog.aq-player-visitor .imperial{padding-top:24cqw!important}
+dialog.aq-player-visitor .imperial .founder-number{margin-top:11cqw}
+.imperial-entry::before{background:linear-gradient(140deg,#1c1e22cc,#08090eee 45%,#210a14dc 80%,#c31e3666);border:1px solid #be986780}
+@media(prefers-reduced-motion:reduce){#eliteProfile.imperial .elite-avatar::after,dialog.aq-player-visitor .imperial .aq-player-portrait::after{animation:none}}
+#eliteProfile.imperial .elite-identity{padding-top:14cqw}
+dialog.aq-player-visitor .imperial{padding:0 0 14px!important}
+dialog.aq-player-visitor .imperial .aq-player-portrait{margin-top:24cqw!important}
+dialog.aq-player-visitor .imperial .founder-number{margin-top:14cqw}
+dialog.aq-player-visitor .imperial .aq-royal-visitor-stats{width:calc(100% - 24px)}

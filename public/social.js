@@ -212,9 +212,10 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if(royal){
       title.classList.add("founder-name");
       body.classList.add("imperial");
-      body.append(royalNode("small","founder-number","FOUNDER #0001"));
     }
-    body.append(avatar,title);
+    body.append(avatar);
+    if(royal)body.append(royalNode("small","founder-number","FOUNDER #0001"));
+    body.append(title);
     if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature",royal?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP"));body.append(tag);}
     const visitorRank=royalNode("span","");
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);

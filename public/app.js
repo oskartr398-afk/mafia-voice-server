@@ -236,6 +236,7 @@
     $("eliteProfile").classList.toggle("aq-royal-profile", hasRoyalEdition);
     ownerProfileBadge.hidden = !hasRoyalEdition;
     $("eliteProfile").classList.toggle("imperial",isOwner);
+    $("profilePage").classList.toggle("founder-diamond",isOwner);
     $("profileName").classList.toggle("founder-name",isOwner);
     $("homePlayerName").classList.toggle("founder-name",isOwner);
     $("eliteProfile").querySelector(".elite-kicker").textContent=isOwner?"FOUNDER #0001":"MAFIA DOSSIER";
