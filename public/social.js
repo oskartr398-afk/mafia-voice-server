@@ -254,7 +254,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
-    window.rankFX.frame(avatar,avatar.dataset.frameStyle);
+    window.rankFX.frame(avatar,avatar.dataset.frameStyle,royal);
   }
   function friendRow(person, relation) {
     rows.set(person.id, person);
