@@ -11,6 +11,47 @@ function draw(canvas,tier,time){
  function line(points,fill=false){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));fill?c.fill():c.stroke()}
  function arc(r,b,e,w){c.lineWidth=w;c.beginPath();c.arc(0,0,r,b,e);c.stroke()}
  function polar(r,b){return [r*Math.cos(b),r*Math.sin(b)]}
+ // The founder has a separate, engraved platinum-gold crest.
+ if(n===9&&canvas.imperial){
+  function metal(x1,y1,x2,y2){
+   const g=c.createLinearGradient(x1,y1,x2,y2);
+   if(!g)return '#ffda83';
+   for(const [o,col] of [[0,'#5d3212'],[.22,'#d2913b'],[.4,'#fff6d0'],[.57,'#b57829'],[.74,'#ffe0a0'],[1,'#704114']])g.addColorStop(o,col);
+   return g;
+  }
+  c.shadowBlur=2;
+  if(!canvas.parentElement?.classList.contains('aq-medallion'))for(const side of [-1,1]){
+   c.save();c.scale(side,1);
+   for(let j=0;j<6;j++){
+    c.beginPath();c.moveTo(37,-16+j*5);
+    c.bezierCurveTo(46,-21+j*7,60,-27+j*10,64-j*1.4,-42+j*12);
+    c.bezierCurveTo(62-j,-14+j*10,52,3+j*5,38,6+j*3);c.closePath();
+    c.fillStyle=metal(36,-18+j*6,61,-4+j*6);c.fill();
+    c.strokeStyle='#80511e';c.lineWidth=.6;c.stroke();
+   }
+   c.restore();
+  }
+  c.strokeStyle='#421b15';arc(47,0,tau,8);
+  c.strokeStyle=metal(-42,-48,46,48);arc(49,0,tau,3.4);arc(44.5,0,tau,2.2);
+  c.strokeStyle='#ffe4a1';arc(51.2,0,tau,.65);
+  c.strokeStyle='#b8873d';
+  for(let i=0;i<40;i++){const b=i*tau/40;line([polar(46,b),polar(47.4,b+.026)]);}
+  c.strokeStyle='#fff4c9';c.shadowColor='#e7a75a';c.shadowBlur=8;arc(49,a*.45,a*.45+.42,2.2);
+  c.shadowBlur=2;
+  c.fillStyle=metal(-24,-58,24,-40);c.strokeStyle='#fff0af';c.lineWidth=.8;
+  const crown=[[-23,-53],[-13,-48],[-12,-60],[-5,-53],[0,-63],[5,-53],[12,-60],[13,-48],[23,-53],[17,-40],[-17,-40],[-23,-53]];
+  line(crown,true);line(crown);
+  c.strokeStyle='#55300e';line([[-17,-43],[17,-43]]);
+  for(const [x,y,r] of [[0,-54,4.7],[-48,0,4],[48,0,4],[0,49,4.8]]){
+   c.fillStyle='#840c23';c.strokeStyle='#ffeaba';c.lineWidth=.9;
+   const gem=[[x,y-r],[x+r,y],[x,y+r],[x-r,y],[x,y-r]];line(gem,true);line(gem);
+   c.fillStyle='#ffb7a6';line([gem[0],gem[3],[x,y]],true);
+  }
+  // Small downward shield at the base of the medallion.
+  c.fillStyle=metal(-8,51,8,62);line([[-9,51],[9,51],[8,57],[0,63],[-8,57],[-9,51]],true);
+  c.fillStyle='#391019';line([[-4,54],[4,54],[0,59]],true);
+  return;
+ }
  arc(46,0,tau,1.4);
  if(n===7){
   c.save();c.rotate(a*.85);
@@ -35,15 +76,7 @@ function draw(canvas,tier,time){
    for(let j=0;j<5;j++){c.fillStyle=j%2?'#ffc34d':'#fff0a9';line([[42,-15+j*6],[64-j,-34+j*9+Math.sin(a*3)*2],[60-j,-21+j*8],[44,-7+j*6]],true)}c.restore()}
   for(let i=0;i<15;i++){const b=i*tau/15;c.fillStyle=i%2?'#ff5820':'#ffc63b';line([polar(47,b),polar(54+4*Math.sin(a*5+i),b+.09),polar(47,b+.19)],true)}
   c.fillStyle='#ffda65';c.save();c.translate(0,Math.sin(a*3)*2);line([[-14,-43],[-18,-57],[-8,-50],[0,-62],[8,-50],[18,-57],[14,-43]],true);c.restore();
-  if(canvas.imperial){
-   c.save();c.shadowColor='#fa172f';c.shadowBlur=8;
-   for(const [x,y,r] of [[0,-52+Math.sin(a*3)*2,4],[-47,0,3],[47,0,3],[0,47,4]]){
-    c.fillStyle='#a00022';c.strokeStyle='#ffe39e';c.lineWidth=1;
-    const gem=[[x,y-r-1],[x+r,y],[x,y+r+1],[x-r,y],[x,y-r-1]];
-    line(gem,true);line(gem);c.fillStyle='#ff9390';line([gem[0],gem[3],[x,y]],true);
-   }
-   c.restore();
-  }
+
  }else{
   c.save();c.rotate(a*(.24+n*.06));for(let i=0;i<=n;i++){
    let b=i*tau/(n+1);arc(49,b,b+4/(n+1),1+n*.24);

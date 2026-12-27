@@ -101,3 +101,44 @@ body .imperial-msg{background:linear-gradient(115deg,#211a12,#06080d 65%)!import
 @media(prefers-reduced-motion:reduce){
  body .imperial::before,body .imperial::after,body .founder-name,#eliteProfile.imperial #profileName,#homePlayerName.founder-name,#playersGrid .aq-royal-player>b,.imperial-msg b,.imperial-entry .aq-crest-title strong,#roomView #playersGrid .player-card.aq-royal-player.speaking:not(.dead):not(.aq-seat-concealed){animation:none!important}
 }
+
+/* Founder-only ceremonial profile */
+#appDashboard #eliteProfile.imperial{
+ border:2px solid #e0b66e!important;border-radius:19px;
+ box-shadow:0 0 0 3px #392514,0 0 0 4px #9d753c,0 9px 30px #000c,inset 0 0 22px #0009!important;
+ background:linear-gradient(180deg,#080a12a8 0%,#08091036 20%,#080914d1 58%,#070a11 100%),url('/cinema/city.webp') center 18%/cover no-repeat!important
+}
+#eliteProfile.imperial .elite-header{position:relative;flex-direction:column;gap:17px!important;padding:25px 14px 13px!important}
+#eliteProfile.imperial .elite-header::before,#eliteProfile.imperial .elite-header::after{
+ content:"";position:absolute;top:10px;width:29px;height:29px;border-top:1px solid #e6c285;pointer-events:none
+}
+#eliteProfile.imperial .elite-header::before{left:10px;border-left:1px solid #e6c285}
+#eliteProfile.imperial .elite-header::after{right:10px;border-right:1px solid #e6c285}
+#eliteProfile.imperial .elite-avatar{width:100px!important;height:100px!important;flex:0 0 100px!important;margin-block:0 3px!important}
+#eliteProfile.imperial .elite-identity{width:100%;display:grid;justify-items:center;gap:5px;flex:0 1 auto;text-align:center}
+#eliteProfile.imperial .elite-kicker{font-size:10px;letter-spacing:3px}
+#eliteProfile.imperial #profileName{font:700 clamp(24px,6.8vw,31px)/1.15 Georgia,serif;letter-spacing:2px;text-overflow:clip}
+#eliteProfile.imperial .aq-royal-badge{justify-self:center;padding:5px 12px;border-color:#b88a46;background:linear-gradient(135deg,#2e1716,#0a0b14 55%,#342212)}
+#profilePage #eliteProfile.imperial #eliteRank{justify-self:center;align-self:center;border:0!important;background:transparent!important;padding:2px 16px;position:relative}
+#profilePage #eliteProfile.imperial #eliteRank::before,#profilePage #eliteProfile.imperial #eliteRank::after{content:"";position:absolute;top:50%;width:28px;height:1px;background:linear-gradient(90deg,transparent,#e1b572)}
+#profilePage #eliteProfile.imperial #eliteRank::before{right:100%}
+#profilePage #eliteProfile.imperial #eliteRank::after{left:100%;transform:rotate(180deg)}
+#eliteProfile.imperial #eliteRank .aq-developer-label{font-size:13px}
+#eliteProfile.imperial .elite-track{width:100%;height:4px;margin:2px 0 0}
+#eliteProfile.imperial .elite-details{padding:0 14px 13px}
+#eliteProfile.imperial .elite-stats div{border:1px solid #a77b3e88;background:linear-gradient(150deg,#251a15dc,#080c13e8);border-radius:8px;padding:7px 3px}
+#eliteProfile.imperial .elite-stats strong{font-family:Georgia,serif;font-size:21px}
+#eliteProfile.imperial .elite-actions{margin-top:8px}
+dialog.aq-player-visitor .imperial .aq-player-portrait{width:100px;height:100px;margin-top:23px}
+dialog.aq-player-visitor .imperial .aq-royal-title{font-family:Georgia,serif;letter-spacing:2px}
+.aq-entrance.imperial-entry{width:min(93vw,390px);top:clamp(80px,17dvh,165px);padding:18px 0 12px}
+.imperial-entry::before{inset:0;background:radial-gradient(ellipse at 50% 15%,#4e2a17b0 0%,#090b14ed 56%,#06080dcf 80%,transparent 100%);border-radius:32px}
+.imperial-entry .aq-crest{height:102px}
+.imperial-entry .aq-medallion{width:92px;height:92px}
+.imperial-entry .aq-plume{width:42%;height:105px}
+.imperial-entry .aq-plume i{background:linear-gradient(163deg,#684015 15%,#e6af5c 32%,#fff7d0 43%,#bc802b 54%,#ffdb92 68%,#744517 91%)}
+.imperial-entry .aq-crest-title{gap:4px;margin-top:8px}
+.imperial-entry .aq-crest-title strong{font-size:clamp(25px,7vw,32px);letter-spacing:3px}
+.imperial-entry .founder-call{font-size:11px;letter-spacing:.6px;color:#ffd898}
+.imperial-entry .aq-crest-title b .aq-developer-label{font-size:11px}
+.imperial-entry .aq-crest-title b .aq-developer-label>span{font-size:8px}
