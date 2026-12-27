@@ -31,7 +31,7 @@ function draw(canvas,tier,time){
    line([polar(49,b+.6),polar(57,b+.7),polar(54,b+.77),polar(62,b+.8)]);
   }
  }else if(n===9){
-  for(const side of [-1,1]){c.save();c.scale(side,1);
+  if(!canvas.parentElement?.classList.contains("aq-medallion"))for(const side of [-1,1]){c.save();c.scale(side,1);
    for(let j=0;j<5;j++){c.fillStyle=j%2?'#ffc34d':'#fff0a9';line([[42,-15+j*6],[64-j,-34+j*9+Math.sin(a*3)*2],[60-j,-21+j*8],[44,-7+j*6]],true)}c.restore()}
   for(let i=0;i<15;i++){const b=i*tau/15;c.fillStyle=i%2?'#ff5820':'#ffc63b';line([polar(47,b),polar(54+4*Math.sin(a*5+i),b+.09),polar(47,b+.19)],true)}
   c.fillStyle='#ffda65';c.save();c.translate(0,Math.sin(a*3)*2);line([[-14,-43],[-18,-57],[-8,-50],[0,-62],[8,-50],[18,-57],[14,-43]],true);c.restore();
@@ -80,9 +80,21 @@ function play(){
  const portrait=document.createElement('div'),img=document.createElement('img'),title=document.createElement('strong'),rank=document.createElement('b'),label=document.createElement('small');
  portrait.className='aq-medallion';portrait.textContent=p.name.slice(0,1);
  img.src=p.id==='AQ-0B4A5585'?'/svqpro-royal-cover-v2.png':'/api/players/'+encodeURIComponent(p.id)+'/avatar';img.alt='';img.onerror=()=>img.remove();portrait.append(img);
- label.textContent=n===9?'وصل صاحب عرش الخلود':'دخل المدينة';title.textContent=p.name;rank.textContent=rules.STYLE_NAMES[tier];
- card.append(portrait,label,title,rank);document.body.append(card);mount(portrait,tier);
- if(!reduce.matches)portrait.animate([{transform:['scale(.5)','translateY(-55px)','rotate(45deg) scale(.4)','scale(1.8)','scaleY(.2)','translateY(60px)','rotate(-110deg)','rotate(180deg) scale(.3)','skew(25deg)','scale(2) rotate(-30deg)'][n]},{transform:'none'}],{duration:810,easing:'cubic-bezier(.16,.8,.3,1)'});
+ label.textContent='دخل المدينة';label.className='aq-arrival-sr';
+ title.textContent=p.name;title.dir='auto';rank.textContent=rules.STYLE_NAMES[tier];
+ const crest=document.createElement('div');crest.className='aq-crest';
+ if(n===9){
+  for(const side of ['left','right']){
+   const wing=document.createElement('div');wing.className='aq-plume '+side;wing.setAttribute('aria-hidden','true');
+   for(let i=0;i<6;i++)wing.append(document.createElement('i'));
+   crest.append(wing);
+  }
+ }
+ crest.append(portrait);
+ const caption=document.createElement('div');caption.className='aq-crest-title';
+ caption.append(label,title,rank);card.append(crest,caption);
+ document.body.append(card);mount(portrait,tier);
+ if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n);
 }
 window.rankFX={

@@ -4,12 +4,6 @@
 #playersGrid .player-card:is(.dead,.aq-seat-concealed)>.aq-insignia{display:none}
 #playersGrid .aq-rank-ring>i{display:none}
 #profilePage #previewArrival{display:block;width:100%;padding:12px;border:1px solid #d8b073;border-radius:12px;font-family:inherit;font-weight:700;font-size:15px;color:#ffe1a2;background:linear-gradient(125deg,#301921,#0c2030 65%);min-height:46px}
-.aq-entrance{pointer-events:none;position:fixed;z-index:20000;top:32%;left:50%;transform:translate(-50%,-50%);width:min(88vw,380px);display:grid;justify-items:center;gap:3px;padding:24px 12px 16px;background:radial-gradient(ellipse at top,var(--aq-tier-bg),transparent 78%),linear-gradient(120deg,#040a12ef,#0b101afa);border:1px solid var(--aq-tier);border-radius:18px;box-shadow:0 0 28px #000a,inset 0 0 24px #0007;color:var(--aq-tier);animation:aqVisit 3s both}
-.aq-medallion{position:relative;width:78px;height:78px;border-radius:50%;background:#091220;display:grid;place-items:center;font:700 32px Georgia;margin-bottom:14px}
-.aq-medallion img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.aq-entrance strong{font:700 22px Georgia;color:#fff3db;max-width:100%;overflow-wrap:anywhere}.aq-entrance b{font-size:17px;text-shadow:0 0 14px currentColor}
-@keyframes aqVisit{0%,100%{opacity:0}12%,85%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.aq-entrance{animation:none}}
 /* Clip the live picture only. Keep the ornament independent of the voice halo. */
 #roomView #playersGrid .player-card[data-arrived]:not(.dead):not(.aq-seat-concealed){
  overflow:visible!important;isolation:isolate;width:var(--seat-size)!important;animation:none!important;
@@ -33,3 +27,31 @@
 }
 #roomView #playersGrid .player-card[data-arrived]>.aq-seat-number,
 #roomView #playersGrid .player-card[data-arrived]>.aq-seat-extra{z-index:7!important}
+.aq-entrance{position:fixed;z-index:20000;pointer-events:none;top:clamp(78px,20dvh,190px);left:50%;width:min(96vw,410px);transform:translateX(-50%);isolation:isolate;color:var(--aq-tier);animation:crestVisit 3s both;text-align:center}
+.aq-entrance *{pointer-events:none}
+.aq-entrance::before{content:"";position:absolute;inset:-24% -1% -20%;background:radial-gradient(ellipse,#030710fa 14%,#030710dc 36%,transparent 71%);z-index:-1}
+.aq-crest{position:relative;display:grid;place-items:center;height:86px;background:radial-gradient(ellipse at center,var(--aq-tier-bg),transparent 69%)}
+.aq-crest:before{content:"";position:absolute;width:95%;height:2px;background:linear-gradient(90deg,transparent,currentColor,#fff,currentColor,transparent);box-shadow:0 0 12px currentColor;animation:crestRay 2.8s both}
+.aq-medallion{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#080f19;box-shadow:0 0 19px currentColor;z-index:2;font:700 26px Georgia}
+.aq-medallion img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.aq-plume{position:absolute;left:50%;top:50%;width:45%;height:80px;transform-origin:left center;transform:translateY(-50%);filter:drop-shadow(0 2px 3px #120700);animation:crestSpread .85s .15s cubic-bezier(.15,.82,.25,1) both}
+.aq-plume.left{scale:-1 1}
+.aq-plume i{position:absolute;left:12%;top:1%;width:88%;height:52%;clip-path:polygon(0 86%,28% 65%,68% 44%,100% 0,94% 39%,79% 67%,48% 89%,15% 100%);background:linear-gradient(164deg,#804105 27%,#fff3bb 42%,#edb654 55%,#925014 65%,#ffdf86 78%);transform-origin:0 90%}
+.aq-plume i:nth-child(2){transform:rotate(9deg) scale(.93)}
+.aq-plume i:nth-child(3){transform:rotate(18deg) scale(.85)}
+.aq-plume i:nth-child(4){transform:rotate(27deg) scale(.75)}
+.aq-plume i:nth-child(5){transform:rotate(36deg) scale(.64)}
+.aq-plume i:nth-child(6){transform:rotate(45deg) scale(.51)}
+.aq-crest-title{position:relative;display:grid;justify-items:center;gap:2px;margin-top:3px;animation:crestCaption .55s .25s both}
+.aq-crest-title strong{font:700 clamp(18px,5.8vw,25px)/1.2 Georgia,serif;letter-spacing:1px;max-width:95%;overflow-wrap:anywhere;color:#fff6dc;filter:drop-shadow(0 2px 3px #000)}
+@supports (background-clip:text){.aq-crest-title strong{background:linear-gradient(110deg,var(--aq-tier) 30%,#fff 47%,#fff 51%,var(--aq-tier) 68%) 100% 0/300% 100%;background-clip:text;color:transparent;animation:crestGleam 1.4s .6s both}}
+.aq-crest-title b{font-size:16px;line-height:1.5;text-shadow:0 1px 3px #000,0 0 6px #000;display:flex;align-items:center;gap:8px}
+.aq-crest-title b:before,.aq-crest-title b:after{content:"";width:32px;height:1px;background:linear-gradient(90deg,transparent,currentColor)}
+.aq-crest-title b:after{transform:rotate(180deg)}
+.aq-arrival-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@keyframes crestVisit{0%,100%{opacity:0}12%,82%{opacity:1}85%{transform:translateX(-50%)}100%{transform:translate(-50%,-14px)}}
+@keyframes crestSpread{from{transform:translateY(-50%) scaleX(.08) rotate(24deg);opacity:0}to{transform:translateY(-50%);opacity:1}}
+@keyframes crestRay{0%,100%{transform:scaleX(0);opacity:0}28%{transform:scaleX(1);opacity:1}65%{opacity:.35}}
+@keyframes crestCaption{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes crestGleam{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.aq-entrance,.aq-entrance *,.aq-crest:before{animation:none!important}}
