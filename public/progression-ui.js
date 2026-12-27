@@ -32,7 +32,7 @@
       el("aqLevelTrack").setAttribute("aria-valuenow",String(Math.round(progress.percent)));
       el("aqLevelFill").style.width=progress.percent+"%";
       el("aqLevelFraction").textContent=progress.maxed?"المستوى الأقصى":number(progress.earned)+" / "+number(progress.needed)+" XP";
-      el("aqLevelRemaining").textContent=progress.maxed?"أسطورة المدينة":"متبقي "+number(progress.remaining)+" XP";
+      el("aqLevelRemaining").textContent=progress.maxed?progress.rank:"متبقي "+number(progress.remaining)+" XP";
     }
     function showRewards(rewards){
       const list=el("aqRewardList");list.replaceChildren();

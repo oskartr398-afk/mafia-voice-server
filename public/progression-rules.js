@@ -6,7 +6,7 @@
   "use strict";
   const MAX_LEVEL=120;
   const STYLE_LEVELS=Object.freeze({classic:1,gold:10,aqua:25,crimson:45,royal:90,legendary:120});
-  const STYLE_NAMES=Object.freeze({classic:"كلاسيكي",gold:"ذهبي",aqua:"أكوا",crimson:"قرمزي",royal:"ملكي",legendary:"أسطورة المدينة"});
+  const STYLE_NAMES=Object.freeze({classic:"عهد الظلال",gold:"ختم النخبة الذهبي",aqua:"شبح أكوا",crimson:"التاج القرمزي",royal:"عرش المافيا",legendary:"الإمبراطورية الخالدة"});
   const thresholds=[0,0];
   for(let level=1;level<MAX_LEVEL;level++){
     const d=level-45;
@@ -34,7 +34,7 @@
     return {frameStyle:style,cardStyle:style,entryStyle:style};
   }
   function rankName(level){
-    return level>=120?"أسطورة المدينة":level>=90?"زعيم المافيا":level>=45?"العرّاب":level>=25?"قائد العصابة":level>=10?"محترف":"مبتدئ";
+    return level>=120?"الإمبراطور الخالد":level>=90?"سيد المافيا":level>=45?"سيد الظلال":level>=25?"شبح أكوا":level>=10?"صاحب النفوذ":"ظلّ المدينة";
   }
   function progressFor(xp){
     const points=normalizeXP(xp),level=levelOf(points),floor=xpForLevel(level),maxed=level===MAX_LEVEL;
