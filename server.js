@@ -203,7 +203,7 @@ function restoreRoom(state) {
   const room = { ...state, phaseTimer: null, phaseEndsAt: null, remainingMs: remaining };
   if(room.phase==="night"&&!room.nightStep){room.nightStep="meeting";room.actions={};room.remainingMs=null;}
   if(room.phase==="discussion"&&!room.speakers){room.speakers=alive(room).sort((a,b)=>a.seat-b.seat).map(p=>p.id);room.speakerId=room.speakers.shift();room.remainingMs=null;}
-  for (const p of room.players) {if(p.role==="detective")p.role="citizen";if(p.role==="joker"&&!JOKER_ENABLED)p.role="citizen";Object.assign(p, { connected: false, micOn: false, cameraOn: false });}
+  for (const p of room.players) {if(p.role==="detective")p.role="citizen";if(p.role==="joker"&&!JOKER_ENABLED)p.role="citizen";Object.assign(p, { connected: !!p.bot, micOn: false, cameraOn: false });}
   room.shotsUsed ||= {}; if(room.nightStep==="inspect"||room.nightStep==="joker"&&!JOKER_ENABLED){room.nightStep="meeting";room.actions={};room.remainingMs=null;}
   rooms.set(room.id, room);
 }
@@ -212,7 +212,7 @@ function save(room, remove = false) {
   if(room.training){if(!remove)publish(room);return;}
   if (!db.pool) { if (!remove) publish(room); return; }
   const revision = room.revision = (room.revision || 0) + 1;
-  const { phaseTimer, ...stored } = room;
+  const { phaseTimer, botTimer, ...stored } = room;
   const snapshot = structuredClone(stored);
   snapshot.writeId = crypto.randomUUID();
   const pending = (writes.get(room.id) || Promise.resolve()).then(async () => {
@@ -282,9 +282,9 @@ function moderatePlayer(id, flags) {
     for(const key of Object.keys(room.actions))if(key===id||key.endsWith(":"+id))delete room.actions[key]; delete room.votes[id];
     for (const [actor, action] of Object.entries(room.actions)) if (action.targetId === id) delete room.actions[actor];
     for (const [actor, target] of Object.entries(room.votes)) if (target === id) delete room.votes[actor];
-    if (!room.players.length) dropRoom(room);
+    if (!room.players.some(x=>!x.bot)) dropRoom(room);
     else {
-      if (room.hostId === id) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
+      if (room.hostId === id) room.hostId = (room.players.find(p => p.connected&&!p.bot) || room.players.find(p=>!p.bot)).id;
       if (["night","discussion","defense","day"].includes(room.phase)) checkWinner(room);
       broadcast(room);
     }
@@ -318,7 +318,7 @@ function schedulePhase(room, remainingMs) {
   clearPhaseTimer(room);
   const duration = room.phase === "night" ? nightSeconds(room.nightStep) : room.phase === "discussion" ? (Math.max(1,Math.min(180,Number(process.env.MAFIA_DISCUSSION_SECONDS)||60))) : room.phase==="defense"?Math.max(1,Math.min(30,Number(process.env.MAFIA_DEFENSE_SECONDS)||30)):room.settings.daySeconds;
   let delay = remainingMs ?? duration * 1000;
-  if(room.training){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2800);}
+  if(room.players.some(p=>p.bot)){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2800);}
 
   room.remainingMs = null;
   room.phaseEndsAt = Date.now() + delay;
@@ -330,7 +330,7 @@ function schedulePhase(room, remainingMs) {
     broadcast(room);
   }, delay);
   if (room.phaseTimer.unref) room.phaseTimer.unref();
-  if(room.training)scheduleBots(room);
+  if(room.players.some(p=>p.bot))scheduleBots(room);
 }
 function botPick(list){return list.length?list[crypto.randomInt(list.length)]:null;}
 function scheduleBots(room) {
@@ -379,8 +379,7 @@ function makeTraining(pid,name,settings,requestedRole){
   const room=makeRoom(pid,{maxPlayers:count,private:true});
   room.training=true;room.trainingRole=role;
   room.players.push({id:pid,name,seat:1,alive:true,connected:true,ready:true,micOn:false,cameraOn:false,role:null});
-  const names=["آدم","ليان","ريان","نور","سامر","جنى","كريم","تالا","يزن","ريم","مالك"];
-  for(let seat=2;seat<=count;seat++)room.players.push({id:"BOT-"+crypto.randomBytes(6).toString("hex"),name:names[seat-2]+" · آلي",seat,bot:true,alive:true,connected:true,ready:true,micOn:false,cameraOn:false,role:null});
+  fillSeats(room);
   note(room,"تدريب خاص: اللاعبون الآخرون آليون، ولا تُحتسب نتائج المباراة.");
   return room;
 }
@@ -398,6 +397,20 @@ function checkWinner(room) {
   else if (mafia >= living.length - mafia) finish(room, "mafia");
   return room.phase === "ended";
 }
+function fillSeats(room){
+  const names=["آدم","ليان","ريان","نور","سامر","جنى","كريم","تالا","يزن","ريم","مالك"];
+  let i=0;
+  for(let seat=1;seat<=room.settings.maxPlayers;seat++)if(!room.players.some(p=>p.seat===seat))room.players.push({id:"BOT-"+crypto.randomBytes(6).toString("hex"),name:names[i++]+" · آلي",seat,bot:true,alive:true,connected:true,ready:true,micOn:false,cameraOn:false,role:null});
+}
+function startWithBots(room,pid){
+  if(room.hostId!==pid||room.phase!=="lobby"||!room.settings.private||room.training)
+    throw Error("التجربة متاحة للمضيف في ردهة خاصة فقط.");
+  if(room.players.length<2||room.players.length>=room.settings.maxPlayers||room.players.some(p=>!p.connected||p.bot))
+    throw Error("انتظر اتصال صديقك وتأكد من وجود مقاعد فارغة.");
+  fillSeats(room);
+  note(room,"تجربة مع لاعبين آليين بلا نقاط.");
+  startGame(room);
+}
 function startGame(room) {
   const participants = room.players.filter(p => p.connected);
   if (participants.length < 6) throw new Error("تحتاجون 6 لاعبين على الأقل لبدء اللعبة.");
@@ -409,7 +422,7 @@ function startGame(room) {
   room.investigations = {}; room.refereeNotice = "تم توزيع الأدوار سراً. اختَر مهمتك الليلية قبل انتهاء الوقت.";
   room.players = participants;
   room.gameId = crypto.randomUUID();
-  room.roster = room.training?[]:participants.map(p => ({ id: p.id, side: isMafia(p) ? "mafia" : "town" }));
+  room.roster = participants.some(p=>p.bot)?[]:participants.map(p => ({ id: p.id, side: isMafia(p) ? "mafia" : "town" }));
   room.round = 1; room.winner = null; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[];room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
   note(room, "الحكم الإلكتروني: تم توزيع الأدوار سراً. لا يمكن للمضيف تجاوز المراحل.");
   note(room, "بدأت اللعبة. حلّ الليل على المدينة..."); schedulePhase(room);
@@ -629,7 +642,7 @@ function handle(ws, data) {
     room.players = room.players.filter(x => x.id !== p.id);
     for(const key of Object.keys(room.actions))if(key===p.id||key.endsWith(":"+p.id))delete room.actions[key]; delete room.votes[p.id];
     if (room.hostId === p.id && room.players.length) room.hostId = room.players[0].id;
-    if (!room.players.length) dropRoom(room);
+    if (!room.players.some(x=>!x.bot)) dropRoom(room);
     else {
       if (["night", "discussion", "defense", "day"].includes(room.phase)) checkWinner(room);
       broadcast(room);
@@ -645,6 +658,10 @@ function handle(ws, data) {
     if (!message) return;
     room.chat.push({ id:id(), playerId:p.id, name:p.name, message, at:Date.now() });
     room.chat = room.chat.slice(-80); broadcast(room); return;
+  }
+  if(type==="start_with_bots"){
+    try{startWithBots(room,pid);}catch(e){return sendError(ws,e.message);}
+    broadcast(room);return;
   }
   if (type === "start_game") {
     if (p.id !== room.hostId) return sendError(ws, "المضيف فقط يستطيع بدء اللعبة.");
@@ -677,6 +694,7 @@ function handle(ws, data) {
     if (p.id !== room.hostId) return sendError(ws, "المضيف فقط يستطيع إعادة الجولة.");
     if (["night","discussion","defense","day"].includes(room.phase)) return sendError(ws, "الحكم: لا يمكن إعادة جولة جارية.");
     clearPhaseTimer(room);
+    if(!room.training)room.players=room.players.filter(x=>!x.bot);
     room.players.forEach(x => { x.role = null; x.alive = true; });
     room.gameId = null; room.roster = []; room.remainingMs = null;
     room.phase = "lobby"; room.round = 0; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
@@ -728,9 +746,9 @@ wss.on("connection", ws => {
         room.players=room.players.filter(x=>x!==p);
         for(const key of Object.keys(room.actions))if(key===pid||key.endsWith(":"+pid))delete room.actions[key];
         delete room.votes[pid];
-        if(!room.players.length)dropRoom(room);
+        if(!room.players.some(x=>!x.bot))dropRoom(room);
         else{
-          if(room.hostId===pid)room.hostId=(room.players.find(x=>x.connected)||room.players[0]).id;
+          if(room.hostId===pid)room.hostId=(room.players.find(x=>x.connected&&!x.bot)||room.players.find(x=>!x.bot)).id;
           if(["night","discussion","defense","day"].includes(room.phase))checkWinner(room);
           broadcast(room);
         }
@@ -757,7 +775,7 @@ setInterval(() => {
   for (const ws of wss.clients) if (ws.expires <= now) ws.close(4001, "Session expired");
   for (const room of rooms.values()) {
     if (now - room.updatedAt <= ROOM_TTL) continue;
-    if (room.players.some(p => p.connected)) broadcast(room);
+    if (room.players.some(p => p.connected&&!p.bot)) broadcast(room);
     else dropRoom(room);
   }
   db.cleanup().catch(err => console.error("Database cleanup", err.code || err.name));

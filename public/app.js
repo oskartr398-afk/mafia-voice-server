@@ -448,6 +448,7 @@
     $("nextBtn").disabled=true;
     $("hostControls").classList.toggle("hidden", !isHost || !["lobby","ended"].includes(room.phase));
     $("restartBtn").classList.toggle("hidden", room.phase !== "ended" || !isHost);
+    $("botStartBtn").hidden=!(isHost && room.settings.private && room.phase==="lobby" && room.players.length>=2 && room.players.length<capacity && room.players.every(x=>x.connected&&!x.bot));
     $("startBtn").disabled = room.players.filter(p => p.connected).length < 6;
     const role = room.myRole;
     updatePhaseClock();
@@ -960,6 +961,7 @@
     catch { toast("رمز الغرفة: "+room.id); }
   });
   $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
