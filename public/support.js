@@ -2,7 +2,7 @@
 function createSupportPanel({getProfile}) {
   const button=document.createElement("button");
   button.type="button"; button.className="aq-support-open"; button.title="الدعم والتواصل مع الإدارة"; button.setAttribute("aria-label",button.title);
-  button.innerHTML='<span aria-hidden="true">؟</span><b>الدعم</b><i hidden></i>';
+  button.innerHTML='<span aria-hidden="true" style="display:grid;place-items:center;line-height:0"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 12v-1a8 8 0 0 1 16 0v4a5 5 0 0 1-5 5h-2"/><rect x="3" y="11" width="4.5" height="7" rx="2"/><rect x="16.5" y="11" width="4.5" height="7" rx="2"/><path d="M11 20h2.5"/></svg></span><b>الدعم</b><i hidden></i>';
   document.querySelector(".top-actions").append(button);
   const badge=button.querySelector("i");
   const dialog=document.createElement("dialog");
@@ -108,3 +108,4 @@ function createSupportPanel({getProfile}) {
   };
   return {sync,socketEvent(msg){if(msg.type==="support_changed"){unread();refresh(true);}}};
 }
+
