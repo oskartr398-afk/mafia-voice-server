@@ -59,7 +59,7 @@ app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
   try {
     if (db.pool) await db.pool.query("SELECT 1");
-    res.json({ ok: true, service: "mafia-aqua", rooms: rooms.size, database: db.pool ? "connected" : "disabled" });
+    res.json({ ok: true, service: "mafia-aqua", mafiaMeetingSeconds: nightSeconds("meeting"), rooms: rooms.size, database: db.pool ? "connected" : "disabled" });
   } catch { res.status(503).json({ ok: false, database: "unavailable" }); }
 });
 // The native WebView must revalidate UI files after a release; keep image caching intact.
@@ -104,7 +104,7 @@ function alive(room) { return room.players.filter(p => p.alive); }
 const {isMafia,nightActors,citizenShotVictims}=require("./night-rules");
 const JOKER_ENABLED=false;
 const nightStages=["intro","meeting","joker","silence","kill","protect","citizen_shot"];
-const nightSeconds=stage=>Math.max(1,Math.min(120,Number(process.env.MAFIA_NIGHT_STAGE_SECONDS)||({intro:10,meeting:20,joker:25,silence:25,kill:30,protect:25,citizen_shot:25}[stage]||25)));
+const nightSeconds=stage=>stage==="meeting"?10:Math.max(1,Math.min(120,Number(process.env.MAFIA_NIGHT_STAGE_SECONDS)||({intro:10,joker:25,silence:25,kill:30,protect:25,citizen_shot:25}[stage]||25)));
 function rolesFor(count) {
   const roles=["sniper","doctor","citizen_sniper","elder"];
   if(count>=7)roles.push("mafia");
@@ -324,7 +324,7 @@ function schedulePhase(room, remainingMs) {
   clearPhaseTimer(room);
   const duration = room.phase === "night" ? nightSeconds(room.nightStep) : room.phase === "discussion" ? (Math.max(1,Math.min(180,Number(process.env.MAFIA_DISCUSSION_SECONDS)||60))) : room.phase==="defense"?Math.max(1,Math.min(30,Number(process.env.MAFIA_DEFENSE_SECONDS)||30)):room.settings.daySeconds;
   let delay = remainingMs ?? duration * 1000;
-  if(room.players.some(p=>p.bot)){if(room.phase==="night"&&room.nightStep==="meeting")delay=Math.min(delay,4000);if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2800);}
+  if(room.players.some(p=>p.bot)){if(["discussion","defense"].includes(room.phase)&&player(room,room.speakerId)?.bot)delay=Math.min(delay,2800);}
 
   room.remainingMs = null;
   room.phaseEndsAt = Date.now() + delay;

@@ -38,3 +38,21 @@ test("only one assistant inherits the kill, while silencer and doctor have their
  assert.deepEqual(nightActors(room,"silence"),[godfather]);
  assert.deepEqual(nightActors(room,"protect"),[doctor]);
 });
+
+test("mafia meeting lasts ten seconds every night, in human and bot rooms",()=>{
+ const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
+ const duration=source.match(/^const nightSeconds=.*$/m)[0];
+ const schedule=source.slice(source.indexOf("function schedulePhase("),source.indexOf("function botPick("));
+ for(const override of [undefined,"45","2"]){
+  let delay;
+  const run=require("node:vm").runInNewContext(duration+"\n"+schedule+"\n;({nightSeconds,schedulePhase})",{
+   process:{env:{MAFIA_NIGHT_STAGE_SECONDS:override}},Date:{now:()=>5000},
+   clearPhaseTimer(){},setTimeout:(cb,ms)=>{delay=ms;return {unref(){}};},scheduleBots(){}
+  });
+  for(const round of [1,2,5])for(const bot of [false,true]){
+   const room={phase:"night",nightStep:"meeting",round,players:[{bot}]};
+   run.schedulePhase(room);assert.equal(delay,10000);assert.equal(room.phaseEndsAt,15000);
+  }
+  assert.equal(run.nightSeconds("kill"),Number(override)||30);
+ }
+});
