@@ -181,14 +181,21 @@ function publish(room) {
   broadcastWorld();
 }
 function notifyPlayer(id, payload) {
-  for (const ws of wss.clients) if (ws.identity.id === id) {
+  if(Number.isFinite(payload.xp)){
+    // XP only increases. Protect against overlapping match and reward notifications.
+    for(const ws of wss.clients)if(ws.identity?.id===id)payload.xp=Math.max(payload.xp,Number(ws.identity.xp)||0);
+    payload.cosmetics=cosmeticsFor({xp:payload.xp});
+  }
+  for (const ws of wss.clients) if (ws.identity?.id === id) {
     if(Number.isFinite(payload.xp))ws.identity.xp=payload.xp;
-    if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.frame_style,card_style:payload.card_style,entry_style:payload.entry_style});
+    if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.cosmetics.frameStyle,card_style:payload.cosmetics.cardStyle,entry_style:payload.cosmetics.entryStyle});
     send(ws, payload);
   }
   if(payload.cosmetics)for(const room of rooms.values()){
     const p=player(room,id);if(!p)continue;
-    Object.assign(p,payload.cosmetics);broadcast(room);
+    if(Object.keys(payload.cosmetics).some(key=>p[key]!==payload.cosmetics[key])){
+      Object.assign(p,payload.cosmetics);broadcast(room);
+    }
   }
 }
 function restoreRoom(state) {
@@ -214,7 +221,10 @@ function save(room, remove = false) {
     for (;;) {
       try {
         const scored = await db.saveRoom(snapshot, revision, remove);
-        for (const id of scored) notifyPlayer(id, { type: "profile_changed" });
+        if(scored.length){
+          const {rows}=await db.pool.query("SELECT id,xp FROM aqua_players WHERE id=ANY($1::text[])",[scored]);
+          for(const p of rows)notifyPlayer(p.id,{type:"profile_changed",xp:p.xp});
+        }
         if (!remove && rooms.get(room.id) === room && room.revision === revision) publish(room);
         return;
       } catch (err) {
@@ -757,12 +767,13 @@ async function start() {
   await db.initialize();
   const savedRooms=await db.readRooms();
   const savedPlayers=[...new Set(savedRooms.flatMap(state=>state.players.map(p=>p.id)))];
-  const registeredIds=new Set(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>p.id):[]);
+  const registeredPlayers=new Map(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id,xp FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>[p.id,p]):[]);
   for (const state of savedRooms) {
     restoreRoom(state);
     const room = rooms.get(state.id);
     // Do not restore a running match that contains a guest who can no longer reconnect.
-    if (room.phase === "lobby" || room.players.some(p=>!registeredIds.has(p.id))) dropRoom(room);
+    if (room.phase === "lobby" || room.players.some(p=>!registeredPlayers.has(p.id))) dropRoom(room);
+    else for(const p of room.players)Object.assign(p,cosmeticsFor(registeredPlayers.get(p.id)));
   }
   const port = Number(process.env.PORT ?? 3000);
   server.listen(port, () => console.log("Mafia Aqua listening on " + server.address().port));

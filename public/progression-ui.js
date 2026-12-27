@@ -1,7 +1,12 @@
 (function(){
   "use strict";
-  const names={classic:"كلاسيكي",gold:"ذهبي",aqua:"أكوا",crimson:"قرمزي",royal:"ملكي"};
-  const rankName=level=>level>=30?"زعيم المافيا":level>=20?"العرّاب":level>=10?"قائد العصابة":level>=5?"محترف":"مبتدئ";
+  const rules=window.MafiaProgressionRules;
+  const names=rules.STYLE_NAMES;
+  const marks={classic:"♠",gold:"♜",aqua:"◆",crimson:"♛",royal:"♚",legendary:"✦"};
+  const rewardNames={daily:"مكافأة يومية",weekly:"مكافأة أسبوعية",monthly:"مكافأة شهرية"};
+  const rewardSymbols={daily:"☀",weekly:"♜",monthly:"♛"};
+  const number=n=>Number(n||0).toLocaleString("en-US");
+  const date=value=>value?new Date(value+"T00:00:00+04:00").toLocaleDateString("ar-AE",{timeZone:"Asia/Dubai",day:"numeric",month:"short"}):"";
   window.createProgressionPanel=function({getProfile,refreshProfile,notify}){
     const el=id=>document.getElementById(id);
     const page=el("progressionPage");
@@ -17,9 +22,57 @@
       page.querySelectorAll("[data-progress-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.progressTab===tab)));
       page.querySelectorAll("[data-progress-panel]").forEach(p=>p.hidden=p.dataset.progressPanel!==tab);
     }
-    function preview(){
-      const p=el("aqStylePreview");
-      p.dataset.frameStyle=el("aqFrameStyle").value||"classic";p.dataset.cardStyle=el("aqCardStyle").value||"classic";p.dataset.entryStyle=el("aqEntryStyle").value||"classic";
+    function showProgress(progress){
+      const hero=el("aqProgressSummary");
+      hero.hidden=false;hero.dataset.tier=progress.style;
+      el("aqLevelNumber").textContent=progress.level;
+      el("aqLevelRank").textContent=progress.rank;
+      el("aqLevelXP").textContent=number(progress.xp)+" XP";
+      el("aqLevelMax").textContent=progress.maxed?"MAX LEVEL":"MAX "+progress.maxLevel;
+      el("aqLevelTrack").setAttribute("aria-valuenow",String(Math.round(progress.percent)));
+      el("aqLevelFill").style.width=progress.percent+"%";
+      el("aqLevelFraction").textContent=progress.maxed?"المستوى الأقصى":number(progress.earned)+" / "+number(progress.needed)+" XP";
+      el("aqLevelRemaining").textContent=progress.maxed?"أسطورة المدينة":"متبقي "+number(progress.remaining)+" XP";
+    }
+    function showRewards(rewards){
+      const list=el("aqRewardList");list.replaceChildren();
+      for(const key of ["daily","weekly","monthly"]){
+        const r=rewards?.[key];if(!r)continue;
+        const card=text("article","","aq-reward-tile");card.dataset.reward=key;card.dataset.state=r.claimed?"claimed":r.ready?"ready":"locked";
+        const top=text("div","","aq-reward-top"),symbol=text("div",rewardSymbols[key],"aq-reward-symbol");
+        symbol.setAttribute("aria-hidden","true");
+        const details=text("div","","aq-reward-info");
+        details.append(text("h3",rewardNames[key]),text("small",r.required?"أكمل "+r.required+" مباراة حقيقية":"سجّل حضورك اليوم"));
+        const xp=text("b","+"+number(r.xp)+" XP","aq-reward-xp");
+        top.append(symbol,details,xp);card.append(top);
+        const target=r.required||1,done=r.required?Math.min(r.played,target):1;
+        const meter=text("div","","aq-reward-meter"),track=text("div","","aq-reward-track"),fill=text("i","");
+        track.setAttribute("role","progressbar");track.setAttribute("aria-label",rewardNames[key]);track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(target));track.setAttribute("aria-valuenow",String(done));
+        fill.style.width=(done/target*100)+"%";track.append(fill);
+        meter.append(track,text("span",r.required?done+" / "+target:r.claimed?"تم الحضور":"جاهزة","aq-reward-count"));
+        card.append(meter);
+        const bottom=text("div","","aq-reward-bottom");
+        const info=text("span",r.claimed?"✓ تم الاستلام":"تجدد "+date(r.reset),"aq-reward-date");
+        const button=text("button",r.claimed?"تم الاستلام":r.ready?"استلام":"مقفل","aq-reward-claim");
+        button.type="button";button.dataset.claimReward=key;button.disabled=busy||!r.ready;
+        bottom.append(info,button);card.append(bottom);list.append(card);
+      }
+    }
+    function showStyles(result,progress){
+      const preview=el("aqStylePreview"),milestones=el("aqStyleMilestones");
+      for(const [attr,key] of [["frameStyle","frameStyle"],["cardStyle","cardStyle"],["entryStyle","entryStyle"]])preview.dataset[attr]=result.cosmetics[key]||progress.style;
+      el("aqStyleActive").textContent=names[progress.style]||names.classic;
+      el("aqStyleLevel").textContent="يفتح السيرفر التصاميم ويُفعّل الأحدث تلقائياً عند بلوغ المستوى المطلوب.";
+      milestones.replaceChildren();
+      for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
+        const unlocked=progress.level>=min,current=style===progress.style;
+        const card=text("article","","aq-unlock-tile");card.dataset.tier=style;card.dataset.state=current?"active":unlocked?"unlocked":"locked";
+        const emblem=text("span",marks[style]||"♠","aq-unlock-emblem");emblem.setAttribute("aria-hidden","true");
+        const details=text("div","","aq-unlock-info");
+        details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"));
+        const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");
+        card.append(emblem,details,badge);milestones.append(card);
+      }
     }
     function render(result){
       data=result;
@@ -27,8 +80,8 @@
       rank.replaceChildren();history.replaceChildren();
       for(const r of result.leaderboard||[]){
         const row=text("div","","aq-progress-row"+(r.self?" self":""));
-        const no=text("strong","#"+r.rank,"aq-rank-number");const details=text("div","","aq-progress-detail");
-        details.append(text("b",r.name),text("small",rankName(1+Math.floor(r.xp/100))+" · مستوى "+(1+Math.floor(r.xp/100))));
+        const no=text("strong","#"+r.rank,"aq-rank-number");const details=text("div","","aq-progress-detail"),level=r.level??rules.levelOf(r.xp);
+        details.append(text("b",r.name),text("small",rules.rankName(level)+" · مستوى "+level));
         row.append(no,details,text("strong",r.wins+" فوز","aq-win-count"));rank.append(row);
       }
       if(!rank.children.length)rank.append(text("p","لا يوجد لاعبون مؤهلون بعد.","aq-progress-note"));
@@ -40,18 +93,8 @@
         row.append(text("span",r.won?"🏆":"◈","aq-history-icon"),detail,text("strong",r.won?"انتصار":"خسارة",r.won?"aq-win-count":"aq-loss-count"));history.append(row);
       }
       if(!history.children.length)history.append(text("p","لم تلعب مباريات حقيقية بعد.","aq-progress-note"));
-      el("aqDailyXP").textContent="+"+result.daily.xp+" XP";
-      el("aqDailyState").textContent=result.daily.claimed?"تم استلام مكافأة اليوم.":"مكافأتك جاهزة للاستلام.";
-      el("aqDailyClaim").disabled=busy||result.daily.claimed;
-      el("aqStyleLevel").textContent="المستوى "+result.level+" · تفتح تصاميم جديدة مع تقدم مستواك.";
-      for(const [id,key] of [["aqFrameStyle","frameStyle"],["aqCardStyle","cardStyle"],["aqEntryStyle","entryStyle"]]){
-        const select=el(id);select.replaceChildren();
-        for(const [style,min] of Object.entries(result.styleLevels||{})){
-          const option=text("option",names[style]+(result.level<min?" · مستوى "+min+" 🔒":""));option.value=style;option.disabled=result.level<min;select.append(option);
-        }
-        select.value=result.cosmetics[key]||"classic";
-      }
-      el("aqStyleSave").disabled=busy;preview();
+      const progress=result.progress||rules.progressFor(getProfile()?.xp);
+      showProgress(progress);showRewards(result.rewards);showStyles(result,progress);
     }
     async function load(){
       const version=++generation,id=getProfile()?.id;
@@ -60,17 +103,25 @@
       try{const result=await request("");if(version!==generation||!active||id!==getProfile()?.id)return;render(result);status("");}
       catch(e){if(version===generation&&active)status(e.message);}
     }
-    async function action(path,body,message){
-      if(!active||busy||!getProfile()?.id)return;
-      const id=getProfile().id;busy=true;el("aqDailyClaim").disabled=true;el("aqStyleSave").disabled=true;
-      try{await request(path,body);if(id!==getProfile()?.id)return;notify(message);await refreshProfile();if(active)await load();}
+    async function action(key){
+      if(!active||busy||!getProfile()?.id||!data?.rewards?.[key]?.ready)return;
+      const id=getProfile().id;busy=true;showRewards(data.rewards);
+      try{
+        const result=await request("/"+key,{});
+        if(id!==getProfile()?.id)return;
+        notify("تمت إضافة "+number(result.reward)+" XP إلى حسابك.");
+        if(data?.rewards?.[key]){data.rewards[key].claimed=true;data.rewards[key].ready=false;showRewards(data.rewards);}
+        if(result.progress)showProgress(result.progress);
+        await refreshProfile();if(active)await load();
+      }
       catch(e){if(active&&id===getProfile()?.id){status(e.message);notify(e.message);}}
-      finally{busy=false;if(active&&data){el("aqDailyClaim").disabled=data.daily.claimed;el("aqStyleSave").disabled=false;}}
+      finally{busy=false;if(active&&data)showRewards(data.rewards);}
     }
-    page.addEventListener("click",e=>{const b=e.target.closest("[data-progress-tab]");if(b)choose(b.dataset.progressTab);});
-    el("aqDailyClaim").onclick=()=>action("/daily",{},"تمت إضافة المكافأة اليومية إلى حسابك.");
-    el("aqStyleSave").onclick=()=>action("/cosmetics",{frame:el("aqFrameStyle").value,card:el("aqCardStyle").value,entry:el("aqEntryStyle").value},"تم حفظ تصميم حسابك.");
-    for(const id of ["aqFrameStyle","aqCardStyle","aqEntryStyle"])el(id).addEventListener("change",preview);
-    return {visit(next){if(next){active=true;load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;busy=false;el("aqLeaderboard").replaceChildren();el("aqHistory").replaceChildren();status("");choose("rank");}};
+    page.addEventListener("click",e=>{
+      const b=e.target.closest("[data-progress-tab]");if(b){choose(b.dataset.progressTab);return;}
+      const reward=e.target.closest("[data-claim-reward]");if(reward&&!reward.disabled)action(reward.dataset.claimReward);
+    });
+    setInterval(()=>{if(active&&!busy&&!document.hidden)load();},60000);
+    return {visit(next){if(next){active=true;load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;busy=false;for(const id of ["aqLeaderboard","aqHistory","aqRewardList","aqStyleMilestones"])el(id).replaceChildren();el("aqProgressSummary").hidden=true;status("");choose("rank");}};
   };
 })();

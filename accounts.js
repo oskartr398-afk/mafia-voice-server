@@ -3,6 +3,7 @@ const { promisify } = require("node:util");
 const express = require("express");
 const { pool, transaction } = require("./database");
 const { canUseName, resolvePublicId, withPublicId } = require("./identity");
+const { cosmeticsFor, progressFor } = require("./public/progression-rules");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -117,7 +118,11 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
   }, (req,res,next)=>(req.path==="/profile/avatar"?avatarJson:smallJson)(req,res,next));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   api.use((req, res, next) => getSession(req).then(session => { req.session = session; next(); }, next));
-  function profileResult(profile) { return { profile: withPublicId(profile), roomId: profile ? lastRoom(profile.id) : null }; }
+  function profileResult(profile) {
+    if(!profile)return {profile:null,roomId:null};
+    const cosmetics=cosmeticsFor(profile);
+    return {profile:withPublicId({...profile,progress:progressFor(profile.xp),frame_style:cosmetics.frameStyle,card_style:cosmetics.cardStyle,entry_style:cosmetics.entryStyle}),roomId:lastRoom(profile.id)};
+  }
   function enforceReservedName(name, req) {
     if (!canUseName(name, req.session?.profile.id)) fail(409, "هذا الاسم محجوز لحساب آخر. اختر اسماً مختلفاً.");
   }

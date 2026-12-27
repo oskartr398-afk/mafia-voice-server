@@ -1,7 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const gameFx=window.createMafiaGameFx();
-  const safeStyle=v=>["classic","gold","aqua","crimson","royal"].includes(v)?v:"classic";
+  const progressionRules=window.MafiaProgressionRules;
+  const safeStyle=v=>Object.hasOwn(progressionRules.STYLE_LEVELS,v)?v:"classic";
   let ws, room = null, playerId = "", myName = "", micOn = false, toastTimer;
   let connecting = null;
   let pendingEndTurn = "";
@@ -287,7 +288,7 @@
     function renderPlayer(p) {
       const row=node("div"); row.className="aq-admin-player";
       row.append(node("strong",p.name),node("small",(p.publicId||p.id)+" · "+(p.registered?"مسجّل":"ضيف")),
-        node("small","المستوى "+(1+Math.floor(p.xp/100))+" · XP "+p.xp+" · "+p.wins+" فوز / "+p.losses+" خسارة"),
+        node("small","المستوى "+progressionRules.levelOf(p.xp)+" · XP "+p.xp+" · "+p.wins+" فوز / "+p.losses+" خسارة"),
         node("small",p.owner?"حساب المالك":p.suspended?"حساب موقوف":p.play_banned?"محظور من اللعب":"نشط"));
       if (!p.owner) {
         const actions=node("div"); actions.className="aq-admin-actions";
@@ -337,18 +338,18 @@
     ownerAdmin.sync();
     supportPanel.sync();
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
-    const level = 1 + Math.floor(xp / 100);
-    $("eliteRank").dataset.rank=level>=30?"royal":level>=20?"crimson":level>=10?"aqua":level>=5?"gold":"classic";
+    const progress=progressionRules.progressFor(xp),level=progress.level;
+    $("eliteRank").dataset.rank=progress.style;
     document.querySelector(".elite-avatar").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
     document.querySelector(".aq-home-portrait").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
-    $("eliteRank").textContent = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
-    $("eliteProgress").style.width = (xp % 100) + "%";
+    $("eliteRank").textContent = progress.rank;
+    $("eliteProgress").style.width = progress.percent + "%";
     $("eliteWins").textContent = wins;
     $("eliteLosses").textContent = losses;
     $("eliteRate").textContent = wins + losses ? Math.round(100 * wins / (wins + losses)) + "%" : "—";
     $("profileName").textContent = currentProfile?.name || "لاعب";
     $("profileId").textContent = currentProfile?.publicId || playerId;
-    $("profileLevel").textContent = "المستوى " + level + " · XP " + xp;
+    $("profileLevel").textContent = "المستوى " + level + " / 120 · " + xp.toLocaleString("en-US") + " XP" + (progress.maxed?" · MAX":" · متبقي "+progress.remaining.toLocaleString("en-US")+" XP");
     const showLegacy = Boolean(legacyStats && (legacyStats.xp || legacyStats.wins || legacyStats.losses) && localStorage.getItem("mafiaLegacyOwner") === playerId);
     $("legacyStats").hidden = !showLegacy;
     if (showLegacy) $("legacyStats").textContent = "سجل هذا الجهاز قبل التحديث · " + (legacyStats.wins || 0) + " فوز · " + (legacyStats.losses || 0) + " خسارة · " + (legacyStats.xp || 0) + " XP";

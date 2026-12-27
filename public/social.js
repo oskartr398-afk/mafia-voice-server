@@ -191,7 +191,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     royalDialog.classList.toggle("aq-player-royal",royal);
     royalDialog.setAttribute("aria-label","الملف الشخصي: "+info.name);
     const avatar = royalNode("div", "aq-player-portrait", info.name.slice(0,1).toUpperCase());
-    avatar.dataset.frameStyle=["classic","gold","aqua","crimson","royal"].includes(info.profile.frameStyle)?info.profile.frameStyle:"classic";
+    avatar.dataset.frameStyle=Object.hasOwn(window.MafiaProgressionRules.STYLE_LEVELS,info.profile.frameStyle)?info.profile.frameStyle:"classic";
     const validPhoto=typeof photo==="string"&&photo.startsWith("data:image/jpeg;base64,");
     if(royal||validPhoto){
       const image=royalNode("img","aq-royal-visitor-avatar");
@@ -202,8 +202,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const body = royalNode("div", "aq-royal-visitor-body");
     const title = royalNode("strong", "aq-royal-title"+(royal?" aq-royal-signature":""), info.name);
     const id = royalNode("span", "aq-royal-visitor-id"+(royal?" aq-royal-signature":""), info.publicId);
-    const level = 1 + Math.floor(Number(xp) / 100);
-    const rank = level >= 30 ? "زعيم المافيا" : level >= 20 ? "العرّاب" : level >= 10 ? "قائد العصابة" : level >= 5 ? "محترف" : "مبتدئ";
+    const tier=window.MafiaProgressionRules.progressFor(xp),level=tier.level,rank=tier.rank;
     const stats = royalNode("div", "aq-royal-visitor-stats");
     for (const [label, value] of [["XP",xp],["انتصارات",wins],["خسائر",losses],["نسبة الفوز",wins+losses?Math.round(100*wins/(wins+losses))+"%":"—"]]) {
       const cell = royalNode("div");
@@ -215,7 +214,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     body.append(id,royalNode("span","",rank+" · المستوى "+level));
     if(!royal){
       const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");
-      const amount=Math.max(0,Math.min(100,Number(xp)%100||0));
+      const amount=tier.percent;
       progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","التقدم نحو المستوى التالي");
       progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");
       progress.setAttribute("aria-valuenow",String(amount));fill.style.width=amount+"%";

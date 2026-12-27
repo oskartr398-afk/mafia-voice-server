@@ -1,5 +1,6 @@
 const { Pool } = require("pg");
 const { resolvePublicId } = require("./identity");
+const { xpForLevel } = require("./public/progression-rules");
 
 const ROOM_TTL = 6 * 60 * 60 * 1000;
 const pool = process.env.DATABASE_URL
@@ -77,6 +78,8 @@ async function initialize() {
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS daily_reward_date date;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS weekly_reward_date date;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS monthly_reward_date date;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS frame_style text NOT NULL DEFAULT 'classic';
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS card_style text NOT NULL DEFAULT 'classic';
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS entry_style text NOT NULL DEFAULT 'classic';
@@ -150,7 +153,7 @@ async function initialize() {
     // Keep all higher XP and scores intact on subsequent server starts.
     await client.query(
       "UPDATE aqua_players SET xp=$3 WHERE id=$1 AND login_name=$2 AND password_hash IS NOT NULL AND xp<$3",
-      [resolvePublicId("AQ-SVQPRO"), "svqpro", 9900]
+      [resolvePublicId("AQ-SVQPRO"), "svqpro", xpForLevel(100)]
     );
     await client.query("DELETE FROM aqua_rooms WHERE updated_at <= $1", [new Date(Date.now() - ROOM_TTL)]);
     return purgeLegacyGuests(client);

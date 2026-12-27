@@ -1,23 +1,81 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {availableStyle,cosmeticsFor,installProgression,levelOf}=require("../progression");
-test("rank cosmetics unlock at exact thresholds and never accept arbitrary values",()=>{
-  assert.equal(levelOf(0),1);assert.equal(levelOf(400),5);assert.equal(availableStyle("gold",399),false);
-  assert.equal(availableStyle("gold",400),true);assert.equal(availableStyle("royal",2899),false);
-  assert.equal(availableStyle("royal",2900),true);assert.equal(availableStyle("__proto__",9999),false);
-  assert.deepEqual(cosmeticsFor({xp:400,frame_style:"gold",card_style:"royal",entry_style:"bad"}),{frameStyle:"gold",cardStyle:"classic",entryStyle:"classic"});
+const {availableStyle,cosmeticsFor,installProgression,levelOf,xpForLevel,progressFor,STYLE_LEVELS,MAX_LEVEL,REWARDS}=require("../progression");
+const browserRules=require("../public/progression-rules");
+function harness(database){
+  const routes=new Map(),notices=[];
+  installProgression({get:(p,f)=>routes.set(p,f),post:(p,f)=>routes.set(p,f)},{route:f=>f,fail:(status,message)=>{throw Object.assign(new Error(message),{status});},limited:()=>{},notify:(id,p)=>notices.push([id,p]),database});
+  const req={session:{profile:{id:"AQ-00000001"}}};
+  return {routes,notices,req,async call(path,body){let result;await routes.get("/progression"+path)({...req,body},{json:v=>result=v});return result;}};
+}
+test("shared curve caps at 120 and costs rise steeply after 45",()=>{
+  assert.equal(levelOf(0),1);assert.equal(xpForLevel(45),4400);
+  assert.equal(xpForLevel(46)-xpForLevel(45),500);
+  assert.equal(MAX_LEVEL,120);assert.equal(levelOf(999999999),120);
+  for(let l=2;l<=120;l++){assert.equal(levelOf(xpForLevel(l)),l);assert.equal(levelOf(xpForLevel(l)-1),l-1);}
+  const cost=l=>xpForLevel(l+1)-xpForLevel(l);
+  for(let l=46;l<120;l++)assert.ok(cost(l)>cost(l-1));
+  assert.ok(cost(119)>8500);assert.equal(progressFor(xpForLevel(120)).percent,100);
+  const middle=progressFor(4650);assert.equal(middle.level,45);assert.equal(middle.remaining,250);assert.equal(middle.percent,50);
+  assert.equal(browserRules.levelOf(12345),levelOf(12345));
 });
-test("daily reward is guarded by one atomic database update and duplicate claim is refused",async()=>{
-  const routes=new Map(),notices=[];let claimed=false;
-  const database={query:async(sql,args)=>{assert.match(sql,/daily_reward_date IS DISTINCT FROM/);assert.deepEqual(args,["AQ-00000001",25]);if(claimed)return {rowCount:0,rows:[]};claimed=true;return {rowCount:1,rows:[{xp:25,day:"2026-12-26"}]};}};
-  const api={get:(p,f)=>routes.set(p,f),post:(p,f)=>routes.set(p,f)};
-  installProgression(api,{route:f=>f,fail:(status,message)=>{throw Object.assign(new Error(message),{status});},limited:()=>{},notify:(id,p)=>notices.push([id,p]),database});
-  const req={session:{profile:{id:"AQ-00000001"}}};let response;const res={json:v=>response=v};
-  await routes.get("/progression/daily")(req,res);assert.equal(response.reward,25);assert.equal(notices.length,1);
-  await assert.rejects(()=>routes.get("/progression/daily")(req,res),e=>e.status===409);assert.equal(notices.length,1);
+test("cosmetics auto-equip only the highest unlocked tier, ignoring stored selections",()=>{
+  for(const [style,l] of Object.entries(STYLE_LEVELS)){
+    assert.equal(availableStyle(style,xpForLevel(l)),true);
+    if(l>1)assert.equal(availableStyle(style,xpForLevel(l)-1),false);
+    assert.deepEqual(cosmeticsFor({xp:xpForLevel(l),frame_style:"royal",card_style:"classic",entry_style:"bad"}),{frameStyle:style,cardStyle:style,entryStyle:style});
+  }
+  assert.equal(availableStyle("__proto__",999999),false);
+  assert.equal(cosmeticsFor({xp:0,frame_style:"legendary"}).frameStyle,"classic");
 });
-test("cosmetics update sends required XP threshold to the server database",async()=>{
-  const routes=new Map();const database={query:async(sql,args)=>{assert.match(sql,/xp >=/);assert.equal(args[4],2900);return {rowCount:0,rows:[]};}};
-  installProgression({get:(p,f)=>routes.set(p,f),post:(p,f)=>routes.set(p,f)},{route:f=>f,fail:(status,message)=>{throw Object.assign(new Error(message),{status});},limited:()=>{},notify:()=>{},database});
-  await assert.rejects(()=>routes.get("/progression/cosmetics")({session:{profile:{id:"AQ-00000001"}},body:{frame:"royal",card:"classic",entry:"gold"}},{}),e=>e.status===403);
+test("daily, weekly and monthly claims each use an atomic SQL update with server-only XP and period eligibility",async()=>{
+  let xp=0,notices=0;const claimed=new Set();
+  const fake={query:async(sql,args)=>{
+    assert.match(sql,/UPDATE aqua_players p SET xp=p.xp\+\$2/);
+    assert.match(sql,/IS DISTINCT FROM/);
+    assert.match(sql,/Asia\/Dubai/);
+    const type=Object.keys(REWARDS).find(key=>sql.includes("SET xp=p.xp+$2,"+key+"_reward_date="));
+    assert.ok(type);
+    const r=REWARDS[type];assert.equal(args[0],"AQ-00000001");assert.equal(args[1],r.xp);
+    if(r.required){assert.equal(args[2],r.required);assert.match(sql,/count\(\*\) FROM aqua_results/);assert.match(sql,/finished_at >=/);assert.match(sql,/finished_at </);}
+    if(type==="weekly")assert.match(sql,/date_trunc\('week'/);
+    if(type==="monthly")assert.match(sql,/date_trunc\('month'/);
+    if(claimed.has(type))return {rowCount:0,rows:[]};
+    claimed.add(type);xp+=r.xp;return {rowCount:1,rows:[{xp,day:"2026-12-27"}]};
+  }};
+  const h=harness(fake);
+  for(const [key,r] of Object.entries(REWARDS)){
+    const a=await h.call("/"+key,{xp:999999,required:0});
+    assert.equal(a.reward,r.xp);assert.equal(a.progress.level,levelOf(a.xp));
+    await assert.rejects(()=>h.call("/"+key),e=>e.status===409);
+  }
+  assert.equal(xp,675);assert.equal(h.notices.length,3);
+});
+test("weekly/monthly cannot be awarded before the real-match requirement",async()=>{
+  const h=harness({query:async(sql,args)=>{assert.match(sql,/>= \$3/);assert.ok([5,20].includes(args[2]));return{rowCount:0,rows:[]};}});
+  await assert.rejects(()=>h.call("/weekly"),e=>e.status===409);
+  await assert.rejects(()=>h.call("/monthly"),e=>e.status===409);
+  assert.equal(h.notices.length,0);
+});
+test("progression status exposes current period counts and unlocked server cosmetics",async()=>{
+  const xp=xpForLevel(45);
+  const h=harness({query:async(sql)=>{
+    if(sql.includes("LIMIT 100"))return{rows:[{id:"AQ-00000001",name:"TestPlayer",wins:7,losses:2,xp}]};
+    if(sql.includes("LIMIT 50"))return{rows:[]};
+    assert.match(sql,/weekly_games/);assert.match(sql,/monthly_games/);
+    return {rows:[{xp,daily_claimed:true,daily_day:"2026-12-27",weekly_claimed:false,weekly_games:5,monthly_claimed:false,monthly_games:3}]};
+  }});
+  const result=await h.call("");
+  assert.equal(result.level,45);assert.equal(result.maxLevel,120);
+  assert.equal(result.rewards.daily.ready,false);
+  assert.equal(result.rewards.weekly.ready,true);
+  assert.equal(result.rewards.monthly.ready,false);
+  assert.equal(result.cosmetics.frameStyle,"crimson");
+  assert.equal(result.leaderboard[0].level,45);
+});
+test("legacy customization requests cannot choose another style, even an unlocked one",async()=>{
+  const h=harness({query:async(sql)=>{assert.match(sql,/SELECT xp/);return {rowCount:1,rows:[{xp:xpForLevel(45)}]};}});
+  await assert.rejects(()=>h.call("/cosmetics",{frame:"royal",card:"crimson",entry:"gold"}),e=>e.status===403);
+  await assert.rejects(()=>h.call("/cosmetics",{frame:"classic",card:"classic",entry:"classic"}),e=>e.status===403);
+  assert.deepEqual((await h.call("/cosmetics",{frame:"crimson",card:"crimson",entry:"crimson"})).cosmetics,{frameStyle:"crimson",cardStyle:"crimson",entryStyle:"crimson"});
 });
