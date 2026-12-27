@@ -69,3 +69,35 @@ dialog.aq-player-visitor>.aq-entrance{background:radial-gradient(ellipse,#030814
 .aq-developer-label>span{font:700 9px/1.1 Georgia,serif;letter-spacing:1.4px;color:#fff2ce}
 #eliteRank .aq-developer-label{font-size:11px}
 #eliteRank .aq-developer-label>span{font-size:8px}
+
+/* Founder edition */
+#appDashboard #eliteProfile.imperial,dialog.aq-player-visitor .imperial{
+ position:relative;isolation:isolate;border-color:#daae62!important;
+ background:linear-gradient(180deg,#03061042,#080910bf 45%,#090e18 78%),url('/cinema/city.webp') center top/cover no-repeat!important
+}
+.imperial::before,.imperial::after{
+ content:"";position:absolute;pointer-events:none;inset:0 0 25%;border-radius:inherit;z-index:-1;mask-image:linear-gradient(#000 40%,transparent)
+}
+.imperial::before{background:repeating-linear-gradient(101deg,transparent 0 20px,#a1d9ff49 21px,transparent 22px) 0 0/113px 79px;mask-image:repeating-linear-gradient(175deg,transparent 0 23px,#0008 35px,transparent 40px);animation:impRain .7s linear infinite}
+.imperial::after{background:radial-gradient(ellipse at 10% 20%,#89d6ff66,transparent 65%),radial-gradient(ellipse at 85% 50%,#e7a77730,transparent 60%);filter:blur(8px);animation:impSky 9s infinite}
+@keyframes impRain{to{background-position:-15px 79px;mask-position:0 80px}}
+@keyframes impSky{0%,65%,79%,100%{opacity:.13;transform:translateX(0)}35%{opacity:.48;transform:translateX(-3%)}70%{opacity:.9}}
+.founder-number,.imperial .elite-kicker{color:#ffdc93!important;letter-spacing:2px;font:700 11px Georgia;direction:ltr}
+body .founder-name,#eliteProfile.imperial #profileName,#homePlayerName.founder-name,#playersGrid .aq-royal-player>b,.imperial-msg b,.imperial-entry .aq-crest-title strong{
+ background:linear-gradient(110deg,#ffce73 25%,#fff5cc 40%,#ff495c 53%,#ffe29c 70%) 100% 50%/240% 100% text!important;
+ color:#ffda82!important;-webkit-text-fill-color:transparent!important;animation:impName 4s ease-in-out infinite!important
+}
+@keyframes impName{50%{background-position:0 50%}}
+.founder-name::after,#playersGrid .aq-royal-player>b::after,.imperial-msg b::after{
+ content:"✓";display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:.3em;width:1.2em;height:1.2em;border-radius:50%;font:900 .7em/1 system-ui;background:linear-gradient(145deg,#fff6b7,#de921c);color:#291503;-webkit-text-fill-color:#291503;text-shadow:none
+}
+body .imperial-msg{background:linear-gradient(115deg,#211a12,#06080d 65%)!important;border:1px solid #c29652aa!important;border-radius:12px;padding:8px 11px;color:#fff5df!important}
+#roomView #playersGrid .player-card.aq-royal-player.speaking:not(.dead):not(.aq-seat-concealed){animation:impVoice 1.1s ease-out infinite!important}
+@keyframes impVoice{0%{box-shadow:0 0 0 1px #ffe498,0 0 0 4px #ff374f99}100%{box-shadow:0 0 0 8px #ffc54800,0 0 0 15px #ff374f00}}
+.imperial-entry .aq-plume{animation-duration:1.15s;filter:drop-shadow(0 3px 5px #f467244d)}
+.founder-call{color:#ffebbe;font:600 13px/1.4 system-ui;text-shadow:0 1px 5px black}
+.founder-spark{position:absolute;top:55%;left:50%;width:3px;height:3px;background:#fff4af;box-shadow:0 0 5px 1px #ff9c25;border-radius:50%;opacity:0;animation:impSpark 1.5s ease-out both}
+@keyframes impSpark{15%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+@media(prefers-reduced-motion:reduce){
+ body .imperial::before,body .imperial::after,body .founder-name,#eliteProfile.imperial #profileName,#homePlayerName.founder-name,#playersGrid .aq-royal-player>b,.imperial-msg b,.imperial-entry .aq-crest-title strong,#roomView #playersGrid .player-card.aq-royal-player.speaking:not(.dead):not(.aq-seat-concealed){animation:none!important}
+}

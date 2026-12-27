@@ -209,8 +209,13 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       cell.append(royalNode("strong", "", value), royalNode("small", "", label));
       stats.append(cell);
     }
+    if(royal){
+      title.classList.add("founder-name");
+      body.classList.add("imperial");
+      body.append(royalNode("small","founder-number","FOUNDER #0001"));
+    }
     body.append(avatar,title);
-    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
+    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature",royal?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP"));body.append(tag);}
     const visitorRank=royalNode("span","");
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
     body.append(id,visitorRank);
@@ -245,13 +250,13 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
-    window.rankFX.frame(avatar,avatar.dataset.frameStyle);
+    window.rankFX.frame(avatar,avatar.dataset.frameStyle,info.id);
   }
   function friendRow(person, relation) {
     rows.set(person.id, person);
     const row = document.createElement("div"); row.className = "friend-row";
     const info = document.createElement("div");
-    const name = document.createElement("strong"); name.textContent = person.name;
+    const name = document.createElement("strong"); name.textContent = person.name;name.classList.toggle("founder-name",person.id==="AQ-0B4A5585");
     const code = document.createElement("small"); code.dir = "ltr"; code.textContent = person.publicId || person.id;
     info.append(name, code);
     const buttons = document.createElement("div"); buttons.className = "friend-actions";
@@ -321,7 +326,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       thread = person; firstMessage = null; oldPage = false; pendingMessage = null;
       el("directText").value = "";
       el("directMessages").replaceChildren();
-      el("dmName").textContent = person.name;
+      el("dmName").textContent = person.name;el("dmName").classList.toggle("founder-name",person.id==="AQ-0B4A5585");
       views(); await loadMessages().catch(e => status(e.message)); return;
     }
     button.disabled = true;
@@ -330,7 +335,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     finally { button.disabled = false; }
   });
   function bubble(message) {
-    const line = document.createElement("div"); line.className = "dm-line" + (message.sender === profile.id ? " mine" : "");
+    const line = document.createElement("div"); line.className = (message.sender==="AQ-0B4A5585"?"imperial-msg ":"")+"dm-line" + (message.sender === profile.id ? " mine" : "");
     line.dataset.message = message.id;
     const body = document.createElement("span"); body.textContent = message.body;
     const time = document.createElement("time"); time.dateTime = message.at;

@@ -89,7 +89,7 @@
       for(const r of result.leaderboard||[]){
         const row=text("div","","aq-progress-row"+(r.self?" self":""));
         const no=text("strong","#"+r.rank,"aq-rank-number");const details=text("div","","aq-progress-detail"),level=r.level??rules.levelOf(r.xp);
-        details.append(text("b",r.name),text("small",rules.rankName(level)+" · مستوى "+level));
+        details.append(text("b",r.name,r.publicId==="AQ-SVQPRO"?"founder-name":""),text("small",rules.rankName(level)+" · مستوى "+level));
         row.append(no,details,text("strong",r.wins+" فوز","aq-win-count"));rank.append(row);
       }
       if(!rank.children.length)rank.append(text("p","لا يوجد لاعبون مؤهلون بعد.","aq-progress-note"));

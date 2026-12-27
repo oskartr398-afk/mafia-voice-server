@@ -79,3 +79,24 @@ test("cinematic preview, one entrance on join, no repeat on mic or entry into ni
  me.micOn=true;window.rankFX.room(r,"A");assert.equal(seen.length,2);
  r.phase="night";window.rankFX.room(r,"A");assert.ok(seen[1].removed);
 });
+test("founder entrance and gem frame are reserved for the founder ID",()=>{
+ const file=fs.readFileSync(path.join(__dirname,"../public/arrival.js"),"utf8");
+ const seen=[],paint=new Proxy({},{get:()=>()=>{}});
+ const createElement=()=>({dataset:{},style:{},children:[],setAttribute(){},append(...nodes){this.children.push(...nodes)},remove(){this.removed=true},querySelector(){return null},getContext:()=>paint});
+ const window={MafiaProgressionRules:rules};
+ const c={window,document:{createElement,body:{append:n=>seen.push(n)},addEventListener(){},getElementById(){return null}},matchMedia:()=>({matches:true}),localStorage:{getItem:()=>"off"},requestAnimationFrame:()=>1,setTimeout:()=>1,clearTimeout(){}};
+ vm.runInNewContext(file,c);
+ const founder={id:"AQ-0B4A5585",name:"SVQPRO",frame_style:"legendary"};
+ window.rankFX.preview(founder);
+ assert.match(seen[0].className,/imperial-entry/);
+ assert.equal(seen[0].children[0].children.filter(n=>n.className==="founder-spark").length,20);
+ assert.equal(seen[0].children[1].children[0].textContent,"وصل مؤسس المدينة");
+ const avatar=createElement();window.rankFX.frame(avatar,"legendary",founder.id);
+ assert.equal(avatar.children[0].imperial,true);
+ for(const id of ["AQ-CED3CC89","AQ-12345678"]){
+  window.rankFX.preview({...founder,id});
+  assert.equal(seen.at(-1).className,"aq-entrance");
+  const otherAvatar=createElement();window.rankFX.frame(otherAvatar,"legendary",id);
+  assert.equal(otherAvatar.children[0].imperial,false);
+ }
+});

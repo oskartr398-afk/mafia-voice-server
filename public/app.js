@@ -113,7 +113,7 @@
     ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. اضغط «العب الآن مع العالم» لإنشاء أول غرفة.</div>';
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
-      '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
+      '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble '+(item.playerId==="AQ-0B4A5585"?"imperial-msg":"")+'"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
     ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
     $("worldChatMessages").querySelectorAll(".aq-chat-avatar img").forEach(img=>{
       img.addEventListener("load",()=>img.classList.add("loaded"),{once:true});
@@ -235,6 +235,11 @@
     const hasRoyalEdition = isOwner || (profile?.registered === true && profile.royal_vip === true);
     $("eliteProfile").classList.toggle("aq-royal-profile", hasRoyalEdition);
     ownerProfileBadge.hidden = !hasRoyalEdition;
+    $("eliteProfile").classList.toggle("imperial",isOwner);
+    $("profileName").classList.toggle("founder-name",isOwner);
+    $("homePlayerName").classList.toggle("founder-name",isOwner);
+    $("eliteProfile").querySelector(".elite-kicker").textContent=isOwner?"FOUNDER #0001":"MAFIA DOSSIER";
+    ownerProfileBadgeText.textContent=isOwner?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP";
   }
   // This panel is only a UI convenience; the API verifies the authenticated owner separately.
   const ownerAdmin = (() => {
@@ -486,7 +491,7 @@
     refreshRemoteAudio();
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
     const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
-    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
+    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+(m.playerId==="AQ-0B4A5585"?" imperial-msg":"")+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     if(chatList.innerHTML!==chatMarkup){chatList.innerHTML=chatMarkup;if(chatAtBottom)chatList.scrollTop=chatList.scrollHeight;}
     fitRoomTable();
   }
