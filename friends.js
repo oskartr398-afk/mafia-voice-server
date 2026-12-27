@@ -21,13 +21,13 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
   api.get("/players/:id", route(async (req, res) => {
     limited("search:" + req.session.profile.id, 60, 60000);
     const ids = participants(req);
-    const { rows } = await pool.query(`SELECT p.id, p.name, p.xp, p.wins, p.losses, p.avatar_jpeg, p.frame_style, f.requested_by, f.accepted
+    const { rows } = await pool.query(`SELECT p.id, p.name, p.xp, p.wins, p.losses, p.avatar_jpeg, p.frame_style, p.royal_vip, f.requested_by, f.accepted
       FROM aqua_players p LEFT JOIN aqua_friends f ON ${pair}
       WHERE p.id=$2 AND p.login_name IS NOT NULL`, ids);
     if (!rows.length) fail(404, "ما لقينا حساب بهالمعرّف. تأكّد من الرمز مع صاحبك.");
     const { id, name, accepted, requested_by, xp, wins, losses, avatar_jpeg } = rows[0];
     const royal = publicIdFor(id) === "AQ-SVQPRO" ? { royalProfile: { xp, wins, losses } } : {};
-    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,avatar:avatar_jpeg||null,frameStyle:cosmeticsFor(rows[0]).frameStyle}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
+    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,royalVip:rows[0].royal_vip===true,avatar:avatar_jpeg||null,frameStyle:cosmeticsFor(rows[0]).frameStyle}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
   }));
   api.get("/players/:id/avatar", route(async(req,res)=>{
     const id=resolvePublicId(req.params.id);

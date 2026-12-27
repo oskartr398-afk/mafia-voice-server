@@ -210,7 +210,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       stats.append(cell);
     }
     body.append(avatar,title);
-    if(royal){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
+    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
     body.append(id,royalNode("span","",rank+" · المستوى "+level));
     if(!royal){
       const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");
