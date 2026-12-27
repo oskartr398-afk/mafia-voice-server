@@ -15,7 +15,10 @@ const SEASON="(date_trunc('month',now() AT TIME ZONE 'Asia/Dubai') AT TIME ZONE 
 const nextSeason="((date_trunc('month',now() AT TIME ZONE 'Asia/Dubai')+interval '1 month') AT TIME ZONE 'Asia/Dubai')";
 const prevSeason="((date_trunc('month',now() AT TIME ZONE 'Asia/Dubai')-interval '1 month') AT TIME ZONE 'Asia/Dubai')";
 const tally="count(*) FILTER (WHERE NOT r.abandoned AND r.won)::int*3+count(*) FILTER (WHERE NOT r.abandoned AND NOT r.won)::int";
-function cleanText(v,max){return typeof v==="string"?maskChat(v.normalize("NFKC").trim().replace(/\s+/g," ").slice(0,max)):"";}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CHAT_LIMIT=50;
+function seasonRankQuery(){return `WITH scores AS (SELECT p.id,p.name,${tally} AS points,count(*) FILTER(WHERE r.won AND NOT r.abandoned)::int AS wins FROM aqua_results r JOIN aqua_players p ON p.id=r.player_id WHERE r.finished_at>=${SEASON} AND r.finished_at<${nextSeason} AND NOT p.suspended AND NOT p.play_banned AND NOT r.abandoned GROUP BY p.id,p.name), ranked AS (SELECT *,row_number() OVER (ORDER BY points DESC,wins DESC,id)::int AS rank FROM scores) SELECT * FROM ranked WHERE rank<=30 OR id=$1 ORDER BY rank`; }
+function cleanText(v,max){return typeof v==="string"?Array.from(maskChat(Array.from(v.normalize("NFKC").trim().replace(/\s+/g," ")).slice(0,max).join(""))).slice(0,max).join(""):"";}
 function clanName(v){const n=cleanText(v,25);return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{2,24}$/u.test(n)?n:null;}
 // Freeze the previous month's podium once, using database time in Dubai.
 async function seasonPodium(transact=transaction){
@@ -38,7 +41,7 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
   const id=idof(req);limited("community:"+id,40,60000);
   const [period,leaders,clans,mine,stats,claimed,announcement,podium]=await Promise.all([
    database.query(`SELECT ${SEASON} AS start,${nextSeason} AS end`),
-   database.query(`SELECT p.id,p.name,${tally} AS points,count(*) FILTER(WHERE r.won AND NOT r.abandoned)::int AS wins FROM aqua_results r JOIN aqua_players p ON p.id=r.player_id WHERE r.finished_at>=${SEASON} AND NOT p.suspended AND NOT p.play_banned AND NOT r.abandoned GROUP BY p.id,p.name ORDER BY points DESC,wins DESC,p.id LIMIT 30`),
+   database.query(seasonRankQuery(),[id]),
    database.query(`SELECT c.id,c.name,c.emblem,c.owner_id,count(DISTINCT m.player_id)::int AS members,coalesce(${tally},0)::int AS points FROM aqua_clans c LEFT JOIN aqua_clan_members m ON m.clan_id=c.id LEFT JOIN aqua_players p ON p.id=m.player_id AND NOT p.suspended AND NOT p.play_banned LEFT JOIN aqua_results r ON r.player_id=p.id AND r.finished_at>=greatest(m.joined_at,${SEASON}) GROUP BY c.id ORDER BY points DESC,c.created_at LIMIT 50`),
    database.query("SELECT c.id,c.name,c.emblem,c.owner_id FROM aqua_clan_members m JOIN aqua_clans c ON c.id=m.clan_id WHERE m.player_id=$1",[id]),
    database.query("SELECT count(*) FILTER(WHERE won AND NOT abandoned)::int AS wins,count(*) FILTER(WHERE NOT abandoned)::int AS games,count(*) FILTER(WHERE mvp AND NOT abandoned)::int AS mvps FROM aqua_results WHERE player_id=$1",[id]),
@@ -53,7 +56,7 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
   const priorRank=podium.rows.find(p=>p.id===id)?.rank||0;
   const podiumKey="podium:"+new Date(podium.start).toISOString();
   const seasonReward=priorRank?{rank:priorRank,xp:[800,500,300][priorRank-1],claimed:claims.has(podiumKey)}:null;
-  res.json({season:period.rows[0],seasonReward,leaders:leaders.rows.map((p,i)=>({rank:i+1,name:p.name,publicId:publicIdFor(p.id),points:p.points,wins:p.wins,self:p.id===id})),clans:clans.rows.map(c=>({id:c.id,name:c.name,emblem:c.emblem,members:c.members,points:c.points})),membership:membership&&{id:membership.id,name:membership.name,emblem:membership.emblem,owner:membership.owner_id===id,members},achievements:ACHIEVEMENTS.map(a=>({...a,progress:metric[a.metric],claimed:claims.has(a.key),ready:metric[a.metric]>=a.required&&!claims.has(a.key)})),announcement:announcement.rows[0]||null,admin:isOwner(req.session.profile)});
+  res.json({season:period.rows[0],seasonReward,myRank:leaders.rows.find(p=>p.id===id)?.rank||null,leaders:leaders.rows.filter(p=>p.rank<=30).map(p=>({rank:p.rank,name:p.name,publicId:publicIdFor(p.id),points:p.points,wins:p.wins,self:p.id===id})),clans:clans.rows.map(c=>({id:c.id,name:c.name,emblem:c.emblem,members:c.members,points:c.points})),membership:membership&&{id:membership.id,name:membership.name,emblem:membership.emblem,owner:membership.owner_id===id,members},achievements:ACHIEVEMENTS.map(a=>({...a,progress:metric[a.metric],claimed:claims.has(a.key),ready:metric[a.metric]>=a.required&&!claims.has(a.key)})),announcement:announcement.rows[0]||null,admin:isOwner(req.session.profile)});
  }));
  api.post("/community/clans",route(async(req,res)=>{
   const id=idof(req);limited("clan:"+id,8,60000);
@@ -83,15 +86,41 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
    }else if(action==="create"){
     if(old)fail(409,"غادر عائلتك الحالية أولاً.");if(!name)fail(400,"اسم العائلة من 3 إلى 25 حرفاً دون رموز مسيئة.");
     if((await c.query("SELECT 1 FROM aqua_clans WHERE lower(name)=lower($1)",[name])).rowCount)fail(409,"اسم العائلة مستخدم.");
-    const clan=crypto.randomUUID();await c.query("INSERT INTO aqua_clans(id,name,emblem,owner_id) VALUES($1,$2,$3,$4)",[clan,name,emblem,id]);await c.query("INSERT INTO aqua_clan_members(clan_id,player_id) VALUES($1,$2)",[clan,id]);
+    const clan=crypto.randomUUID();await c.query("INSERT INTO aqua_clans(id,name,emblem,owner_id) VALUES($1,$2,$3,$4)",[clan,name,emblem,id]);await c.query("INSERT INTO aqua_clan_members(clan_id,player_id,joined_at) VALUES($1,$2,clock_timestamp())",[clan,id]);
    }else if(action==="join"){
     if(old)fail(409,"غادر عائلتك الحالية أولاً.");
-    const clan=req.body?.clanId;if(typeof clan!=="string"||!/^[0-9a-f-]{36}$/i.test(clan))fail(400,"عائلة غير صالحة.");
+    const clan=req.body?.clanId;if(typeof clan!=="string"||!UUID.test(clan))fail(400,"عائلة غير صالحة.");
     if(!(await c.query("SELECT 1 FROM aqua_clans WHERE id=$1",[clan])).rowCount)fail(404,"العائلة غير موجودة.");
     if(Number((await c.query("SELECT count(*) FROM aqua_clan_members WHERE clan_id=$1",[clan])).rows[0].count)>=30)fail(409,"العائلة ممتلئة.");
-    await c.query("INSERT INTO aqua_clan_members(clan_id,player_id) VALUES($1,$2)",[clan,id]);
+    await c.query("INSERT INTO aqua_clan_members(clan_id,player_id,joined_at) VALUES($1,$2,clock_timestamp())",[clan,id]);
    }else fail(400,"طلب غير صالح.");
   });res.json({ok:true});
+ }));
+ // The authenticated membership, never a client-supplied sender, controls all access.
+ api.get("/community/clan-chat",route(async(req,res)=>{
+  const id=idof(req),clan=req.query?.clanId;limited("clan-chat-read:"+id,30,60000);
+  if(typeof clan!=="string"||!UUID.test(clan))fail(400,"عائلة غير صالحة.");
+  const q=await database.query(`SELECT m.clan_id AS "clanId",msg.id::text AS id,msg.body,msg.created_at,p.name,msg.sender_id
+   FROM aqua_clan_members m LEFT JOIN LATERAL (
+    SELECT id,body,created_at,sender_id FROM aqua_clan_messages
+    WHERE clan_id=m.clan_id AND created_at>=m.joined_at ORDER BY id DESC LIMIT ${CHAT_LIMIT}
+   ) msg ON true LEFT JOIN aqua_players p ON p.id=msg.sender_id
+   WHERE m.player_id=$1 AND m.clan_id=$2 ORDER BY msg.id ASC`,[id,clan]);
+  if(!q.rows.length)fail(403,"دردشة العائلة لأعضائها فقط.");
+  res.json({clanId:q.rows[0].clanId,messages:q.rows.filter(r=>r.id!==null).map(r=>({id:r.id,body:r.body,createdAt:r.created_at,name:r.name||"Player",self:r.sender_id===id}))});
+ }));
+ api.post("/community/clan-chat",route(async(req,res)=>{
+  const id=idof(req),clan=req.body?.clanId,body=cleanText(req.body?.body,300);limited("clan-chat-send:"+id,12,60000);
+  if(typeof clan!=="string"||!UUID.test(clan)||!body)fail(400,"اكتب رسالة صالحة.");
+  await transact(async c=>{
+   // Serialize with leave/kick/join to reject a former member before insertion.
+   await c.query("SELECT pg_advisory_xact_lock(270028)");
+   const q=await c.query(`INSERT INTO aqua_clan_messages(clan_id,sender_id,body)
+    SELECT m.clan_id,m.player_id,$3 FROM aqua_clan_members m JOIN aqua_players p ON p.id=m.player_id
+    WHERE m.player_id=$1 AND m.clan_id=$2 AND NOT p.suspended RETURNING id`,[id,clan,body]);
+   if(!q.rowCount)fail(403,"دردشة العائلة لأعضائها فقط.");
+  });
+  res.json({ok:true});
  }));
  api.post("/community/achievement",route(async(req,res)=>{
   const id=idof(req);limited("achievement:"+id,15,60000);
@@ -134,4 +163,4 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
   else fail(400,"طلب غير صالح.");res.json({ok:true});
  }));
 }
-module.exports={install,ACHIEVEMENTS,clanName,seasonPodium};
+module.exports={install,ACHIEVEMENTS,clanName,seasonPodium,seasonRankQuery};

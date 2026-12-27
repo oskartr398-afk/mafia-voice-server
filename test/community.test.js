@@ -59,3 +59,53 @@ test("ordinary member cannot edit, remove or transfer a clan",async()=>{
  install(api,{route:f=>f,fail,limited(){},notify(){},transact});
  for(const action of ["edit","kick","transfer"])await assert.rejects(handlers.get("POST /community/clans")({session:{profile:{id:"AQ-12345678"}},body:{action}},{}),e=>e.status===403);
 });
+
+const clanId="63ea6280-62a3-4be9-8c1c-d71d25de33f2";
+function chatRoutes(opts={}){
+ const routes=new Map(),api={get:(p,h)=>routes.set("GET "+p,h),post:(p,h)=>routes.set("POST "+p,h)};
+ const fail=(status,msg)=>{throw Object.assign(Error(msg),{status})};
+ install(api,{route:f=>f,fail,limited(){},notify(){},...opts});return routes;
+}
+const chatUser={session:{profile:{id:"AQ-12345678",registered:true}}};
+test("clan chat returns only an authenticated member's recent messages, hides raw sender IDs",async()=>{
+ let args,sql;
+ const routes=chatRoutes({database:{query:async(q,a)=>{sql=q;args=a;return {rows:[{clanId,id:"43",body:"hello",created_at:"2026-12-27",name:"Anna",sender_id:"AQ-87654321"}]}}}});
+ let result;await routes.get("GET /community/clan-chat")({...chatUser,query:{clanId}},{json:d=>result=d});
+ assert.deepEqual(args,["AQ-12345678",clanId]);
+ assert.match(sql,/m\.player_id=\$1 AND m\.clan_id=\$2/);
+ assert.match(sql,/created_at>=m\.joined_at/);
+ assert.match(sql,/LIMIT 50/);
+ assert.deepEqual(result,{clanId,messages:[{id:"43",body:"hello",createdAt:"2026-12-27",name:"Anna",self:false}]});
+});
+test("nonmember or kicked member cannot read or send clan messages",async()=>{
+ const database={query:async()=>({rows:[]})};
+ const transact=async f=>f({query:async(sql)=>sql.includes("pg_advisory")?{rows:[]}:{rowCount:0}});
+ const routes=chatRoutes({database,transact});
+ await assert.rejects(routes.get("GET /community/clan-chat")({...chatUser,query:{clanId}},{}),e=>e.status===403);
+ await assert.rejects(routes.get("POST /community/clan-chat")({...chatUser,body:{clanId,body:"hello"}},{}),e=>e.status===403);
+ await assert.rejects(routes.get("GET /community/clan-chat")({...chatUser,query:{clanId:"bad"}},{}),e=>e.status===400);
+});
+test("clan chat filters profanity, caps length, and ignores fake sender",async()=>{
+ let insert,args,lock=false;
+ const routes=chatRoutes({transact:async f=>f({query:async(sql,a)=>{
+  if(sql.includes("pg_advisory")){lock=true;return {rows:[]};}
+  insert=sql;args=a;return {rowCount:1};
+ }})});
+ let result;await routes.get("POST /community/clan-chat")({...chatUser,body:{clanId,senderId:"AQ-87654321",body:" fuck "+("aq ".repeat(200))}},{json:d=>result=d});
+ assert.ok(lock);assert.match(insert,/SELECT m.clan_id,m.player_id,\$3/);
+ assert.equal(args[0],"AQ-12345678");assert.equal(args[1],clanId);
+ assert.ok(args[2].startsWith("****"));assert.ok(Array.from(args[2]).length<=300);
+ assert.deepEqual(result,{ok:true});
+ await assert.rejects(routes.get("POST /community/clan-chat")({...chatUser,body:{clanId,body:"  "}},{}),e=>e.status===400);
+});
+test("empty member chat is valid and returns no dummy row",async()=>{
+ const routes=chatRoutes({database:{query:async()=>({rows:[{clanId,id:null}]})}});
+ let result;await routes.get("GET /community/clan-chat")({...chatUser,query:{clanId}},{json:d=>result=d});
+ assert.deepEqual(result,{clanId,messages:[]});
+});
+test("season ranking computes all ranks before selecting leaderboard and self",()=>{
+ const sql=require("../community").seasonRankQuery();
+ assert.match(sql,/row_number\(\) OVER \(ORDER BY points DESC,wins DESC,id\)/);
+ assert.match(sql,/WHERE rank<=30 OR id=\$1/);
+ assert.match(sql,/NOT r.abandoned/);
+});

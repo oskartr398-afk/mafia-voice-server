@@ -154,6 +154,14 @@ async function initialize() {
       CREATE UNIQUE INDEX IF NOT EXISTS aqua_clan_name ON aqua_clans(lower(name));
       CREATE TABLE IF NOT EXISTS aqua_clan_members (clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE, player_id text PRIMARY KEY REFERENCES aqua_players(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now());
       CREATE INDEX IF NOT EXISTS aqua_clan_member_index ON aqua_clan_members(clan_id);
+      CREATE TABLE IF NOT EXISTS aqua_clan_messages (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE,
+        sender_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        body text NOT NULL CHECK(char_length(body) BETWEEN 1 AND 300),
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+      );
+      CREATE INDEX IF NOT EXISTS aqua_clan_chat_recent ON aqua_clan_messages(clan_id,id DESC);
       CREATE TABLE IF NOT EXISTS aqua_closed_seasons (season date PRIMARY KEY, closed_at timestamptz NOT NULL DEFAULT now());
       CREATE TABLE IF NOT EXISTS aqua_season_podium (season date NOT NULL REFERENCES aqua_closed_seasons(season) ON DELETE CASCADE, rank integer NOT NULL CHECK(rank BETWEEN 1 AND 3), player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, points integer NOT NULL, wins integer NOT NULL, PRIMARY KEY(season,rank), UNIQUE(season,player_id));
       CREATE TABLE IF NOT EXISTS aqua_achievement_claims (player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, achievement text NOT NULL, claimed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(player_id,achievement));

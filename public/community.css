@@ -40,3 +40,16 @@
 .aq-family-settings{display:grid;gap:7px;border-top:1px solid #7c6a4966;padding:8px 0}
 .aq-family-settings[open]>*{margin-bottom:6px}
 .aq-family-settings summary{cursor:pointer;color:#e7c68e}
+
+/* Members-only family chat */
+.aq-family-chat{height:clamp(180px,42dvh,360px);overflow:auto;overscroll-behavior:contain;padding:9px;display:flex;flex-direction:column;gap:8px;background:#07101b;border:1px solid #36596a;border-radius:10px;scrollbar-width:thin}
+.aq-family-message{align-self:flex-start;min-width:32%;max-width:88%;padding:8px 11px;border:1px solid #3d5b68;border-radius:11px;background:#122632}
+.aq-family-message.own{align-self:flex-end;background:#30251c;border-color:#97764a}
+.aq-family-message small{display:block;margin-bottom:4px;color:#a9dce9;overflow-wrap:anywhere}
+.aq-family-message.own small{color:#e6c787}
+.aq-family-compose{display:flex;align-items:stretch;gap:7px}
+.aq-family-compose input{flex:1;min-width:0;box-sizing:border-box}
+.aq-family-compose button{flex:0 0 auto}
+.aq-family-empty{text-align:center;color:#90a8b4!important;margin:auto!important}
+.aq-season-self{border-color:#79d3ed;background:linear-gradient(120deg,#15394b,#101a25);box-shadow:inset 0 0 16px #60c9ef16}
+.aq-season-self small{font-size:19px;font-weight:700;color:#b4edff}
