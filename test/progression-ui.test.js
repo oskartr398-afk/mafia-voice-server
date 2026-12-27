@@ -59,3 +59,16 @@ test("rank entrance runs once per seated player and returns on reconnect",()=>{
  player.connected=false;ctx.syncRankArrivals(ctx.grid);player.connected=true;ctx.syncRankArrivals(ctx.grid);
  assert.equal(announcements.length,2);
 });
+test("cinematic preview, one entrance on join, no repeat on mic or entry into night",()=>{
+ const file=fs.readFileSync(path.join(__dirname,"../public/arrival.js"),"utf8");
+ const seen=[],paint=new Proxy({},{get:()=>()=>{}});
+ const createElement=()=>({dataset:{},setAttribute(){},append(){},remove(){this.removed=true},querySelector(){return null},getContext:()=>paint});
+ const window={MafiaProgressionRules:rules};
+ const c={window,document:{createElement,body:{append:n=>seen.push(n)},addEventListener(){},getElementById(){return null}},matchMedia:()=>({matches:true}),localStorage:{getItem:()=>"off"},requestAnimationFrame:()=>1,setTimeout:()=>1,clearTimeout(){}};
+ vm.runInNewContext(file,c);
+ const me={id:"A",name:"Test",connected:true,frame_style:"dragon",entryStyle:"dragon"},r={id:"1",players:[me],phase:"lobby"};
+ window.rankFX.preview(me);assert.equal(seen[0].dataset.tier,"dragon");
+ window.rankFX.room(r,"A");assert.equal(seen.length,2);
+ me.micOn=true;window.rankFX.room(r,"A");assert.equal(seen.length,2);
+ r.phase="night";window.rankFX.room(r,"A");assert.ok(seen[1].removed);
+});

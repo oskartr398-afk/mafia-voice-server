@@ -335,6 +335,7 @@
   const supportPanel = createSupportPanel({getProfile:()=>currentProfile});
   function renderProfile() {
     renderOwnerProfile(currentProfile);
+    window.rankFX.profile(currentProfile);
     ownerAdmin.sync();
     supportPanel.sync();
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
@@ -396,7 +397,7 @@
       }
       seat.append(ring);
     }
-    if(crowned.length)toast("وصل صاحب عرش الخلود · "+crowned.join("، "));
+    if(crowned.length&&!globalThis.rankFX)toast("وصل صاحب عرش الخلود · "+crowned.join("، "));
   }
   function render() {
     if (!room) return;
@@ -431,6 +432,7 @@
       for(const old of existing.values())old.remove();grid.dataset.markup=markup;
     }
     syncRankArrivals(grid);
+    window.rankFX.room(room,playerId);
     grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
     const capacity=room.settings.maxPlayers;
     grid.dataset.capacity=String(capacity);
@@ -645,6 +647,7 @@
     $("remoteAudio").replaceChildren();
   }
   function resetMedia(){
+    window.rankFX.room(null);
     mediaReady=false;mediaEpoch++;cameraWanted=false;cameraRetryAt=0;cameraMutedAt=0;holdingTalk=micOn=false;
     if(localMicStream)localMicStream.getTracks().forEach(t=>t.stop());
     localMicStream=null;pauseCamera();clearPeers();retiredAttempts.clear();
@@ -1115,6 +1118,7 @@
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
   const progression=window.createProgressionPanel({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast});
   setHubPage("hubHomePage");
+  $("previewArrival").onclick=()=>window.rankFX.preview(currentProfile);
   const initialAccount = social.init();
   window.aqEnterFromCinema = async () => { await initialAccount; return social.resumeFromCinema(); };
 })();
