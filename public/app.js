@@ -113,7 +113,7 @@
     ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. اضغط «العب الآن مع العالم» لإنشاء أول غرفة.</div>';
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
-      '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
+      '<div class="world-chat-line'+(item.playerId===founderId?' aq-founder-message':'')+'"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
     ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
     $("worldChatMessages").querySelectorAll(".aq-chat-avatar img").forEach(img=>{
       img.addEventListener("load",()=>img.classList.add("loaded"),{once:true});
@@ -130,6 +130,7 @@
   }
   const photoKey = () => "mafiaAvatar:" + playerId;
   // A cosmetic signature for the registered owner; never infer it from a typed username.
+  const founderId = "AQ-0B4A5585";
   const ownerProfileStyle = document.createElement("style");
   ownerProfileStyle.textContent = `
     #eliteProfile.aq-royal-profile {
@@ -220,7 +221,43 @@
     .aq-royal-visitor .aq-royal-visitor-stats small { font-size:11px; color:#c5cbd5; }
     .aq-royal-visitor button { padding:10px 20px; border:1px solid #e9c479; border-radius:9px; background:#101b29; color:#ffe4a1; cursor:pointer; }
   `;
+  ownerProfileStyle.textContent += `
+    .aq-imperial-cover { position:relative; isolation:isolate; overflow:hidden; min-height:128px; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 35%,#9b25384d,transparent 58%),linear-gradient(180deg,#0b0b17 5%,#28141d 65%,#08090d); border-bottom:1px solid #d5a35589; }
+    .aq-imperial-cover[hidden]{display:none}
+    .aq-imperial-cover:before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#08090df5,transparent 70%),repeating-linear-gradient(105deg,transparent 0 23px,#dce8f522 24px,transparent 25px 52px); animation:aqImperialRain .95s linear infinite; }
+    .aq-imperial-cover:after { content:""; position:absolute; inset:37% 0 0; z-index:-1; background:repeating-linear-gradient(90deg,#18141b 0 12px,#08090e 12px 25px,#23202a 25px 34px,#0b0b10 34px 48px); clip-path:polygon(0 28%,6% 28%,6% 12%,12% 12%,12% 50%,19% 50%,19% 20%,24% 20%,24% 0,29% 0,29% 58%,38% 58%,38% 30%,45% 30%,45% 8%,49% 8%,49% 35%,55% 35%,55% 15%,62% 15%,62% 53%,70% 53%,70% 25%,76% 25%,76% 0,80% 0,80% 42%,89% 42%,89% 15%,96% 15%,96% 36%,100% 36%,100% 100%,0 100%); }
+    .aq-imperial-cover strong { direction:ltr; font-size:clamp(20px,5vw,36px); letter-spacing:3px; color:#ffe7a4; text-shadow:0 2px 6px #000,0 0 18px #ff9a37; text-align:center; }
+    .aq-imperial-cover small { display:block; font-size:10px; letter-spacing:2px; color:#ffe4a0; text-align:center; }
+    .aq-imperial-cover i{position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 77% 18%,#fff5cd88,transparent 55%);opacity:0;animation:aqImperialStorm 8s infinite}
+    .aq-founder-label { display:inline-flex; align-items:center; gap:7px; color:#ffdf91; border:1px solid #cf9a43; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; letter-spacing:.6px; background:#0b0b10; direction:ltr; }
+    .aq-founder-label[hidden]{display:none!important}
+    #eliteProfile.aq-founder-profile { background:radial-gradient(ellipse at 90% 0%,#591d2c 0%,transparent 55%),linear-gradient(140deg,#171014,#05080e);border-color:#e4b85e; }
+    #eliteProfile.aq-founder-profile #profileName:after,.aq-founder-visitor .aq-royal-title:after,.aq-royal-player>b:after { content:" ✦"; color:#ffd56b; -webkit-text-fill-color:#ffd56b; }
+    .aq-founder-visitor .aq-imperial-cover{width:calc(100% + 34px);margin:-17px -17px 4px;min-height:110px}
+    .aq-founder-visitor.aq-royal-visitor{border-color:#f6cb73;background:linear-gradient(145deg,#2c101b,#07080e)}
+    #roomView #playersGrid .player-card.aq-royal-player.speaking{--player-glow:#ffc550;box-shadow:0 0 0 2px #ffc550,0 0 19px #e92944,0 0 32px #ffc550!important}
+    #roomView #playersGrid .player-card.aq-royal-player.speaking .avatar:after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffcc63;box-shadow:0 0 14px #ff344d;animation:aqFounderVoice 1.1s ease-out infinite;pointer-events:none}
+    .aq-founder-message,.world-chat-line.aq-founder-message .aq-chat-bubble,.dm-line.aq-founder-message{background:#08090e!important;border:1px solid #d6aa54!important;color:#ffe8b7;box-shadow:0 0 9px #bc8e3c33;border-radius:12px}
+    .world-chat-line.aq-founder-message{background:none!important;border:0!important;box-shadow:none}
+    .aq-founder-message b{color:#ffd56b!important}
+    .aq-entrance.aq-founder-entrance .aq-crest-title{background:linear-gradient(130deg,#13090e,#06070a);border:1px solid #d6aa54;border-radius:12px;padding:10px 24px;color:#ffe19a}
+    .aq-entrance.aq-founder-entrance .aq-crest-title strong{color:#ffe19a;text-shadow:0 0 12px #fb2247}
+    @keyframes aqImperialRain{to{background-position:0 0,52px 115px}}
+    @keyframes aqImperialStorm{0%,74%,81%,100%{opacity:0}76%,79%{opacity:.7}}
+    @keyframes aqFounderVoice{from{transform:scale(1);opacity:.9}to{transform:scale(1.34);opacity:0}}
+    @media(prefers-reduced-motion:reduce){.aq-imperial-cover:before,.aq-imperial-cover i,#roomView #playersGrid .player-card.aq-royal-player.speaking .avatar:after{animation:none}}
+  `;
   document.head.append(ownerProfileStyle);
+  const imperialCover = document.createElement("div");
+  imperialCover.className = "aq-imperial-cover";
+  imperialCover.hidden = true;
+  imperialCover.innerHTML = '<i aria-hidden="true"></i><strong>SVQPRO<small>FOUNDER &amp; DEVELOPER EXCLUSIVE</small></strong>';
+  $("eliteProfile").prepend(imperialCover);
+  const founderLabel = document.createElement("span");
+  founderLabel.className = "aq-founder-label";
+  founderLabel.textContent = "✦ FOUNDER #0001";
+  founderLabel.hidden = true;
+  $("profileName").after(founderLabel);
   const ownerProfileBadge = document.createElement("span");
   ownerProfileBadge.className = "aq-royal-badge";
   const ownerProfileBadgeText = document.createElement("span");
@@ -234,6 +271,10 @@
       profile.publicId === "AQ-SVQPRO";
     const hasRoyalEdition = isOwner || (profile?.registered === true && profile.royal_vip === true);
     $("eliteProfile").classList.toggle("aq-royal-profile", hasRoyalEdition);
+    $("eliteProfile").classList.toggle("aq-founder-profile", isOwner);
+    imperialCover.hidden = !isOwner;
+    founderLabel.hidden = !isOwner;
+    ownerProfileBadgeText.textContent = isOwner ? "♛ IMPERIAL EDITION · DEVELOPER" : "♛ ROYAL EDITION · VIP";
     ownerProfileBadge.hidden = !hasRoyalEdition;
   }
   // This panel is only a UI convenience; the API verifies the authenticated owner separately.
@@ -355,7 +396,7 @@
     const showLegacy = Boolean(legacyStats && (legacyStats.xp || legacyStats.wins || legacyStats.losses) && localStorage.getItem("mafiaLegacyOwner") === playerId);
     $("legacyStats").hidden = !showLegacy;
     if (showLegacy) $("legacyStats").textContent = "سجل هذا الجهاز قبل التحديث · " + (legacyStats.wins || 0) + " فوز · " + (legacyStats.losses || 0) + " خسارة · " + (legacyStats.xp || 0) + " XP";
-    const photo = currentProfile?.avatar || (playerId && localStorage.getItem(photoKey()));
+    const photo = currentProfile?.avatar || (playerId && localStorage.getItem(photoKey())) || (currentProfile?.registered===true && currentProfile.id===founderId && currentProfile.publicId==="AQ-SVQPRO" ? "/svqpro-royal-cover-v2.png" : "");
     $("profileAvatar").hidden = !photo;
     $("profileAvatarFallback").hidden = Boolean(photo);
     if (photo) $("profileAvatar").src = photo;
@@ -486,7 +527,7 @@
     refreshRemoteAudio();
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
     const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
-    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
+    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+(m.playerId===founderId?' aq-founder-message':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     if(chatList.innerHTML!==chatMarkup){chatList.innerHTML=chatMarkup;if(chatAtBottom)chatList.scrollTop=chatList.scrollHeight;}
     fitRoomTable();
   }
