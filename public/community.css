@@ -33,3 +33,10 @@
 .aq-role-reveal{animation:aqRoleReveal .65s ease-out both}
 @keyframes aqRoleReveal{0%{transform:scale(.94) rotateX(45deg);opacity:.35;filter:brightness(.8)}55%{filter:brightness(1.4);opacity:1}100%{transform:none;filter:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.aq-role-reveal{animation:none}}
+.aq-family-badge{display:inline-block;align-self:center;max-width:100%;padding:5px 10px;border:1px solid #d7b16a;border-radius:7px;background:linear-gradient(135deg,#2d2017,#132330);color:#f8dda6;font-size:12px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.aq-family-badge[hidden]{display:none!important}
+.aq-family-actions{display:flex;gap:6px;justify-content:flex-end}
+.aq-family-actions button{font-size:11px;padding:5px 8px;min-height:30px}
+.aq-family-settings{display:grid;gap:7px;border-top:1px solid #7c6a4966;padding:8px 0}
+.aq-family-settings[open]>*{margin-bottom:6px}
+.aq-family-settings summary{cursor:pointer;color:#e7c68e}

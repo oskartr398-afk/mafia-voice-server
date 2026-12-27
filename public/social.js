@@ -220,6 +220,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const visitorRank=royalNode("span","");
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
     body.append(id,visitorRank);
+    if(info.profile.family)body.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
+    if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);body.append(report);}
     if(royal && tier.style==="legendary")body.append(royalNode("span","","المستوى "+level));
     const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
     demo.type="button";

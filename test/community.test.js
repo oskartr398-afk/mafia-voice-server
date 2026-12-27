@@ -30,3 +30,32 @@ test("summary is exposed only when ended, season scoring excludes abandons",()=>
  assert.match(db,/CASE WHEN r.abandoned THEN 0 WHEN r.won THEN 50 ELSE 15 END/);
  assert.match(db,/interval '10 minutes'/);
 });
+test("announcement and family badge return distinct database records",async()=>{
+ const handlers=new Map(),api={get:(p,h)=>handlers.set("GET "+p,h),post:(p,h)=>handlers.set("POST "+p,h)};
+ const calls=[],database={query:async(sql,args)=>{calls.push([sql,args]);return {rows:[sql.includes("aqua_announcements")?{id:1,body:"أهلاً بكم"}:{name:"Night Lords",emblem:"♠"}]}}};
+ install(api,{route:f=>f,fail(){},limited(){},notify(){},database});
+ let result;await handlers.get("GET /community/announcement")({session:{profile:{id:"AQ-12345678"}}},{json:d=>result=d});
+ assert.deepEqual(result,{announcement:{id:1,body:"أهلاً بكم"},family:{name:"Night Lords",emblem:"♠"}});
+ assert.equal(calls.length,2);assert.deepEqual(calls[1][1],["AQ-12345678"]);
+});
+test("podium snapshot freezes ranking even when the later leaderboard changes",async()=>{
+ const {seasonPodium}=require("../community");let closed=false,ranking=[{id:"a",points:20,wins:5},{id:"b",points:10,wins:2}],stored=[];
+ const transact=async f=>f({query:async(sql,args)=>{
+  if(sql.includes("to_char"))return {rows:[{season:"2026-11-01",start:new Date("2026-11-30T20:00:00Z")}]};
+  if(sql.includes("pg_advisory"))return {rows:[]};
+  if(sql.includes("INSERT INTO aqua_closed_seasons")){const existing=closed;closed=true;return {rowCount:existing?0:1};}
+  if(sql.includes("FROM aqua_results"))return {rows:ranking};
+  if(sql.includes("INSERT INTO aqua_season_podium")){stored.push({rank:args[1],id:args[2],points:args[3],wins:args[4]});return {rowCount:1};}
+  if(sql.includes("FROM aqua_season_podium"))return {rows:stored};
+  throw Error(sql);
+ }});
+ const first=await seasonPodium(transact);ranking=[{id:"c",points:50,wins:10}];const second=await seasonPodium(transact);
+ assert.deepEqual(first.rows,second.rows);assert.equal(second.rows[0].id,"a");
+});
+test("ordinary member cannot edit, remove or transfer a clan",async()=>{
+ const handlers=new Map(),api={get:(p,h)=>handlers.set("GET "+p,h),post:(p,h)=>handlers.set("POST "+p,h)};
+ const fail=(status,msg)=>{throw Object.assign(Error(msg),{status})};
+ const transact=async f=>f({query:async(sql)=>{if(sql.includes("pg_advisory"))return {rows:[]};if(sql.includes("owner_id"))return {rows:[{clan_id:"clan",owner_id:"AQ-87654321"}]};throw Error("unauthorized SQL: "+sql);}});
+ install(api,{route:f=>f,fail,limited(){},notify(){},transact});
+ for(const action of ["edit","kick","transfer"])await assert.rejects(handlers.get("POST /community/clans")({session:{profile:{id:"AQ-12345678"}},body:{action}},{}),e=>e.status===403);
+});
