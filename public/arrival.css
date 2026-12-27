@@ -258,3 +258,19 @@ dialog.aq-player-visitor .imperial .aq-royal-visitor-stats{width:calc(100% - 24p
 @media(prefers-reduced-motion:reduce){
  #eliteProfile.imperial .elite-header::before,#eliteProfile.imperial .elite-header::after,dialog.aq-player-visitor .imperial::before,dialog.aq-player-visitor .imperial::after{animation:none!important;opacity:.4}
 }
+
+/* Eleven capacities, arranged in three balanced rows. */
+#homeView #seatPicker{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:5px!important}
+#homeView #seatPicker .seat-option{grid-column:span 3;min-height:45px!important;padding:3px 1px!important}
+#homeView #seatPicker .seat-option:nth-child(n+9){grid-column:span 4}
+#homeView #seatPicker .seat-number{font-size:clamp(18px,4.6vw,25px)}
+#homeView #seatPicker .seat-label{font-size:9px!important}
+#roomView #playersGrid[data-crowded="true"]>.player-card{padding:2px!important}
+#roomView #playersGrid[data-crowded="true"]>.player-card>b{max-width:95%;font-size:clamp(8px,2.1vw,11px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomView #playersGrid[data-crowded="true"]>.player-card>small{font-size:clamp(6px,1.75vw,9px)!important;max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomView #playersGrid[data-crowded="true"]>.player-card>.aq-seat-number{font-size:8px;padding:0 3px;top:1px;right:1px}
+#roomView #playersGrid[data-crowded="true"] .aq-seat-extra{top:-12px;max-width:105%;white-space:nowrap}
+#roomView #playersGrid[data-crowded="true"] .aq-seat-role{font-size:7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:1px 2px}
+#roomView #playersGrid[data-crowded="true"] .aq-seat-role i{width:12px;height:12px;flex-shrink:0}
+#roomView #playersGrid[data-crowded="true"] .aq-seat-votes{font-size:9px;padding:1px 3px}
+#roomView #playersGrid[data-crowded="true"] .aq-insignia{inset:-12%!important;width:124%!important;height:124%!important}

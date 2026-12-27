@@ -443,7 +443,10 @@
     grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
     const capacity=room.settings.maxPlayers;
     grid.dataset.capacity=String(capacity);
-    const seatColors=["#ff3159","#24b9ff","#37f58b","#ffce42","#b56cff","#ff873b","#00f5df","#ff79ce","#a8ef42","#777bff","#ffb8a1","#e5f5ff"];const place=(el,seat)=>{el.style.setProperty("--seat-voice",seatColors[(seat-1)%12]||seatColors[0]);const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+42*Math.cos(a))+"%";el.style.top=(50+42*Math.sin(a))+"%";};
+    grid.dataset.crowded=String(capacity>=13);
+    grid.style.setProperty("--seat-size",(capacity<=12?21-(capacity-6)*.75:16.5-(capacity-12)*.5)+"%");
+    grid.style.setProperty("--camera-size",(capacity<=12?21-(capacity-6)*.75:16.5-(capacity-12)*.5)+"%");
+    const seatColors=["#ff3159","#24b9ff","#37f58b","#ffce42","#b56cff","#ff873b","#00f5df","#ff79ce","#a8ef42","#777bff","#ffb8a1","#e5f5ff","#76bbaf","#d4aaff","#ffaf55","#81b8fe"];const place=(el,seat)=>{el.style.setProperty("--seat-voice",seatColors[(seat-1)%seatColors.length]||seatColors[0]);const a=(seat-1)*2*Math.PI/capacity-Math.PI/2;el.style.left=(50+42*Math.cos(a))+"%";el.style.top=(50+42*Math.sin(a))+"%";};
     grid.dataset.capacity=capacity;
     for(const p of room.players){const el=Array.from(grid.children).find(e=>e.dataset.player===p.id);if(el)place(el,Number(p.seat)||room.players.indexOf(p)+1);}
     for(let seat=1;seat<=capacity;seat++){if(room.players.some((p,i)=>(Number(p.seat)||i+1)===seat))continue;const el=document.createElement("div");el.className="empty-seat";el.textContent="+";el.setAttribute("aria-label","مقعد فارغ "+seat);place(el,seat);grid.append(el);}
@@ -940,7 +943,7 @@
   });
   $("trainingBtn").addEventListener("click",async()=>{
     const btn=$("trainingBtn");btn.disabled=true;
-    try{await ensureConnection();const role=$("trainingRole").value,min={silencer:8,sniper:10,joker:12}[role]||6,maxPlayers=Math.max(min,Number($("maxPlayers").value)||6);localStorage.removeItem(roomKey());send("create_training",{settings:{maxPlayers},role});}
+    try{await ensureConnection();const role=$("trainingRole").value,min={silencer:7,sniper:10,joker:12}[role]||6,maxPlayers=Math.max(min,Number($("maxPlayers").value)||6);localStorage.removeItem(roomKey());send("create_training",{settings:{maxPlayers},role});}
     catch(e){toast(e.message);}finally{setTimeout(()=>btn.disabled=false,1500);}
   });
   $("elderRevealBtn").onclick=()=>{if(room?.canReveal)send("reveal_elder");};
@@ -1065,9 +1068,9 @@
     }
     catch(e) { toast("تعذر استعادة الغرفة السابقة. يمكنك إنشاء غرفة جديدة."); }
   });
-  const seatNames={4:"4 لاعبين",5:"5 لاعبين",6:"6 لاعبين",7:"7 لاعبين",8:"8 لاعبين",9:"9 لاعبين",10:"10 لاعبين",11:"11 لاعباً",12:"12 لاعباً"};
+  const seatNames=Object.fromEntries(Array.from({length:11},(_,i)=>[i+6,(i+6)+(i+6<=10?" لاعبين":" لاعباً")]));
   function chooseSeats(value){
-    const count=[6,8,10,12].includes(Number(value))?Number(value):6;
+    const n=Number(value),count=Number.isInteger(n)&&n>=6&&n<=16?n:6;
     $("maxPlayers").value=String(count);
     $("seatSummary").textContent=seatNames[count]||seatNames[6];
     document.querySelectorAll(".seat-option").forEach(button=>{

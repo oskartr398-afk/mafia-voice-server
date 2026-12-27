@@ -81,10 +81,14 @@ function roomFor(codeValue) {
   const key = clean(codeValue, 12).toUpperCase();
   return rooms.get(key);
 }
+function validCapacity(value) {
+  const count=Number(value);
+  return Number.isInteger(count)&&count>=6&&count<=16?count:6;
+}
 function makeRoom(hostId, settings = {}) {
   let roomCode;
   do { roomCode = code(); } while (rooms.has(roomCode) || writes.has(roomCode));
-  const maxPlayers = ([6,8,10,12].includes(Number(settings.maxPlayers)) ? Number(settings.maxPlayers) : 6);
+  const maxPlayers = validCapacity(settings.maxPlayers);
   const room = {
     id: roomCode, hostId, createdAt: Date.now(), updatedAt: Date.now(),
     settings: { maxPlayers, daySeconds: 35, discussionSeconds: Math.max(1, Math.min(180, Number(process.env.MAFIA_DISCUSSION_SECONDS)||60)), nightSeconds: 35, private: settings.private !== false },
@@ -105,6 +109,8 @@ function rolesFor(count) {
   const roles=["mafia","doctor","citizen_sniper","elder"];
   if(count>=7)roles.push("silencer");
   if(count>=10)roles.push("sniper");
+  if(count>=13)roles.push("mafia");
+  if(count>=16)roles.push("mafia");
   if(count===12&&JOKER_ENABLED)roles.push("joker");
   while(roles.length<count)roles.push("citizen");
   return roles;
@@ -374,8 +380,8 @@ function scheduleBots(room) {
 function makeTraining(pid,name,settings,requestedRole){
   const role=typeof requestedRole==="string"?requestedRole:"random";
   if(!["random","mafia","silencer","sniper","doctor","citizen_sniper","elder","citizen",...(JOKER_ENABLED?["joker"]:[])].includes(role))throw Error("اختر دوراً صالحاً للتدريب.");
-  const min={silencer:8,sniper:10,joker:12}[role]||6;
-  const count=Math.max(min,[6,8,10,12].includes(Number(settings?.maxPlayers))?Number(settings.maxPlayers):6);
+  const min={silencer:7,sniper:10,joker:12}[role]||6;
+  const count=Math.max(min,validCapacity(settings?.maxPlayers));
   const room=makeRoom(pid,{maxPlayers:count,private:true});
   room.training=true;room.trainingRole=role;
   room.players.push({id:pid,name,seat:1,alive:true,connected:true,ready:true,micOn:false,cameraOn:false,role:null});
@@ -398,7 +404,7 @@ function checkWinner(room) {
   return room.phase === "ended";
 }
 function fillSeats(room){
-  const names=["آدم","ليان","ريان","نور","سامر","جنى","كريم","تالا","يزن","ريم","مالك"];
+  const names=["آدم","ليان","ريان","نور","سامر","جنى","كريم","تالا","يزن","ريم","مالك","سليم","هنا","عمر","سارة"];
   let i=0;
   for(let seat=1;seat<=room.settings.maxPlayers;seat++)if(!room.players.some(p=>p.seat===seat))room.players.push({id:"BOT-"+crypto.randomBytes(6).toString("hex"),name:names[i++]+" · آلي",seat,bot:true,alive:true,connected:true,ready:true,micOn:false,cameraOn:false,role:null});
 }
