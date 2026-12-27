@@ -83,7 +83,7 @@ function rankLabel(node,id,tier,fallback){
 function play(){
  if(card||!queue.length||document.hidden)return;
  const p=queue.shift(),tier=p.entryStyle,n=Math.max(0,tiers.indexOf(tier));
- card=document.createElement('aside');card.className='aq-entrance';card.dataset.tier=tier;card.setAttribute('role','status');
+ card=document.createElement('aside');card.className='aq-entrance'+(p.id==='AQ-0B4A5585'?' aq-founder-entrance':'');card.dataset.tier=tier;card.setAttribute('role','status');
  const portrait=document.createElement('div'),img=document.createElement('img'),title=document.createElement('strong'),rank=document.createElement('b'),label=document.createElement('small');
  portrait.className='aq-medallion';portrait.textContent=p.name.slice(0,1);
  img.src=p.id==='AQ-0B4A5585'?'/svqpro-royal-cover-v2.png':'/api/players/'+encodeURIComponent(p.id)+'/avatar';img.alt='';img.onerror=()=>img.remove();portrait.append(img);
@@ -99,7 +99,10 @@ function play(){
  }
  crest.append(portrait);
  const caption=document.createElement('div');caption.className='aq-crest-title';
- caption.append(label,title,rank);card.append(crest,caption);
+ caption.append(label,title,rank);
+ if(p.id==='AQ-0B4A5585'){
+  const founder=document.createElement('span');founder.className='aq-founder-label';founder.textContent='✦ FOUNDER #0001';caption.append(founder);
+ }card.append(crest,caption);
  (p.previewHost || document.body).append(card);mount(portrait,tier);
  if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n);
