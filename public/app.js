@@ -5,7 +5,7 @@
   const safeStyle=v=>Object.hasOwn(progressionRules.STYLE_LEVELS,v)?v:"classic";
   let ws, room = null, playerId = "", myName = "", micOn = false, toastTimer;
   let connecting = null;
-  let pendingEndTurn = "";
+  let pendingEndTurn = "";let roleRevealKey="";
   let currentProfile = null;
   const roomKey = () => "mafiaAquaRoom:" + playerId;
   let localMicStream = null, localCameraStream = null, holdingTalk = false, micRequest = false, cameraRequest = false, audioUnlocked = false, cameraOn = false;
@@ -69,7 +69,7 @@
         if (socket !== ws) return;
         social.socketEvent(msg);
         supportPanel.socketEvent(msg);
-        if (msg.type === "room_state") { if(room?.id!==msg.room.id){resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
+        if (msg.type === "room_state") { if(room?.id!==msg.room.id){roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
         if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
@@ -412,7 +412,9 @@
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
     $("roomView").dataset.phase=room.phase;
-    gameFx.update(room);
+    gameFx.update(room);window.AquaCommunity?.summary(room);
+    if(room.phase==="lobby")roleRevealKey="";
+    if(room.myRole&&room.phase!=="ended"){const key=room.id+"|"+room.myRole;if(key!==roleRevealKey){roleRevealKey=key;const card=$("roleCard");card.classList.remove("aq-role-reveal");void card.offsetWidth;card.classList.add("aq-role-reveal");}}
     const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", discussion:"النهار · النقاش", defense:"فرصة التبرير", day:room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول", ended:"انتهت اللعبة" };
     $("phaseLabel").textContent = phaseNames[room.phase] || room.phase;
     $("roomSub").textContent = room.phase === "lobby" ? "شارك الرمز مع أصدقائك وانتظر انضمامهم." : "الجولة " + room.round + " · " + (room.phase === "night" ? "المدينة نائمة..." : room.phase === "discussion" ? "وقت النقاش" : room.phase === "defense" ? "فرصة التبرير" : room.phase === "day" ? "وقت التصويت" : room.winner === "town" ? "انتصار أهل المدينة" : "انتصار المافيا");
@@ -1026,7 +1028,7 @@
   });
   function setHubPage(pageId){
     renderProfile();
-    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage","progressionPage"];
+    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
@@ -1034,7 +1036,7 @@
     });
     $("appDashboard").dataset.hubActive=target;
     social.visit(target === "friendsPage");
-    progression.visit(target==="progressionPage");
+    progression.visit(target==="progressionPage");window.AquaCommunity?.visit(target==="communityPage");
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
 
     window.scrollTo({top:0,behavior:"instant"});
@@ -1089,7 +1091,7 @@
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   function showWelcome() {
-    progression.reset();gameFx.reset();
+    progression.reset();gameFx.reset();window.AquaCommunity?.reset();roleRevealKey="";
     clearTimeout(reconnectTimer); clearInterval(pingTimer);
     const oldSocket = ws; ws = null; connecting = null;
     if (oldSocket) oldSocket.close();

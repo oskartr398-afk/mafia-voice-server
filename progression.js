@@ -13,7 +13,7 @@ const REWARDS=Object.freeze({
 });
 const endOf=r=>"("+r.start+" + interval '"+r.step+"')::date";
 const boundary=date=>"("+date+"::timestamp AT TIME ZONE 'Asia/Dubai')";
-function gameRange(r){return "finished_at >= "+boundary("("+r.start+")")+" AND finished_at < "+boundary("("+endOf(r)+")");}
+function gameRange(r){return "NOT abandoned AND finished_at >= "+boundary("("+r.start+")")+" AND finished_at < "+boundary("("+endOf(r)+")");}
 function rewardState(p,key,r){
   const played=r.required?Number(p[key+"_games"])||0:0,claimed=Boolean(p[key+"_claimed"]);
   return {key,xp:r.xp,required:r.required,played,claimed,ready:!claimed&&played>=r.required,day:p[key+"_day"],reset:p[key+"_reset"]};
@@ -25,7 +25,7 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
       database.query(`SELECT id,name,wins,losses,xp FROM aqua_players
         WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned
         ORDER BY wins DESC,xp DESC,id ASC LIMIT 100`),
-      database.query(`SELECT won,side,winning_side,finished_at,rounds,player_count FROM aqua_results
+      database.query(`SELECT won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned FROM aqua_results
         WHERE player_id=$1 ORDER BY finished_at DESC NULLS LAST,game_id DESC LIMIT 50`,[id]),
       database.query(`SELECT p.xp,
         ${Object.entries(REWARDS).map(([key,r])=>`COALESCE(p.${r.column}=${r.start},false) AS ${key}_claimed, (${r.start})::text AS ${key}_day, (${endOf(r)})::text AS ${key}_reset`).join(",\n")},

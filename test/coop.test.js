@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm");
 const s=require("node:fs").readFileSync(__dirname+"/../server.js","utf8");
 const part=(a,b)=>s.slice(s.indexOf("function "+a+"("),s.indexOf("function "+b+"("));
-const start=vm.runInNewContext(part("rolesFor","nightVisible")+part("resetRound","clearPhaseTimer")+part("fillSeats","setNightStep")+";startWithBots",{crypto:require("node:crypto"),JOKER_ENABLED:true,note(){},schedulePhase(){}});
+const start=vm.runInNewContext(part("rolesFor","nightVisible")+part("resetRound","clearPhaseTimer")+part("fillSeats","setNightStep")+";startWithBots",{crypto:require("node:crypto"),JOKER_ENABLED:true,matchStats:require("../match-stats"),note(){},schedulePhase(){}});
 for(const maxPlayers of Array.from({length:11},(_,i)=>i+6))test("unranked friends "+maxPlayers,()=>{
  const r={settings:{private:true,maxPlayers},hostId:"a",phase:"lobby",players:[{id:"a",seat:1,connected:true},{id:"b",seat:4,connected:true}]};
  assert.throws(()=>start(r,"b"));

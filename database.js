@@ -148,6 +148,20 @@ async function initialize() {
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS rounds integer;
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS player_count integer;
       CREATE INDEX IF NOT EXISTS aqua_results_history ON aqua_results(player_id,finished_at DESC);
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS mvp boolean NOT NULL DEFAULT false;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS abandoned boolean NOT NULL DEFAULT false;
+      CREATE TABLE IF NOT EXISTS aqua_clans (id uuid PRIMARY KEY, name text NOT NULL, emblem text NOT NULL, owner_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now());
+      CREATE UNIQUE INDEX IF NOT EXISTS aqua_clan_name ON aqua_clans(lower(name));
+      CREATE TABLE IF NOT EXISTS aqua_clan_members (clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE, player_id text PRIMARY KEY REFERENCES aqua_players(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now());
+      CREATE INDEX IF NOT EXISTS aqua_clan_member_index ON aqua_clan_members(clan_id);
+      CREATE TABLE IF NOT EXISTS aqua_achievement_claims (player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, achievement text NOT NULL, claimed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(player_id,achievement));
+      CREATE TABLE IF NOT EXISTS aqua_reports (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reporter_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, target_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, reason text NOT NULL, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), closed_at timestamptz);
+      CREATE UNIQUE INDEX IF NOT EXISTS aqua_open_report ON aqua_reports(reporter_id,target_id) WHERE closed_at IS NULL;
+      CREATE TABLE IF NOT EXISTS aqua_announcements (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE IF NOT EXISTS aqua_abandons (game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(game_id,player_id));
+      CREATE INDEX IF NOT EXISTS aqua_abandon_time ON aqua_abandons(player_id,created_at);
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS ranked_until timestamptz;
+
     `);
     await client.query("ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS royal_vip boolean NOT NULL DEFAULT false");
     await client.query(
@@ -205,21 +219,30 @@ async function saveRoom(snapshot, revision, remove) {
     if (!snapshot.winner || !snapshot.gameId || !snapshot.roster?.length) return [];
     const result = await client.query(`
       WITH recorded AS (
-        INSERT INTO aqua_results (game_id,player_id,won,finished_at,side,winning_side,rounds,player_count)
-        SELECT $1, p.id, (p.side=$2),$4,p.side,$2,$5,$6 FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text)
-        ON CONFLICT DO NOTHING RETURNING player_id, won
+        INSERT INTO aqua_results (game_id,player_id,won,finished_at,side,winning_side,rounds,player_count,mvp,abandoned)
+        SELECT $1,p.id,(p.side=$2 AND NOT coalesce(p.abandoned,false)),$4,p.side,$2,$5,$6,coalesce(p.id=$7,false),coalesce(p.abandoned,false) FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text, abandoned boolean)
+        ON CONFLICT DO NOTHING RETURNING player_id, won, abandoned
       )
       UPDATE aqua_players p SET wins=p.wins + r.won::int, losses=p.losses + (NOT r.won)::int,
-          xp=p.xp + CASE WHEN r.won THEN 50 ELSE 15 END
+          xp=p.xp + CASE WHEN r.abandoned THEN 0 WHEN r.won THEN 50 ELSE 15 END
       FROM recorded r WHERE p.id=r.player_id RETURNING p.id
-    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length]);
+    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length,snapshot.matchSummary?.mvp?.id||null]);
     return result.rows.map(p => p.id);
   });
 }
 
+async function recordAbandon(gameId,playerId){
+  if(!pool)return null;
+  return transaction(async c=>{
+    await c.query("SELECT id FROM aqua_players WHERE id=$1 FOR UPDATE",[playerId]);
+    const inserted=await c.query("INSERT INTO aqua_abandons(game_id,player_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[gameId,playerId]);
+    if(inserted.rowCount)await c.query(`UPDATE aqua_players SET ranked_until=GREATEST(COALESCE(ranked_until,now()),now()+interval '10 minutes') WHERE id=$1 AND (SELECT count(*) FROM aqua_abandons WHERE player_id=$1 AND created_at>now()-interval '24 hours')>=3`,[playerId]);
+    return (await c.query("SELECT ranked_until FROM aqua_players WHERE id=$1",[playerId])).rows[0]?.ranked_until||null;
+  });
+}
 async function cleanup() {
   if (!pool) return;
   await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
 }
 
-module.exports = { pool, initialize, transaction, readRooms, saveRoom, cleanup, ROOM_TTL };
+module.exports = { pool, initialize, transaction, readRooms, saveRoom, recordAbandon, cleanup, ROOM_TTL };

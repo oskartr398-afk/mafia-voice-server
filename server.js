@@ -21,7 +21,9 @@ const writes = new Map();
 const retired = new WeakSet();
 const moderationCache = new Map();
 const disconnectTimers = new WeakMap();
-const DISCONNECT_GRACE_MS = 25000;
+const DISCONNECT_GRACE_MS = 90000;
+const matchStats=require("./match-stats");
+const pendingAbandons=new Set();
 // Optional authenticated TURN relay. The server derives short-lived credentials
 // when TURN_SHARED_SECRET is set; the shared secret is never sent to clients.
 function iceServersFor(viewerId) {
@@ -135,7 +137,9 @@ function mediaAllowed(room,a,b){
   if(!a||!b||a.bot||b.bot||a.id===b.id||!a.connected||!b.connected)return false;
   if(room.phase==="lobby")return true;
   if(room.phase==="night")return ["intro","meeting"].includes(room.nightStep)&&a.alive&&b.alive&&isMafia(a)&&isMafia(b);
-  return ["discussion","defense"].includes(room.phase)&&a.alive&&b.alive;
+  if(!["discussion","defense"].includes(room.phase))return false;
+  if(a.alive&&b.alive)return true;
+  return (a.alive&&a.id===room.speakerId)||(b.alive&&b.id===room.speakerId);
 }
 function eligibleVote(room,target){return !!target?.alive&&(!Array.isArray(room.voteCandidates)||room.voteCandidates.includes(target.id));}
 function countVotes(room){
@@ -152,7 +156,7 @@ function publicRoom(room, viewerId) {
   const visible=nightVisible(room,me), mediaIds=room.players.filter(p=>mediaAllowed(room,me,p)).map(p=>p.id), votes=countVotes(room);
   return {
     id: room.id, settings: room.settings, training:!!room.training, trainingRole:room.training?room.trainingRole:null, phase: room.phase, round: room.round,
-    winner: room.winner, hostId: room.hostId, phaseEndsAt: room.phase==="night"&&!visible?null:room.phaseEndsAt,
+    winner: room.winner, matchSummary:room.phase==="ended"?room.matchSummary:null, spectator:!!me&&!me.alive&&room.phase!=="ended", hostId: room.hostId, phaseEndsAt: room.phase==="night"&&!visible?null:room.phaseEndsAt,
     nightStep: room.phase==="night"?(visible?room.nightStep:"hidden"):null, nightVisible:visible, nightIntro: room.phase==="night"&&room.nightStep==="intro",
     jokerUsed:me?.role==="joker"?!!room.jokerUsed:undefined,
     shotUsed:me?.role==="citizen_sniper"?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
@@ -194,6 +198,7 @@ function notifyPlayer(id, payload) {
   }
   for (const ws of wss.clients) if (ws.identity?.id === id) {
     if(Number.isFinite(payload.xp))ws.identity.xp=payload.xp;
+    if(payload.ranked_until!==undefined)ws.identity.ranked_until=payload.ranked_until;
     if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.cosmetics.frameStyle,card_style:payload.cosmetics.cardStyle,entry_style:payload.cosmetics.entryStyle});
     send(ws, payload);
   }
@@ -392,6 +397,7 @@ function makeTraining(pid,name,settings,requestedRole){
 function finish(room, winner) {
   clearPhaseTimer(room);
   room.phase = "ended"; room.winner = winner;
+  if(room.matchStats)room.matchSummary=matchStats.finish(room);
   room.players.forEach(p=>p.micOn=false);
   room.refereeNotice = winner === "town" ? "فاز أهل المدينة: لم يبقَ أي لاعب من المافيا." : "فازت المافيا: أصبح عددهم مساوياً لعدد أهل المدينة أو أكثر.";
   note(room, winner === "town" ? "فاز أهل المدينة! تمت تصفية المافيا." : "فازت المافيا وسيطرت على المدينة.");
@@ -429,6 +435,7 @@ function startGame(room) {
   room.players = participants;
   room.gameId = crypto.randomUUID();
   room.roster = participants.some(p=>p.bot)?[]:participants.map(p => ({ id: p.id, side: isMafia(p) ? "mafia" : "town" }));
+  room.matchStats=matchStats.init(participants);room.matchSummary=null;
   room.round = 1; room.winner = null; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[];room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
   note(room, "الحكم الإلكتروني: تم توزيع الأدوار سراً. لا يمكن للمضيف تجاوز المراحل.");
   note(room, "بدأت اللعبة. حلّ الليل على المدينة..."); schedulePhase(room);
@@ -460,6 +467,7 @@ function resolveNight(room) {
   const mafiaTarget=ranked.length && (!ranked[1]||ranked[0][1]!==ranked[1][1]) ? ranked[0][0] : null;
   const doctorTarget=actions.find(([pid,a])=>player(room,pid).role==="doctor"&&a.type==="protect")?.[1].targetId;
   const citizenShot=actions.find(([pid,a])=>player(room,pid).role==="citizen_sniper"&&a.type==="citizen_shot");
+  if(room.matchStats)matchStats.night(room,actions,mafiaTarget,doctorTarget,citizenShot);
   const outcomes=[];
   if(mafiaTarget&&mafiaTarget===doctorTarget)outcomes.push("نجح الطبيب في إنقاذ ضحية المافيا.");
   else if(mafiaTarget){const victim=player(room,mafiaTarget);victim.alive=false;victim.micOn=false;outcomes.push("مع شروق الشمس، خرج "+victim.name+" من اللعبة بسبب ضربة المافيا.");}
@@ -512,6 +520,7 @@ function advanceDefense(room){
   note(room,"الحكم: "+room.refereeNotice);schedulePhase(room);
 }
 function finishBallot(room,target,count,message){
+  if(room.matchStats)matchStats.ballot(room,target,countVotes(room),true);
   if(target?.alive){target.alive=false;target.micOn=false;room.refereeNotice="تم إخراج "+target.name+" من المدينة ("+count+" صوت).";}
   else room.refereeNotice=message||"لم يُطرد أحد.";
   note(room,room.refereeNotice);
@@ -525,8 +534,8 @@ function resolveVote(room) {
   const counts=countVotes(room),ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
   if(!ranked.length){finishBallot(room,null,0,"لم يُسجّل أي صوت لإقصاء لاعب. لم يُطرد أحد.");return;}
   const top=ranked.filter(x=>x[1]===ranked[0][1]).map(x=>x[0]),stage=room.ballotStage||1;
-  if(stage===1){beginDefense(room,top,counts,top.length>1?3:2);return;}
-  if(stage===2&&top.length>1){beginDefense(room,top,counts,3);return;}
+  if(stage===1){if(room.matchStats)matchStats.ballot(room,null,counts,false);beginDefense(room,top,counts,top.length>1?3:2);return;}
+  if(stage===2&&top.length>1){if(room.matchStats)matchStats.ballot(room,null,counts,false);beginDefense(room,top,counts,3);return;}
   if(top.length>1){finishBallot(room,null,0,"استمر التعادل في التصويت الحاسم. لم يُطرد أحد.");return;}
   finishBallot(room,player(room,top[0]),ranked[0][1]);
 }
@@ -556,6 +565,15 @@ function action(room, ws, data) {
   } else return sendError(ws, "لا يمكن تنفيذ هذا الإجراء في هذه المرحلة.");
   broadcast(room);
 }
+function abandonRated(room,p){
+  if(!["night","discussion","defense","day"].includes(room.phase))return;
+  if(room.matchStats)matchStats.abandon(room,p.id);
+  const member=room.roster?.find(r=>r.id===p.id);
+  if(!p.alive||!member||member.abandoned||!room.gameId)return;
+  member.abandoned=true;
+  pendingAbandons.add(p.id);
+  db.recordAbandon(room.gameId,p.id).then(until=>notifyPlayer(p.id,{type:"ranked_cooldown",ranked_until:until})).catch(err=>console.error("Abandon ledger",err.code||err.name)).finally(()=>pendingAbandons.delete(p.id));
+}
 function handle(ws, data) {
   const type = data.type;
   if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
@@ -566,6 +584,10 @@ function handle(ws, data) {
   if (flags.play_banned && (["create_room","create_training","join_room","quick_match"].includes(type) || ws.roomId)) {
     send(ws, { type: "play_moderation", blocked: true, suspended: false });
     return sendError(ws, "تم حظرك من اللعب بواسطة الإدارة.");
+  }
+  if(["create_room","quick_match","join_room"].includes(type)&&!(type==="join_room"&&player(roomFor(data.roomId)||{players:[]},pid))){
+    if(pendingAbandons.has(pid))return sendError(ws,"انتظر تسجيل نتيجة المغادرة.");
+    if(Date.parse(ws.identity.ranked_until)>Date.now())return sendError(ws,"تم إيقاف دخول المباريات مؤقتاً بسبب تكرار الانسحاب. التدريب الفردي متاح.");
   }
   if (ws.roomId && (type === "create_room" || type === "create_training" || type === "quick_match" || (type === "join_room" && ws.roomId !== clean(data.roomId, 12).toUpperCase())))
     return sendError(ws, "غادر غرفتك الحالية أولاً.");
@@ -649,6 +671,7 @@ function handle(ws, data) {
   if (type === "leave_room") {
     cancelDisconnect(p);
     if(room.training){dropRoom(room);ws.roomId=null;ws.playerId=null;broadcastWorld();return;}
+    abandonRated(room,p);
     room.players = room.players.filter(x => x.id !== p.id);
     for(const key of Object.keys(room.actions))if(key===p.id||key.endsWith(":"+p.id))delete room.actions[key]; delete room.votes[p.id];
     if (room.hostId === p.id && room.players.length) room.hostId = room.players[0].id;
@@ -706,7 +729,7 @@ function handle(ws, data) {
     clearPhaseTimer(room);
     if(!room.training)room.players=room.players.filter(x=>!x.bot);
     room.players.forEach(x => { x.role = null; x.alive = true; });
-    room.gameId = null; room.roster = []; room.remainingMs = null;
+    room.gameId = null; room.roster = [];room.matchStats=null;room.matchSummary=null; room.remainingMs = null;
     room.phase = "lobby"; room.round = 0; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
     note(room, "تمت إعادة الغرفة إلى الردهة."); broadcast(room); return;
   }
@@ -753,6 +776,8 @@ wss.on("connection", ws => {
         disconnectTimers.delete(p);
         if(rooms.get(room.id)!==room||player(room,pid)!==p||p.connected)return;
         if(room.training){dropRoom(room);broadcastWorld();return;}
+        if(room.matchStats&&["night","discussion","defense","day"].includes(room.phase))matchStats.abandon(room,p.id);
+        if(p.alive&&["night","discussion","defense","day"].includes(room.phase)){const r=room.roster?.find(x=>x.id===pid);if(r)r.abandoned=true;}
         room.players=room.players.filter(x=>x!==p);
         for(const key of Object.keys(room.actions))if(key===pid||key.endsWith(":"+pid))delete room.actions[key];
         delete room.votes[pid];
