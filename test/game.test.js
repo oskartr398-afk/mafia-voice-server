@@ -167,7 +167,7 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
   const dossier=await api(server.origin,"players/"+bid,a.cookie);
   assert.equal(dossier.name,"Sara1");
-  assert.deepEqual(dossier.profile,{xp:0,wins:0,losses:0,avatar:null});
+  assert.deepEqual(dossier.profile,{xp:0,wins:0,losses:0,royalVip:false,avatar:null,frameStyle:"classic",family:null});
   assert.ok(!("password_hash" in dossier)&&!("login_name" in dossier)&&!("role" in dossier));
   await api(server.origin,"players/"+bid,null,undefined,401);
   await api(server.origin,"profile/avatar",a.cookie,{avatar:"<script>"},400);
@@ -254,7 +254,8 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await sockets[0].next(state(r => r.chat.length === 1));
   sockets[0].send("start_game");
   const night = await Promise.all(sockets.map(s => s.next(state(r => r.phase === "night"))));
-  const mafia = night.findIndex(msg => msg.room.myRole === "mafia");
+  // Six-player tables have the Sheikh (sniper), not the assistant (mafia).
+  const mafia = night.findIndex(msg => msg.room.myRole === "sniper");
   assert.ok(mafia >= 0);
   for(const [i,msg] of night.entries()){
     assert.equal(msg.room.referee.automatic,true);
@@ -324,6 +325,33 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   }
   await api(server.origin, "logout", b.cookie, {}, 204);
   assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
+});
+
+test("Family chat membership and season query use the real database", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:30000}, async t=>{
+  const server=await isolatedDatabase(t), password="test-password";
+  const a=await api(server.origin,"register",null,{name:"ClanOwner",password});
+  const b=await api(server.origin,"register",null,{name:"ClanMember",password});
+  const other=await api(server.origin,"register",null,{name:"OtherClan",password});
+  await api(server.origin,"community/clans",a.cookie,{action:"create",name:"Night Lords",emblem:"♠"});
+  const community=await api(server.origin,"community",a.cookie);
+  const clanId=community.membership.id, route="community/clan-chat", read=route+"?clanId="+clanId;
+  assert.equal(community.myRank,null);assert.deepEqual(community.leaders,[]);
+  assert.deepEqual((await api(server.origin,read,a.cookie)).messages,[]);
+  await api(server.origin,read,null,undefined,401);
+  await api(server.origin,read,b.cookie,undefined,403);
+  await api(server.origin,route,a.cookie,{clanId,body:"Earlier message"});
+  await api(server.origin,"community/clans",b.cookie,{action:"join",clanId});
+  assert.deepEqual((await api(server.origin,read,b.cookie)).messages,[]);
+  await api(server.origin,route,b.cookie,{clanId,body:"hello fuck"});
+  const received=(await api(server.origin,read,a.cookie)).messages;
+  assert.equal(received.length,2);assert.equal(received[1].body,"hello ****");assert.equal(received[1].self,false);
+  assert.equal((await api(server.origin,read,b.cookie)).messages[0].self,true);
+  await api(server.origin,route,other.cookie,{clanId,body:"not a member"},403);
+  await api(server.origin,"community/clans",a.cookie,{action:"kick",target:b.profile.id});
+  await api(server.origin,read,b.cookie,undefined,403);
+  await api(server.origin,route,b.cookie,{clanId,body:"not allowed"},403);
+  await api(server.origin,"community/clans",b.cookie,{action:"join",clanId});
+  assert.deepEqual((await api(server.origin,read,b.cookie)).messages,[]);
 });
 
 test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and Mafia succession", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:100000}, async t=>{
