@@ -8,7 +8,7 @@ class Node{
   replaceChildren(...n){this.children=n;}
   setAttribute(k,v){this.attributes[k]=v;}
   addEventListener(k,fn){this[k]=fn;}
-  querySelectorAll(){return [];}
+  querySelector(){return new Node();} querySelectorAll(){return [];}
   closest(s){return s==="[data-claim-reward]"&&this.dataset.claimReward?this:null;}
 }
 const flush=()=>new Promise(setImmediate);
@@ -35,7 +35,7 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   const buttons=()=>el("aqRewardList").children.map(c=>c.children.at(-1).children.at(-1));
   assert.deepEqual(buttons().map(b=>b.disabled),[false,true,true]);
   const styles=el("aqStyleMilestones").children;
-  assert.equal(styles.length,6);assert.equal(styles.find(s=>s.dataset.state==="active").dataset.tier,"crimson");
+  assert.equal(styles.length,10);assert.equal(styles.find(s=>s.dataset.state==="active").dataset.tier,"crimson");
   assert.equal(styles.at(-1).dataset.state,"locked");
   el("progressionPage").click({target:buttons()[1]});await flush();
   assert.equal(calls.filter(url=>url.endsWith("/weekly")).length,0);
@@ -45,4 +45,17 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   const section=markup.slice(markup.indexOf('id="progressionPage"'),markup.indexOf('id="worldPlayPage"'));
   assert.doesNotMatch(section,/<select\b|aqStyleSave|aqFrameStyle/);
   assert.ok(markup.indexOf("/progression-rules.js")<markup.indexOf("/app.js"));
+});
+test("rank entrance runs once per seated player and returns on reconnect",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+ const code=app.slice(app.indexOf("  function syncRankArrivals"),app.indexOf("  function render() {"));
+ const player={id:"A",name:"Player",connected:true,entryStyle:"legendary"};
+ const seat=new Node();seat.dataset.player="A";seat.querySelector=()=>null;
+ const announcements=[];
+ const ctx={room:{id:"G",phase:"lobby",players:[player]},grid:{querySelectorAll:()=>[seat]},safeStyle:x=>x,document:{createElement:t=>new Node(t)},toast:t=>announcements.push(t)};
+ vm.createContext(ctx);vm.runInContext(code,ctx);
+ ctx.syncRankArrivals(ctx.grid);player.micOn=true;ctx.syncRankArrivals(ctx.grid);
+ assert.equal(announcements.length,1);assert.equal(seat.children.length,1);
+ player.connected=false;ctx.syncRankArrivals(ctx.grid);player.connected=true;ctx.syncRankArrivals(ctx.grid);
+ assert.equal(announcements.length,2);
 });

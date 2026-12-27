@@ -5,8 +5,8 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
   const MAX_LEVEL=120;
-  const STYLE_LEVELS=Object.freeze({classic:1,gold:10,aqua:25,crimson:45,royal:90,legendary:120});
-  const STYLE_NAMES=Object.freeze({classic:"عهد الظلال",gold:"ختم النخبة الذهبي",aqua:"شبح أكوا",crimson:"التاج القرمزي",royal:"عرش المافيا",legendary:"الإمبراطورية الخالدة"});
+  const STYLE_LEVELS=Object.freeze({"classic": 1, "gold": 10, "aqua": 25, "crimson": 45, "titan": 60, "inferno": 75, "royal": 90, "dragon": 100, "storm": 110, "legendary": 120});
+  const STYLE_NAMES=Object.freeze({"classic": "المجهول", "gold": "المحترف", "aqua": "النخبة", "crimson": "المهيمن", "titan": "الذي لا يُقهر", "inferno": "ملك الجحيم", "royal": "إمبراطور المافيا", "dragon": "الأسطورة الخالدة", "storm": "سيد الأساطير", "legendary": "عرش الخلود"});
   const thresholds=[0,0];
   for(let level=1;level<MAX_LEVEL;level++){
     const d=level-45;
@@ -34,7 +34,7 @@
     return {frameStyle:style,cardStyle:style,entryStyle:style};
   }
   function rankName(level){
-    return level>=120?"الإمبراطور الخالد":level>=90?"سيد المافيا":level>=45?"سيد الظلال":level>=25?"شبح أكوا":level>=10?"صاحب النفوذ":"ظلّ المدينة";
+    return STYLE_NAMES[styleFor(xpForLevel(level))];
   }
   function progressFor(xp){
     const points=normalizeXP(xp),level=levelOf(points),floor=xpForLevel(level),maxed=level===MAX_LEVEL;

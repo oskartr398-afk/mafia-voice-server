@@ -377,6 +377,27 @@
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
   $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0],account=playerId;if(!f||!f.type.startsWith("image/")||!currentProfile?.registered)return;const url=URL.createObjectURL(f),img=new Image();img.onload=async()=>{try{if(account!==playerId)return;const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);const avatar=cv.toDataURL("image/jpeg",.8);const response=await fetch("/api/profile/avatar",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar})});if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||"تعذّر حفظ الصورة.");if(account!==playerId)return;localStorage.setItem(photoKey(),avatar);currentProfile={...currentProfile,avatar};renderProfile();toast("تم حفظ الصورة الشخصية");}catch(e){toast(e.message||"تعذّر حفظ الصورة.");}finally{URL.revokeObjectURL(url);}};img.onerror=()=>{URL.revokeObjectURL(url);toast("الصورة غير صالحة.");};img.src=url;};
   renderProfile();
+  function syncRankArrivals(grid){
+    const crowned=[];
+    for(const seat of grid.querySelectorAll(".player-card[data-player]")){
+      const p=room.players.find(x=>x.id===seat.dataset.player);
+      if(!p||p.bot)continue;
+      const tier=safeStyle(p.entryStyle),key=room.id+":"+tier;
+      if(!p.connected){delete seat.dataset.arrived;continue;}
+      if(seat.dataset.arrived===key)continue;
+      seat.dataset.arrived=key;
+      seat.querySelector(".aq-rank-ring")?.remove();
+      const ring=document.createElement("span");
+      ring.className="aq-rank-ring";ring.setAttribute("aria-hidden","true");
+      ring.dataset.tier=tier;
+      if(tier==="legendary"){
+        const crown=document.createElement("i");crown.textContent="♛";ring.append(crown);
+        if(room.phase==="lobby")crowned.push(p.name);
+      }
+      seat.append(ring);
+    }
+    if(crowned.length)toast("وصل صاحب عرش الخلود · "+crowned.join("، "));
+  }
   function render() {
     if (!room) return;
     const me = room.players.find(p => p.id === playerId);
@@ -409,6 +430,7 @@
       for(const fresh of Array.from(template.content.children)){const old=existing.get(fresh.dataset.player);if(old){old.className=fresh.className;old.querySelector(".status").className=fresh.querySelector(".status").className;old.querySelector("video").className=fresh.querySelector("video").className;for(const tag of [".aq-seat-initial",":scope > b","small",".aq-seat-number"])old.querySelector(tag).textContent=fresh.querySelector(tag).textContent;old.querySelector(".aq-seat-extra").replaceChildren(...fresh.querySelector(".aq-seat-extra").childNodes);for(const attr of ["role","tabindex"]){if(fresh.hasAttribute(attr))old.setAttribute(attr,fresh.getAttribute(attr));else old.removeAttribute(attr);}existing.delete(fresh.dataset.player);}else grid.append(fresh);}
       for(const old of existing.values())old.remove();grid.dataset.markup=markup;
     }
+    syncRankArrivals(grid);
     grid.querySelectorAll(".empty-seat").forEach(el=>el.remove());
     const capacity=room.settings.maxPlayers;
     grid.dataset.capacity=String(capacity);
@@ -934,7 +956,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();resetMedia();send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));

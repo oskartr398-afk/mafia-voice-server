@@ -881,3 +881,49 @@ html, body, * {
   .aq-level-summary{padding:8px}
   .aq-level-caption{font-size:9px}
 }
+
+/* Rank ornaments live separately from the avatar, camera and game status. */
+#roomView #playersGrid .player-card[data-arrived]:not(.dead):not(.speaking){animation:none!important}
+#roomView #playersGrid .player-card:not(.dead):not(.aq-seat-concealed)>.aq-rank-ring{display:block;position:absolute;inset:1px;z-index:4;border-radius:50%;pointer-events:none;box-sizing:border-box;border:var(--rim,1px solid) var(--aq-tier);box-shadow:var(--shine);animation:var(--entrance) var(--duration) cubic-bezier(.18,.8,.3,1) both}
+#roomView #playersGrid .player-card:is(.dead,.aq-seat-concealed,.speaking,.aq-speaker,.aq-seat-selected)>.aq-rank-ring{visibility:hidden}
+.aq-rank-ring>i{position:absolute;left:50%;top:-12%;transform:translateX(-50%);color:#ffe190;font:normal 18px Georgia,serif;text-shadow:0 1px 2px black,0 0 5px #ff3600;animation:aqCrownFloat 2.4s ease-in-out infinite}
+@keyframes aqCrownFloat{50%{transform:translate(-50%,-3px);text-shadow:0 0 7px #ffae00}}
+#roomView #playersGrid .player-card.aq-frame-legendary:not(.dead)>b{color:#ffe59b!important;-webkit-text-fill-color:#ffe59b!important;text-shadow:0 0 5px #db6a13!important}
+.aq-rank-ring[data-tier=legendary]::before{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:inset 0 3px 5px #ffca50,0 -3px 6px #ff430a;animation:aqEmbers 1.6s ease-in-out infinite alternate}
+@keyframes aqEmbers{to{box-shadow:inset 0 2px 5px #fff1c0,0 -5px 9px #ff291a,3px 0 6px #ff9911}}
+#aqStyleMilestones .aq-arrival-label{color:var(--aq-tier);font-size:11px}
+#aqStyleMilestones .aq-unlock-info{gap:2px}
+#aqStyleMilestones .aq-unlock-emblem{border-radius:50%;border:var(--rim) var(--aq-tier);box-shadow:var(--shine)}
+#aqStylePreview .aq-style-portrait{border:var(--rim) var(--aq-frame);box-shadow:var(--shine)}
+#profilePage .elite-avatar[data-frame-style],.aq-home-portrait[data-frame-style],.aq-player-portrait[data-frame-style]{border:var(--rim) var(--aq-frame)!important;box-shadow:var(--shine)!important}
+[data-tier=classic],[data-frame-style=classic]{--aq-tier:#ca976d;--aq-tier-bg:#56321d66;--aq-frame:#ca976d;--rim:1px solid;--shine:0 0 2px #ca976d66,inset 0 0 1px #56321d88;--entrance:aqArrival0;--duration:450ms}
+[data-card-style=classic]{--aq-card:#ca976d;--aq-card-bg:#56321d88}[data-entry-style=classic]{--aq-arrival:#ca976d}#eliteRank[data-rank=classic]{--aq-rank:#ca976d}
+@keyframes aqArrival0{0%{opacity:0;transform:scale(.92)}55%{opacity:1;transform:scale(1.01);box-shadow:0 0 4px #ca976d,inset 0 0 3px #56321d}100%{opacity:1;transform:none}}
+[data-tier=gold],[data-frame-style=gold]{--aq-tier:#d6e7fa;--aq-tier-bg:#48678266;--aq-frame:#d6e7fa;--rim:2px solid;--shine:0 0 3px #d6e7fa66,inset 0 0 2px #48678288;--entrance:aqArrival1;--duration:550ms}
+[data-card-style=gold]{--aq-card:#d6e7fa;--aq-card-bg:#48678288}[data-entry-style=gold]{--aq-arrival:#d6e7fa}#eliteRank[data-rank=gold]{--aq-rank:#d6e7fa}
+@keyframes aqArrival1{0%{opacity:0;transform:translateY(-12%)}55%{opacity:1;transform:scale(1.019);box-shadow:0 0 6px #d6e7fa,inset 0 0 4px #486782}100%{opacity:1;transform:none}}
+[data-tier=aqua],[data-frame-style=aqua]{--aq-tier:#55e6ff;--aq-tier-bg:#02709e66;--aq-frame:#55e6ff;--rim:2px solid;--shine:0 0 4px #55e6ff66,inset 0 0 3px #02709e88;--entrance:aqArrival2;--duration:650ms}
+[data-card-style=aqua]{--aq-card:#55e6ff;--aq-card-bg:#02709e88}[data-entry-style=aqua]{--aq-arrival:#55e6ff}#eliteRank[data-rank=aqua]{--aq-rank:#55e6ff}
+@keyframes aqArrival2{0%{opacity:0;transform:scale(.45) rotate(45deg)}55%{opacity:1;transform:scale(1.028);box-shadow:0 0 8px #55e6ff,inset 0 0 5px #02709e}100%{opacity:1;transform:none}}
+[data-tier=crimson],[data-frame-style=crimson]{--aq-tier:#ff536e;--aq-tier-bg:#990c2b66;--aq-frame:#ff536e;--rim:2px solid;--shine:0 0 5px #ff536e66,inset 0 0 4px #990c2b88;--entrance:aqArrival3;--duration:750ms}
+[data-card-style=crimson]{--aq-card:#ff536e;--aq-card-bg:#990c2b88}[data-entry-style=crimson]{--aq-arrival:#ff536e}#eliteRank[data-rank=crimson]{--aq-rank:#ff536e}
+@keyframes aqArrival3{0%{opacity:0;transform:scale(1.35)}55%{opacity:1;transform:scale(1.037);box-shadow:0 0 10px #ff536e,inset 0 0 6px #990c2b}100%{opacity:1;transform:none}}
+[data-tier=titan],[data-frame-style=titan]{--aq-tier:#9aaaff;--aq-tier-bg:#5c33dd66;--aq-frame:#9aaaff;--rim:3px double;--shine:0 0 6px #9aaaff66,inset 0 0 5px #5c33dd88,0 0 0 1px #5c33dd;--entrance:aqArrival4;--duration:850ms}
+[data-card-style=titan]{--aq-card:#9aaaff;--aq-card-bg:#5c33dd88}[data-entry-style=titan]{--aq-arrival:#9aaaff}#eliteRank[data-rank=titan]{--aq-rank:#9aaaff}
+@keyframes aqArrival4{0%{opacity:0;transform:scale(1.5,.6)}55%{opacity:1;transform:scale(1.046);box-shadow:0 0 12px #9aaaff,inset 0 0 7px #5c33dd}100%{opacity:1;transform:none}}
+[data-tier=inferno],[data-frame-style=inferno]{--aq-tier:#ff832e;--aq-tier-bg:#cc180766;--aq-frame:#ff832e;--rim:3px double;--shine:0 0 7px #ff832e66,inset 0 0 6px #cc180788,0 0 0 1px #cc1807;--entrance:aqArrival5;--duration:950ms}
+[data-card-style=inferno]{--aq-card:#ff832e;--aq-card-bg:#cc180788}[data-entry-style=inferno]{--aq-arrival:#ff832e}#eliteRank[data-rank=inferno]{--aq-rank:#ff832e}
+@keyframes aqArrival5{0%{opacity:0;transform:translateY(22%) scale(.7)}55%{opacity:1;transform:scale(1.055);box-shadow:0 0 14px #ff832e,inset 0 0 8px #cc1807}100%{opacity:1;transform:none}}
+[data-tier=royal],[data-frame-style=royal]{--aq-tier:#dea3ff;--aq-tier-bg:#8f36cc66;--aq-frame:#dea3ff;--rim:3px double;--shine:0 0 8px #dea3ff66,inset 0 0 7px #8f36cc88,0 0 0 1px #8f36cc;--entrance:aqArrival6;--duration:1050ms}
+[data-card-style=royal]{--aq-card:#dea3ff;--aq-card-bg:#8f36cc88}[data-entry-style=royal]{--aq-arrival:#dea3ff}#eliteRank[data-rank=royal]{--aq-rank:#dea3ff}
+@keyframes aqArrival6{0%{opacity:0;transform:rotate(-100deg) scale(.65)}55%{opacity:1;transform:scale(1.064);box-shadow:0 0 16px #dea3ff,inset 0 0 9px #8f36cc}100%{opacity:1;transform:none}}
+[data-tier=dragon],[data-frame-style=dragon]{--aq-tier:#46efb4;--aq-tier-bg:#08726166;--aq-frame:#46efb4;--rim:4px double;--shine:0 0 9px #46efb466,inset 0 0 8px #08726188,0 0 0 1px #087261,0 0 0 2px #46efb488,0 0 12px #08726199;--entrance:aqArrival7;--duration:1150ms}
+[data-card-style=dragon]{--aq-card:#46efb4;--aq-card-bg:#08726188}[data-entry-style=dragon]{--aq-arrival:#46efb4}#eliteRank[data-rank=dragon]{--aq-rank:#46efb4}
+@keyframes aqArrival7{0%{opacity:0;transform:rotate(160deg) scale(.5)}55%{opacity:1;transform:scale(1.073);box-shadow:0 0 18px #46efb4,inset 0 0 10px #087261}100%{opacity:1;transform:none}}
+[data-tier=storm],[data-frame-style=storm]{--aq-tier:#89dfff;--aq-tier-bg:#6b3dff66;--aq-frame:#89dfff;--rim:4px double;--shine:0 0 10px #89dfff66,inset 0 0 9px #6b3dff88,0 0 0 1px #6b3dff,0 0 0 2px #89dfff88,0 0 12px #6b3dff99;--entrance:aqArrival8;--duration:1250ms}
+[data-card-style=storm]{--aq-card:#89dfff;--aq-card-bg:#6b3dff88}[data-entry-style=storm]{--aq-arrival:#89dfff}#eliteRank[data-rank=storm]{--aq-rank:#89dfff}
+@keyframes aqArrival8{0%{opacity:0;transform:skew(24deg) scale(1.2)}55%{opacity:1;transform:scale(1.082);box-shadow:0 0 20px #89dfff,inset 0 0 11px #6b3dff}100%{opacity:1;transform:none}}
+[data-tier=legendary],[data-frame-style=legendary]{--aq-tier:#ffda65;--aq-tier-bg:#f12b0e66;--aq-frame:#ffda65;--rim:4px double;--shine:0 0 11px #ffda6566,inset 0 0 10px #f12b0e88,0 0 0 1px #f12b0e,0 0 0 2px #ffda6588,0 0 12px #f12b0e99;--entrance:aqArrival9;--duration:1350ms}
+[data-card-style=legendary]{--aq-card:#ffda65;--aq-card-bg:#f12b0e88}[data-entry-style=legendary]{--aq-arrival:#ffda65}#eliteRank[data-rank=legendary]{--aq-rank:#ffda65}
+@keyframes aqArrival9{0%{opacity:0;transform:rotate(-180deg) scale(1.5)}55%{opacity:1;transform:scale(1.091);box-shadow:0 0 22px #ffda65,inset 0 0 12px #f12b0e}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#roomView #playersGrid .player-card>.aq-rank-ring,#playersGrid .aq-rank-ring>i,#playersGrid .aq-rank-ring::before{animation:none!important}}

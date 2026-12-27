@@ -2,7 +2,8 @@
   "use strict";
   const rules=window.MafiaProgressionRules;
   const names=rules.STYLE_NAMES;
-  const marks={classic:"♠",gold:"♜",aqua:"◆",crimson:"♛",royal:"♚",legendary:"✦"};
+  const marks={"classic": "♠", "gold": "♜", "aqua": "◆", "crimson": "♛", "titan": "⚔", "inferno": "♨", "royal": "♚", "dragon": "✦", "storm": "ϟ", "legendary": "♔"};
+  const arrivals={"classic": "ظهور هادئ", "gold": "بريق الفضة", "aqua": "نبضة الألماس", "crimson": "اندفاع قرمزي", "titan": "صَدمة الفولاذ", "inferno": "لهيب الجحيم", "royal": "هيبة التاج", "dragon": "صعود التنين", "storm": "برق الأساطير", "legendary": "تتويج الخلود"};
   const rewardNames={daily:"مكافأة يومية",weekly:"مكافأة أسبوعية",monthly:"مكافأة شهرية"};
   const rewardSymbols={daily:"☀",weekly:"♜",monthly:"♛"};
   const number=n=>Number(n||0).toLocaleString("en-US");
@@ -62,6 +63,8 @@
       const preview=el("aqStylePreview"),milestones=el("aqStyleMilestones");
       for(const [attr,key] of [["frameStyle","frameStyle"],["cardStyle","cardStyle"],["entryStyle","entryStyle"]])preview.dataset[attr]=result.cosmetics[key]||progress.style;
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
+      preview.querySelector(".aq-style-portrait span").textContent=marks[progress.style];
+      preview.querySelector(".aq-style-preview-copy span").textContent="دخول "+arrivals[progress.style]+" · إطار وبطاقة متطابقان";
       el("aqStyleLevel").textContent="يفتح السيرفر التصاميم ويُفعّل الأحدث تلقائياً عند بلوغ المستوى المطلوب.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
@@ -69,7 +72,7 @@
         const card=text("article","","aq-unlock-tile");card.dataset.tier=style;card.dataset.state=current?"active":unlocked?"unlocked":"locked";
         const emblem=text("span",marks[style]||"♠","aq-unlock-emblem");emblem.setAttribute("aria-hidden","true");
         const details=text("div","","aq-unlock-info");
-        details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"));
+        details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"),text("small","دخول "+arrivals[style],"aq-arrival-label"));
         const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");
         card.append(emblem,details,badge);milestones.append(card);
       }
