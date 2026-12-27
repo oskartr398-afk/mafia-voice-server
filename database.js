@@ -153,7 +153,7 @@ async function initialize() {
     // Keep all higher XP and scores intact on subsequent server starts.
     await client.query(
       "UPDATE aqua_players SET xp=$3 WHERE id=$1 AND login_name=$2 AND password_hash IS NOT NULL AND xp<$3",
-      [resolvePublicId("AQ-SVQPRO"), "svqpro", xpForLevel(100)]
+      [resolvePublicId("AQ-SVQPRO"), "svqpro", xpForLevel(120)]
     );
     await client.query("DELETE FROM aqua_rooms WHERE updated_at <= $1", [new Date(Date.now() - ROOM_TTL)]);
     return purgeLegacyGuests(client);

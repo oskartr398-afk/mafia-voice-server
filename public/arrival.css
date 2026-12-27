@@ -1,7 +1,7 @@
 #appDashboard .elite-avatar,#hubHomePage .aq-home-profile>span.aq-home-portrait{position:relative!important;overflow:visible!important}
 #appDashboard .elite-avatar img,#appDashboard .aq-home-portrait img{border-radius:50%}
 .aq-insignia{pointer-events:none!important;position:absolute!important;inset:-20%!important;width:140%!important;height:140%!important;max-width:none!important;z-index:5}
-#playersGrid .player-card:is(.dead,.aq-seat-concealed,.speaking,.aq-seat-selected,.aq-speaker)>.aq-insignia{display:none}
+#playersGrid .player-card:is(.dead,.aq-seat-concealed)>.aq-insignia{display:none}
 #playersGrid .aq-rank-ring>i{display:none}
 #profilePage #previewArrival{display:block;width:100%;padding:12px;border:1px solid #d8b073;border-radius:12px;font-family:inherit;font-weight:700;font-size:15px;color:#ffe1a2;background:linear-gradient(125deg,#301921,#0c2030 65%);min-height:46px}
 .aq-entrance{pointer-events:none;position:fixed;z-index:20000;top:32%;left:50%;transform:translate(-50%,-50%);width:min(88vw,380px);display:grid;justify-items:center;gap:3px;padding:24px 12px 16px;background:radial-gradient(ellipse at top,var(--aq-tier-bg),transparent 78%),linear-gradient(120deg,#040a12ef,#0b101afa);border:1px solid var(--aq-tier);border-radius:18px;box-shadow:0 0 28px #000a,inset 0 0 24px #0007;color:var(--aq-tier);animation:aqVisit 3s both}
@@ -10,3 +10,26 @@
 .aq-entrance strong{font:700 22px Georgia;color:#fff3db;max-width:100%;overflow-wrap:anywhere}.aq-entrance b{font-size:17px;text-shadow:0 0 14px currentColor}
 @keyframes aqVisit{0%,100%{opacity:0}12%,85%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.aq-entrance{animation:none}}
+/* Clip the live picture only. Keep the ornament independent of the voice halo. */
+#roomView #playersGrid .player-card[data-arrived]:not(.dead):not(.aq-seat-concealed){
+ overflow:visible!important;isolation:isolate;width:var(--seat-size)!important;animation:none!important;
+}
+#roomView #playersGrid .player-card.camera-live[data-arrived]>.remote-video.visible{
+ inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;
+ border-radius:50%!important;clip-path:circle(50%);margin:0!important;border:0!important;z-index:1!important;
+}
+#roomView #playersGrid .player-card[data-arrived]:not(.dead):not(.aq-seat-concealed)>.aq-insignia{
+ display:block!important;visibility:visible!important;z-index:5;pointer-events:none;
+}
+#roomView #playersGrid .player-card[data-arrived]:not(.dead):not(.aq-seat-concealed)>.aq-rank-ring{
+ visibility:visible!important;z-index:4;pointer-events:none;
+}
+#roomView #playersGrid .player-card[data-arrived].speaking:not(.dead):not(.aq-seat-concealed)::after{
+ inset:-7px!important;z-index:-1!important;pointer-events:none;
+}
+#roomView #playersGrid .player-card[data-arrived].camera-live:not(.dead):not(.aq-seat-concealed)>b{
+ z-index:6!important;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ background:#070c16cf!important;bottom:8%!important;left:50%!important;transform:translateX(-50%)!important;
+}
+#roomView #playersGrid .player-card[data-arrived]>.aq-seat-number,
+#roomView #playersGrid .player-card[data-arrived]>.aq-seat-extra{z-index:7!important}
