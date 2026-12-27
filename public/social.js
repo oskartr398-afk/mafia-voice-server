@@ -189,6 +189,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       document.body.append(royalDialog);
     }
     royalDialog.classList.toggle("aq-player-royal",royal);
+    royalDialog.classList.toggle("aq-founder-visitor",royal);
     royalDialog.setAttribute("aria-label","الملف الشخصي: "+info.name);
     const avatar = royalNode("div", "aq-player-portrait", info.name.slice(0,1).toUpperCase());
     avatar.dataset.frameStyle=Object.hasOwn(window.MafiaProgressionRules.STYLE_LEVELS,info.profile.frameStyle)?info.profile.frameStyle:"classic";
@@ -209,8 +210,16 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       cell.append(royalNode("strong", "", value), royalNode("small", "", label));
       stats.append(cell);
     }
+    if(royal){
+      const cover=royalNode("div","aq-imperial-cover");
+      cover.append(royalNode("i"));
+      const heading=royalNode("strong","","SVQPRO");
+      heading.append(royalNode("small","","FOUNDER & DEVELOPER EXCLUSIVE"));
+      cover.append(heading);body.append(cover);
+    }
     body.append(avatar,title);
-    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
+    if(royal)body.append(royalNode("span","aq-founder-label","✦ FOUNDER #0001"));
+    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature",royal?"♛ IMPERIAL EDITION · DEVELOPER":"♛ ROYAL EDITION · VIP"));body.append(tag);}
     const visitorRank=royalNode("span","");
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
     body.append(id,visitorRank);
@@ -330,7 +339,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     finally { button.disabled = false; }
   });
   function bubble(message) {
-    const line = document.createElement("div"); line.className = "dm-line" + (message.sender === profile.id ? " mine" : "");
+    const line = document.createElement("div"); line.className = "dm-line" + (message.sender === profile.id ? " mine" : "") + (message.sender === "AQ-0B4A5585" ? " aq-founder-message" : "");
     line.dataset.message = message.id;
     const body = document.createElement("span"); body.textContent = message.body;
     const time = document.createElement("time"); time.dateTime = message.at;
