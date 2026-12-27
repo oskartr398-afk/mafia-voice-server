@@ -212,6 +212,10 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     body.append(avatar,title);
     if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
     body.append(id,royalNode("span","",rank+" · المستوى "+level));
+    const demo=royalNode("button","aq-visitor-demo","▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
+    demo.type="button";
+    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,previewHost:royalDialog});
+    body.append(demo);
     if(!royal){
       const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");
       const amount=tier.percent;
@@ -238,6 +242,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
+    window.rankFX.frame(avatar,avatar.dataset.frameStyle);
   }
   function friendRow(person, relation) {
     rows.set(person.id, person);

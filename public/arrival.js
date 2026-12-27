@@ -93,16 +93,17 @@ function play(){
  crest.append(portrait);
  const caption=document.createElement('div');caption.className='aq-crest-title';
  caption.append(label,title,rank);card.append(crest,caption);
- document.body.append(card);mount(portrait,tier);
+ (p.previewHost || document.body).append(card);mount(portrait,tier);
  if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n);
 }
 window.rankFX={
+ frame:mount,
  profile(p){for(const host of document.querySelectorAll('.elite-avatar,.aq-home-portrait'))mount(host,p?.frame_style||'classic')},
  preview(p){if(!p)return;unlock();clear();queue.push({...p,entryStyle:p.frame_style});play()},
  room(r,id){
   if(!r){clear();roomId='';present.clear();return}
-  const fresh=roomId!==r.id;if(fresh||r.phase!=='lobby')clear();
+  const fresh=roomId!==r.id;if(!card?.closest?.("dialog[open]")&&(fresh||r.phase!=='lobby'))clear();
   const online=r.players.filter(p=>!p.bot&&p.connected);
   for(const p of online){
    const seat=document.getElementById('video-'+p.id)?.closest('.player-card');

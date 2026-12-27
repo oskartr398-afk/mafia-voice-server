@@ -61,3 +61,7 @@
 #progressionPage .aq-tier-demo:active{transform:scale(.96)}
 #appDashboard #progressionPage .aq-progress-tabs{grid-template-columns:1fr 1fr 1fr 1.55fr}
 #progressionPage [data-progress-tab="style"]{font-size:clamp(11px,3.2vw,14px);padding-inline:2px}
+dialog.aq-player-visitor .aq-player-portrait{overflow:visible!important;margin-block:17px 12px}
+dialog.aq-player-visitor .aq-player-portrait>img{border-radius:50%;object-fit:cover}
+dialog.aq-player-visitor .aq-visitor-demo{width:auto!important;max-width:100%;font-size:14px;padding:8px 14px;border-radius:12px}
+dialog.aq-player-visitor>.aq-entrance{background:radial-gradient(ellipse,#030814fa 32%,#030814bd 56%,transparent 72%);padding-block:24px}
