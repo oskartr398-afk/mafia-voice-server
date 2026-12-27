@@ -211,8 +211,11 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     }
     body.append(avatar,title);
     if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature","♛ ROYAL EDITION · VIP"));body.append(tag);}
-    body.append(id,royalNode("span","",rank+" · المستوى "+level));
-    const demo=royalNode("button","aq-visitor-demo","▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
+    const visitorRank=royalNode("span","");
+    window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
+    body.append(id,visitorRank);
+    if(royal && tier.style==="legendary")body.append(royalNode("span","","المستوى "+level));
+    const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
     demo.type="button";
     demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,previewHost:royalDialog});
     body.append(demo);

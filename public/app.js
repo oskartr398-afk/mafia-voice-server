@@ -344,7 +344,7 @@
     $("eliteRank").dataset.rank=progress.style;
     document.querySelector(".elite-avatar").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
     document.querySelector(".aq-home-portrait").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
-    $("eliteRank").textContent = progress.rank;
+    window.rankFX.rankLabel($("eliteRank"),currentProfile?.id,progress.style,progress.rank);
     $("eliteProgress").style.width = progress.percent + "%";
     $("eliteWins").textContent = wins;
     $("eliteLosses").textContent = losses;

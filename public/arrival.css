@@ -65,3 +65,7 @@ dialog.aq-player-visitor .aq-player-portrait{overflow:visible!important;margin-b
 dialog.aq-player-visitor .aq-player-portrait>img{border-radius:50%;object-fit:cover}
 dialog.aq-player-visitor .aq-visitor-demo{width:auto!important;max-width:100%;font-size:14px;padding:8px 14px;border-radius:12px}
 dialog.aq-player-visitor>.aq-entrance{background:radial-gradient(ellipse,#030814fa 32%,#030814bd 56%,transparent 72%);padding-block:24px}
+.aq-developer-label{display:inline-grid;justify-items:center;font:700 13px/1.25 system-ui,sans-serif;color:#ffe19b;gap:2px}
+.aq-developer-label>span{font:700 9px/1.1 Georgia,serif;letter-spacing:1.4px;color:#fff2ce}
+#eliteRank .aq-developer-label{font-size:11px}
+#eliteRank .aq-developer-label>span{font-size:8px}

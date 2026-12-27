@@ -73,6 +73,13 @@ function impact(n){
  thud.connect(v).connect(ctx.destination);thud.start(t+.3);thud.stop(t+.82);
 }
 function clear(){clearTimeout(timer);card?.remove();card=null;queue=[]}
+function rankLabel(node,id,tier,fallback){
+ if(id!=="AQ-0B4A5585" || tier!=="legendary"){node.textContent=fallback;return}
+ const label=document.createElement("span"),en=document.createElement("span");
+ label.className="aq-developer-label";label.textContent="المطوّر";
+ en.lang="en";en.dir="ltr";en.textContent="DEVELOPER";
+ label.append(en);node.textContent="";node.append(label);
+}
 function play(){
  if(card||!queue.length||document.hidden)return;
  const p=queue.shift(),tier=p.entryStyle,n=Math.max(0,tiers.indexOf(tier));
@@ -81,7 +88,7 @@ function play(){
  portrait.className='aq-medallion';portrait.textContent=p.name.slice(0,1);
  img.src=p.id==='AQ-0B4A5585'?'/svqpro-royal-cover-v2.png':'/api/players/'+encodeURIComponent(p.id)+'/avatar';img.alt='';img.onerror=()=>img.remove();portrait.append(img);
  label.textContent='دخل المدينة';label.className='aq-arrival-sr';
- title.textContent=p.name;title.dir='auto';rank.textContent=rules.STYLE_NAMES[tier];
+ title.textContent=p.name;title.dir='auto';rankLabel(rank,p.id,tier,rules.STYLE_NAMES[tier]);
  const crest=document.createElement('div');crest.className='aq-crest';
  if(n===9){
   for(const side of ['left','right']){
@@ -98,7 +105,7 @@ function play(){
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n);
 }
 window.rankFX={
- frame:mount,
+ rankLabel,frame:mount,
  profile(p){for(const host of document.querySelectorAll('.elite-avatar,.aq-home-portrait'))mount(host,p?.frame_style||'classic')},
  preview(p){if(!p)return;unlock();clear();queue.push({...p,entryStyle:p.frame_style});play()},
  room(r,id){
