@@ -9,7 +9,10 @@
   const roomKey = () => "mafiaAquaRoom:" + playerId;
   let localMicStream = null, localCameraStream = null, holdingTalk = false, micRequest = false, cameraRequest = false, audioUnlocked = false, cameraOn = false;
   const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
-  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+  const signalChains = new Map(), repairAfter = new Map(), videoProgress = new Map(), retiredAttempts = new Map();
+  const defaultIceServers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+  let mediaReady=false, mediaEpoch=0, cameraWanted=false, cameraRetryAt=0, cameraMutedAt=0;
+  let reconnectDelay=1000, cameraAnnouncedAt=0;
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
@@ -51,11 +54,12 @@
       ws.onclose = event => {
         if (socket !== ws) return;
         if (event.code === 4001) { social.resetSession(); toast(event.reason==="Account suspended"?"تم إيقاف حسابك بواسطة الإدارة.":"انتهت الجلسة. سجّل الدخول مجدداً."); return; }
+        mediaReady=false; mediaEpoch++; holdingTalk=false; micOn=false; localMicStream?.getAudioTracks().forEach(t=>t.enabled=false); pauseCamera(); clearPeers(); if(room)render();
         clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
         $("connectionLabel").textContent = "انقطع الاتصال"; $("connectionLabel").previousElementSibling.classList.remove("on");
         if (currentProfile && (room || $("welcomeView").classList.contains("hidden"))) {
           clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(() => ensureConnection().catch(()=>{}), 1800);
+          scheduleReconnect();
         }
       };
       ws.onmessage = event => {
@@ -63,16 +67,13 @@
         if (socket !== ws) return;
         social.socketEvent(msg);
         supportPanel.socketEvent(msg);
-        if (msg.type === "room_state") { if(room?.id!==msg.room.id){closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
+        if (msg.type === "room_state") { if(room?.id!==msg.room.id){resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}holdingTalk=false;micOn=false;cameraOn=false;room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
-            for(const pc of peers.values())pc.close();
-            peers.clear(); pendingIce.clear(); remoteStreams.clear();
-            for(const stream of [localMicStream,localCameraStream])stream?.getTracks().forEach(t=>t.stop());
-            localMicStream=localCameraStream=null; holdingTalk=micOn=cameraOn=false;
+            resetMedia();
             room=null;localStorage.removeItem(roomKey());
             $("remoteAudio").replaceChildren();$("roomCode").value="";
             $("roomView").classList.add("hidden");$("homeView").classList.add("hidden");$("appDashboard").classList.remove("hidden");
@@ -83,6 +84,12 @@
         if (msg.type === "rtc_signal") handleRtcSignal(msg).catch(()=>{});
       };
     });
+  }
+  function scheduleReconnect(){
+    clearTimeout(reconnectTimer);
+    if(!currentProfile||ws?.readyState===WebSocket.OPEN)return;
+    reconnectTimer=setTimeout(()=>ensureConnection().catch(()=>scheduleReconnect()),reconnectDelay);
+    reconnectDelay=Math.min(reconnectDelay*2,8000);
   }
   async function ensureConnection() {
     if (ws?.readyState === WebSocket.OPEN) return;
@@ -408,8 +415,8 @@
     grid.dataset.capacity=capacity;
     for(const p of room.players){const el=Array.from(grid.children).find(e=>e.dataset.player===p.id);if(el)place(el,Number(p.seat)||room.players.indexOf(p)+1);}
     for(let seat=1;seat<=capacity;seat++){if(room.players.some((p,i)=>(Number(p.seat)||i+1)===seat))continue;const el=document.createElement("div");el.className="empty-seat";el.textContent="+";el.setAttribute("aria-label","مقعد فارغ "+seat);place(el,seat);grid.append(el);}
-    for(const [remoteId,stream] of remoteStreams){const video=$("video-"+remoteId);if(video && video.srcObject!==stream){video.srcObject=stream;video.play().catch(()=>{});}}
-    if(cameraOn && localCameraStream && room.canCamera){const ownVideo=$("video-"+playerId);if(ownVideo && ownVideo.srcObject!==localCameraStream){ownVideo.srcObject=localCameraStream;ownVideo.play().catch(()=>{});}}
+    updateCameraPreference();
+    for(const p of room.players)updateSeatVideo(p.id);
     $("hostControls").classList.toggle("hidden", !isHost);
     $("startBtn").classList.toggle("hidden", room.phase !== "lobby");
     $("nextBtn").classList.add("hidden");
@@ -434,13 +441,11 @@
     $("roleDetailsBtn").textContent=room.canReveal?"كشف البطاقة ›":"التفاصيل ›";
     renderActions(me);
     const speak=canSpeak();
-    const cameraAllowed=Boolean(room.canCamera);
-    if(!cameraAllowed){cameraOn=false;localCameraStream?.getVideoTracks().forEach(t=>t.enabled=false);$("localCameraWrap").classList.add("hidden");$("cameraBtn").setAttribute("aria-pressed","false");$("cameraBtn").querySelector("b").textContent="تشغيل الكاميرا";$("cameraHint").textContent="الكاميرا محجوبة";}
-    $("cameraBtn").disabled=!cameraAllowed;
+    updateCameraUI();
     const curtain=$("nightCurtain");curtain.hidden=room.phase!=="night"||room.nightVisible;if(!curtain.hidden)closeRoomUtility();
     $("nightCurtainText").textContent=room.nightIntro?"يتم تعريف المافيا على بعضها":"المدينة نائمة · انتظر دورك";
     $("nightCurtainRole").textContent=roleInfo[room.myRole]?.[1]||"";
-    if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");}
+    if(!speak){holdingTalk=false;micOn=false;localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");refreshSenders();}
     $("pushToTalk").disabled = !speak;
     $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
     $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
@@ -451,7 +456,7 @@
     $("pushToTalk").classList.toggle("active", micOn);
     $("pushToTalk").setAttribute("aria-pressed", String(micOn));
     syncPeers();
-    for(const audio of $("remoteAudio").querySelectorAll("audio")){const id=audio.id.slice(6);audio.muted=remoteMuted||!mayHear(id);}
+    refreshRemoteAudio();
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
     const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
     const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
@@ -531,7 +536,7 @@
       const el=document.querySelector(selector);if(el)fitObserver.observe(el);
     }
   }
-  function canSpeak(){return Boolean(room?.canSpeak);}
+  function canSpeak(){return Boolean(mediaReady&&room?.canSpeak);}
   function seatEligible(p){if(!room||!p?.alive||!room.players.find(x=>x.id===playerId)?.alive)return false;const action=room.phase==="day"?"vote":room.myNightAction;if(!action||room.phase==="day"&&room.myVoteCast||room.phase==="night"&&room.myAction||room.phase==="day"&&Array.isArray(room.voteCandidates)&&!room.voteCandidates.includes(p.id))return false;return (p.id!==playerId||["protect","silence"].includes(action))&&!(action==="kill"&&p.isMafia);}
   let pendingSeat="";
   function selectSeat(id){const p=room?.players.find(x=>x.id===id);if(!seatEligible(p))return;const key=room.id+":"+room.round+":"+room.phase+":"+room.nightStep+":"+room.ballotStage;if(pendingSeat===key)return;pendingSeat=key;setTimeout(()=>{if(pendingSeat===key)pendingSeat="";},1800);send(room.phase==="day"?"vote":"night_action",{action:room.phase==="day"?"vote":room.myNightAction,targetId:id,round:room.round,phase:room.phase,ballot:room.ballotStage});}
@@ -583,154 +588,297 @@
     const abstain=area.querySelector(".aq-abstain");if(abstain)abstain.onclick=()=>{abstain.disabled=true;send("vote",{abstain:true,round:room.round,phase:room.phase,ballot:room.ballotStage});};
     const defer=area.querySelector(".aq-defer");if(defer)defer.onclick=()=>{defer.disabled=true;send("night_action",{action:room.myNightAction,defer:true,round:room.round,phase:room.phase});};
   }
-  function mayHear(id){return !!room?.mediaIds?.includes(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||["discussion","defense"].includes(room.phase)&&room.speakerId===id);}
-  function syncPeers() {
-    if (!room) return;
-    const ids = room.mediaIds||[];
-    for (const [id,pc] of peers) if (!ids.includes(id)) { pc.close(); peers.delete(id); pendingIce.delete(id); remoteStreams.delete(id); const a=$("audio-"+id); if(a)a.remove();const v=$("video-"+id);if(v){v.srcObject=null;v.classList.remove("visible");} }
-    for (const id of ids) if (!peers.has(id)) createPeer(id).catch(()=>{});
-  }
-  async function createPeer(remoteId) {
-    if(!room?.mediaIds?.includes(remoteId))return null;
-    if (peers.has(remoteId)) return peers.get(remoteId);
-    const pc = new RTCPeerConnection(rtcConfig);
-    peers.set(remoteId,pc);
-    // Only the offerer creates m-lines; the answerer uses the offered transceivers.
-    if(playerId.localeCompare(remoteId)<0){
-      pc.addTransceiver("audio",{direction:"sendrecv"});
-      pc.addTransceiver("video",{direction:"sendrecv"});
+  function mediaAllowedHere(id){return Boolean(mediaReady&&room?.mediaIds?.includes(id));}
+  function mayHear(id){return mediaAllowedHere(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||["discussion","defense"].includes(room.phase)&&room.speakerId===id);}
+  function playMedia(el){if(el?.paused)try{el.play()?.catch(()=>{});}catch{}}
+  function refreshRemoteAudio(){
+    for(const audio of $("remoteAudio").querySelectorAll("audio")){
+      const id=audio.id.slice(6);audio.muted=remoteMuted||!mayHear(id);
+      if(!audio.muted)playMedia(audio);
     }
-    pc.onicecandidate = e => { if(e.candidate) send("rtc_signal",{targetId:remoteId,signal:{candidate:e.candidate}}); };
-    pc.ontrack = e => {
-      if(!room?.mediaIds?.includes(remoteId)||peers.get(remoteId)!==pc)return;
-      let stream=remoteStreams.get(remoteId);
-      if(!stream){stream=new MediaStream();remoteStreams.set(remoteId,stream);}
-      if(!stream.getTracks().some(t=>t.id===e.track.id)) stream.addTrack(e.track);
-      if(e.track.kind==="audio"){
-        let audio=$("audio-"+remoteId);
-        if(!audio){audio=document.createElement("audio");audio.id="audio-"+remoteId;audio.autoplay=true;audio.muted=remoteMuted||!mayHear(remoteId);audio.playsInline=true;$("remoteAudio").appendChild(audio);}
-        audio.srcObject=stream;audio.play().catch(()=>{});
-      } else {
-        const video=$("video-"+remoteId);
-        if(video){video.classList.add("visible");video.srcObject=stream;video.play().catch(()=>{});}
+  }
+  function updateSeatVideo(id){
+    const video=$("video-"+id);if(!video)return;
+    const p=room?.players.find(x=>x.id===id);
+    const stream=id===playerId?(mediaReady&&room?.canCamera&&cameraOn?localCameraStream:null):(mediaAllowedHere(id)&&p?.cameraOn?remoteStreams.get(id):null);
+    const visible=!!stream?.getVideoTracks().some(t=>t.readyState==="live"&&!t.muted);
+    if(video.srcObject!==(visible?stream:null))video.srcObject=visible?stream:null;
+    video.classList.toggle("visible",visible);if(visible)playMedia(video);
+  }
+  function dropPeer(id){
+    const pc=peers.get(id);peers.delete(id);
+    if(pc){
+      if(ownAttempt(pc)!=="legacy"){
+        const retired=retiredAttempts.get(id)||new Set();retired.add(ownAttempt(pc));
+        if(retired.size>8)retired.delete(retired.values().next().value);retiredAttempts.set(id,retired);
       }
-      e.track.onended=()=>{stream.removeTrack(e.track);if(e.track.kind==="video"){const v=$("video-"+remoteId);if(v)v.classList.remove("visible");}};
-    };
-    pc.onconnectionstatechange = () => {
-      if(["failed","closed"].includes(pc.connectionState)){pc.close();peers.delete(remoteId);}
-    };
-    if(playerId.localeCompare(remoteId)<0){
-      await attachLocalMedia(pc);
-      const offer=await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      send("rtc_signal",{targetId:remoteId,signal:{description:pc.localDescription}});
-    }
-    return pc;
+      pc.ontrack=pc.onicecandidate=pc.onconnectionstatechange=pc.oniceconnectionstatechange=null;pc.close();}
+    pendingIce.delete(id);remoteStreams.delete(id);videoProgress.delete(id);
+    $("audio-"+id)?.remove();updateSeatVideo(id);
   }
-  async function handleRtcSignal(msg) {
-    let pc=peers.get(msg.from);
-    if(!room?.mediaIds?.includes(msg.from))return;
-    if(!pc) pc=await createPeer(msg.from);
-    if(!pc)return;
-    const signal=msg.signal||{};
-    if(signal.description){
-      await pc.setRemoteDescription(signal.description);
-      const queued=pendingIce.get(msg.from)||[];
-      for(const candidate of queued) await pc.addIceCandidate(candidate);
-      pendingIce.delete(msg.from);
-      if(signal.description.type==="offer"){
-        for(const t of pc.getTransceivers()) if(!t.stopped && t.mid!==null) t.direction="sendrecv";
+  function clearPeers(){
+    for(const id of [...peers.keys()])dropPeer(id);
+    pendingIce.clear();remoteStreams.clear();repairAfter.clear();signalChains.clear();videoProgress.clear();
+    $("remoteAudio").replaceChildren();
+  }
+  function resetMedia(){
+    mediaReady=false;mediaEpoch++;cameraWanted=false;cameraRetryAt=0;cameraMutedAt=0;holdingTalk=micOn=false;
+    if(localMicStream)localMicStream.getTracks().forEach(t=>t.stop());
+    localMicStream=null;pauseCamera();clearPeers();retiredAttempts.clear();
+  }
+  function signalPeer(id,signal){
+    if(mediaAllowedHere(id)&&ws?.readyState===WebSocket.OPEN)send("rtc_signal",{targetId:id,signal});
+  }
+  function offerer(id){return playerId.localeCompare(id)<0;}
+  function currentPeer(id,pc){return mediaAllowedHere(id)&&peers.get(id)===pc&&pc.signalingState!=="closed";}
+  function ownAttempt(pc){return pc.mafiaAttempt;}
+  function queueIce(id,attempt,candidate){
+    let attempts=pendingIce.get(id);
+    if(!attempts){attempts=new Map();pendingIce.set(id,attempts);}
+    if(!attempts.has(attempt)){if(attempts.size>=4)attempts.delete(attempts.keys().next().value);attempts.set(attempt,[]);}
+    const queue=attempts.get(attempt);if(queue.length<64)queue.push(candidate);
+  }
+  async function drainIce(id,pc){
+    const queue=pendingIce.get(id)?.get(ownAttempt(pc))||[];
+    pendingIce.delete(id);
+    for(const candidate of queue){if(!currentPeer(id,pc))return;try{await pc.addIceCandidate(candidate);}catch{}}
+  }
+  function requestRepair(id,pc,force=false){
+    if(!mediaAllowedHere(id)||pc&&peers.get(id)!==pc)return;
+    const now=Date.now();
+    if(!force&&now<(repairAfter.get(id)||0))return;
+    repairAfter.set(id,now+4000);
+    if(offerer(id)){
+      if(pc)dropPeer(id);
+      createPeer(id).catch(()=>{});
+    }else{
+      signalPeer(id,{repair:true,attempt:pc?ownAttempt(pc):""});
+      if(pc)dropPeer(id);
+    }
+  }
+  function syncPeers(){
+    const ids=mediaReady?(room?.mediaIds||[]):[];
+    for(const id of [...peers.keys()])if(!ids.includes(id))dropPeer(id);
+    for(const id of [...pendingIce.keys()])if(!ids.includes(id))pendingIce.delete(id);
+    for(const id of [...repairAfter.keys()])if(!ids.includes(id))repairAfter.delete(id);
+    for(const id of ids)if(!peers.has(id)&&offerer(id)&&Date.now()>=(repairAfter.get(id)||0))createPeer(id).catch(()=>{});
+  }
+  async function createPeer(id,attempt=null){
+    if(!mediaAllowedHere(id)||peers.has(id)||!window.RTCPeerConnection)return null;
+    if(!attempt&&!offerer(id))return null;
+    const pc=new RTCPeerConnection({iceServers:room.iceServers?.length?room.iceServers:defaultIceServers});
+    pc.mafiaAttempt=attempt||crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+    pc.mafiaBorn=Date.now();pc.mafiaBadSince=0;
+    peers.set(id,pc);
+    repairAfter.set(id,Date.now()+4000);
+    try{
+      if(!attempt){
+        pc.addTransceiver("audio",{direction:"sendrecv"});
+        pc.addTransceiver("video",{direction:"sendrecv"});
+      }
+      pc.onicecandidate=e=>{if(e.candidate&&currentPeer(id,pc))signalPeer(id,{attempt:ownAttempt(pc),candidate:e.candidate});};
+      pc.ontrack=e=>{
+        if(!currentPeer(id,pc))return;
+        const track=e.track,stream=new MediaStream([track]);
+        if(track.kind==="audio"){
+          let audio=$("audio-"+id);
+          if(!audio){audio=document.createElement("audio");audio.id="audio-"+id;audio.autoplay=true;audio.playsInline=true;$("remoteAudio").appendChild(audio);}
+          audio.srcObject=stream;refreshRemoteAudio();
+          track.onunmute=()=>{if(currentPeer(id,pc))refreshRemoteAudio();};
+        }else{
+          remoteStreams.set(id,stream);videoProgress.delete(id);updateSeatVideo(id);
+          track.onunmute=()=>{if(currentPeer(id,pc))updateSeatVideo(id);};
+        }
+        track.onended=()=>{if(currentPeer(id,pc))requestRepair(id,pc);};
+      };
+      const health=()=>{
+        if(!currentPeer(id,pc))return;
+        const bad=["failed","disconnected"].includes(pc.connectionState)||["failed","disconnected"].includes(pc.iceConnectionState);
+        if(bad){pc.mafiaBadSince||=Date.now();if(pc.connectionState==="failed"||pc.iceConnectionState==="failed")requestRepair(id,pc);}
+        else pc.mafiaBadSince=0;
+      };
+      pc.onconnectionstatechange=pc.oniceconnectionstatechange=health;
+      if(!attempt){
         await attachLocalMedia(pc);
-        const answer=await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        send("rtc_signal",{targetId:msg.from,signal:{description:pc.localDescription}});
+        if(!currentPeer(id,pc))return null;
+        await pc.setLocalDescription(await pc.createOffer());
+        if(currentPeer(id,pc))signalPeer(id,{attempt:ownAttempt(pc),description:pc.localDescription});
       }
-    } else if(signal.candidate){
-      if(pc.remoteDescription) await pc.addIceCandidate(signal.candidate);
-      else {const q=pendingIce.get(msg.from)||[];q.push(signal.candidate);pendingIce.set(msg.from,q);}
-    }
+      return pc;
+    }catch(e){if(currentPeer(id,pc))dropPeer(id);return null;}
+  }
+  function handleRtcSignal(msg){
+    const id=msg.from;if((msg.roomId&&msg.roomId!==room?.id)||!mediaAllowedHere(id))return Promise.resolve();
+    const epoch=mediaEpoch;
+    const chain=(signalChains.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(epoch!==mediaEpoch||!mediaAllowedHere(id))return;
+      const signal=msg.signal||{};let pc=peers.get(id);
+      if(signal.repair){
+        if(offerer(id)&&(!pc||!signal.attempt||signal.attempt===ownAttempt(pc))&&(!pc||Date.now()-pc.mafiaBorn>3000))requestRepair(id,pc);
+        return;
+      }
+      // Accept signals from older app versions while they reload; new versions use an attempt ID.
+      const attempt=typeof signal.attempt==="string"&&signal.attempt.length<=100?signal.attempt:(pc?ownAttempt(pc):"legacy");
+      if(retiredAttempts.get(id)?.has(attempt))return;
+      if(signal.description?.type==="offer"){
+        if(offerer(id))return;
+        if(pc&&ownAttempt(pc)!==attempt){
+          const early=pendingIce.get(id)?.get(attempt);dropPeer(id);if(early)pendingIce.set(id,new Map([[attempt,early]]));pc=null;
+        }
+        if(!pc)pc=await createPeer(id,attempt);
+        if(!pc||!currentPeer(id,pc)||pc.signalingState!=="stable")return;
+        await pc.setRemoteDescription(signal.description);
+        if(!currentPeer(id,pc))return;
+        await drainIce(id,pc);
+        for(const t of pc.getTransceivers())if(!t.stopped)t.direction="sendrecv";
+        await attachLocalMedia(pc);
+        if(!currentPeer(id,pc))return;
+        await pc.setLocalDescription(await pc.createAnswer());
+        if(currentPeer(id,pc))signalPeer(id,{attempt:ownAttempt(pc),description:pc.localDescription});
+      }else if(signal.description?.type==="answer"){
+        if(!pc||!offerer(id)||ownAttempt(pc)!==attempt||pc.signalingState!=="have-local-offer")return;
+        await pc.setRemoteDescription(signal.description);if(currentPeer(id,pc))await drainIce(id,pc);
+      }else if(signal.candidate){
+        if(pc&&ownAttempt(pc)===attempt&&pc.remoteDescription){try{await pc.addIceCandidate(signal.candidate);}catch{}}
+        else queueIce(id,attempt,signal.candidate);
+      }
+    }).catch(()=>{const pc=peers.get(id);if(epoch===mediaEpoch&&pc&&mediaAllowedHere(id))requestRepair(id,pc);});
+    signalChains.set(id,chain);chain.finally(()=>{if(signalChains.get(id)===chain)signalChains.delete(id);});return chain;
   }
   function mediaTransceiver(pc,kind){
-    const matches=pc.getTransceivers().filter(t=>!t.stopped && t.receiver.track.kind===kind);
-    return matches.find(t=>t.mid!==null && t.currentDirection==="sendrecv") || matches.find(t=>t.mid!==null) || matches[0];
+    const matches=pc.getTransceivers().filter(t=>!t.stopped&&t.receiver.track.kind===kind);
+    return matches.find(t=>t.mid!==null&&t.currentDirection==="sendrecv")||matches.find(t=>t.mid!==null)||matches[0];
   }
-  async function attachLocalMedia(pc){
-    for(const [kind,stream] of [["audio",localMicStream],["video",localCameraStream]]){
-      const t=mediaTransceiver(pc,kind);
-      const track=(kind==="audio"?room?.canSpeak:room?.canCamera)?stream?.getTracks().find(t=>t.kind===kind && t.readyState==="live"):null;
-      if(t && t.sender.track!==track) await t.sender.replaceTrack(track||null);
+  function attachLocalMedia(pc){
+    // A single per-peer queue avoids a camera toggle racing SDP or another replaceTrack.
+    const task=(pc.mafiaAttach||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(pc.signalingState==="closed")return;
+      for(const kind of ["audio","video"]){
+        const stream=kind==="audio"?localMicStream:localCameraStream;
+        const allowed=kind==="audio"?canSpeak():mediaReady&&room?.canCamera&&cameraOn;
+        const track=allowed?stream?.getTracks().find(t=>t.kind===kind&&t.readyState==="live"):null;
+        const t=mediaTransceiver(pc,kind);
+        if(t&&t.sender.track!==(track||null))await t.sender.replaceTrack(track||null);
+      }
+    });
+    pc.mafiaAttach=task;return task;
+  }
+  function refreshSenders(){
+    for(const [id,pc] of peers)attachLocalMedia(pc).catch(()=>{if(currentPeer(id,pc))requestRepair(id,pc);});
+  }
+  async function startTalking(){
+    if(holdingTalk||micRequest||!canSpeak())return;
+    holdingTalk=true;micRequest=true;audioUnlocked=true;refreshRemoteAudio();
+    const epoch=mediaEpoch,button=$("pushToTalk");
+    button.classList.add("pressed");button.setAttribute("aria-pressed","true");
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون.");
+      if(!localMicStream?.getAudioTracks().some(t=>t.readyState==="live")){
+        const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+        stream.getAudioTracks().forEach(t=>t.enabled=false);
+        if(epoch!==mediaEpoch||!mediaReady){stream.getTracks().forEach(t=>t.stop());return;}
+        localMicStream=stream;
+        for(const t of stream.getAudioTracks())t.onended=()=>{if(localMicStream===stream){localMicStream=null;stopTalking();}};
+      }
+      const track=localMicStream.getAudioTracks().find(t=>t.readyState==="live");
+      if(!track)throw new Error("لم يتم العثور على مسار صوتي.");
+      if(epoch!==mediaEpoch||!holdingTalk||!canSpeak())return;
+      track.enabled=true;micOn=true;refreshSenders();send("toggle_mic",{micOn:true});render();
+    }catch(e){
+      if(epoch===mediaEpoch){stopTalking();toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من الإعدادات.":"تعذر تشغيل الميكروفون: "+e.message);}
+    }finally{micRequest=false;}
+  }
+  function pauseCamera(){
+    cameraOn=false;cameraMutedAt=0;
+    const stream=localCameraStream;localCameraStream=null;
+    stream?.getTracks().forEach(t=>{t.enabled=false;t.stop();});
+    $("localCamera").srcObject=null;$("localCameraWrap").classList.add("hidden");
+    refreshSenders();updateSeatVideo(playerId);
+  }
+  function updateCameraUI(){
+    const button=$("cameraBtn"),allowed=!!(mediaReady&&room?.canCamera);
+    button.disabled=!allowed&&!cameraWanted;
+    button.classList.toggle("active",cameraOn);button.setAttribute("aria-pressed",String(cameraWanted));
+    button.querySelector("b").textContent=cameraWanted?"إيقاف الكاميرا":"تشغيل الكاميرا";
+    $("cameraHint").textContent=!allowed?(cameraWanted?"متوقفة مؤقتاً بأمر الحكم":"الكاميرا محجوبة"):cameraOn?"الكاميرا تعمل":cameraWanted?"جارٍ استعادة الكاميرا...":"الكاميرا مغلقة";
+  }
+  function updateCameraPreference(){
+    if(!mediaReady||!room?.canCamera){
+      if(cameraOn||localCameraStream)pauseCamera();
+    }else if(cameraOn&&!room.players.find(p=>p.id===playerId)?.cameraOn&&Date.now()-cameraAnnouncedAt>3000){
+      cameraAnnouncedAt=Date.now();send("toggle_camera",{cameraOn:true});
+    }else if(cameraWanted&&!cameraOn&&!cameraRequest&&!document.hidden&&Date.now()>=cameraRetryAt){
+      openCamera(false);
     }
+    updateCameraUI();
   }
-  async function startTalking() {
-    if(holdingTalk || micRequest || !room || !canSpeak()) return;
-    holdingTalk=true; micRequest=true; audioUnlocked=true;
-    const button=$("pushToTalk");
-    button.classList.add("pressed");
-    button.setAttribute("aria-pressed","true");
-    try {
-      if(!navigator.mediaDevices?.getUserMedia) throw new Error("المتصفح لا يدعم الميكروفون أو أن الاتصال غير آمن.");
-      if(!localMicStream?.getAudioTracks().some(t=>t.readyState==="live")) { localMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); localMicStream.getAudioTracks().forEach(t=>t.enabled=false); }
-      const track=localMicStream.getAudioTracks()[0];
-      if(!track) throw new Error("لم يتم العثور على مسار صوتي.");
-      for(const pc of peers.values()){
-        const transceiver=mediaTransceiver(pc,"audio");
-        if(transceiver && transceiver.sender.track!==track) await transceiver.sender.replaceTrack(track);
+  async function openCamera(manual){
+    if(cameraRequest||!cameraWanted||!mediaReady||!room?.canCamera)return;
+    cameraRequest=true;const epoch=mediaEpoch;
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error("الكاميرا تحتاج اتصالاً آمناً.");
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}},audio:false});
+      const track=stream.getVideoTracks()[0];
+      if(!track||epoch!==mediaEpoch||!cameraWanted||!mediaReady||!room?.canCamera){
+        stream.getTracks().forEach(t=>t.stop());return;
       }
-      track.enabled=true;
-      if(!holdingTalk||!canSpeak()){track.enabled=false;return;}
-      micOn=true; send("toggle_mic",{micOn:true}); render();
-    } catch(e) {
-      holdingTalk=false; button.classList.remove("pressed");button.setAttribute("aria-pressed","false");
-      toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من إعدادات المتصفح.":e.name==="NotFoundError"?"لم يتم العثور على ميكروفون متصل.":"تعذر تشغيل الميكروفون: "+e.message);
-    } finally { micRequest=false; }
+      localCameraStream=stream;track.enabled=true;cameraOn=true;cameraRetryAt=0;
+      track.onended=()=>{
+        if(localCameraStream!==stream)return;
+        pauseCamera();cameraRetryAt=Date.now()+1500;
+        if(mediaReady&&room?.canCamera)send("toggle_camera",{cameraOn:false});
+        updateCameraUI();
+      };
+      refreshSenders();cameraAnnouncedAt=Date.now();send("toggle_camera",{cameraOn:true});render();
+    }catch(e){
+      if(epoch!==mediaEpoch)return;
+      cameraRetryAt=Date.now()+5000;
+      if(["NotAllowedError","NotFoundError","SecurityError"].includes(e.name))cameraWanted=false;
+      if(manual||!cameraWanted)toast(e.name==="NotAllowedError"?"اسمح بالوصول إلى الكاميرا من إعدادات الجهاز.":"تعذر تشغيل الكاميرا: "+e.message);
+    }finally{cameraRequest=false;updateCameraUI();}
   }
-  async function toggleCamera() {
-    if(cameraRequest || !room || !room.canCamera) return;
-    cameraRequest=true;
-    const button=$("cameraBtn");
-    try {
-      if(!cameraOn){
-        if(!navigator.mediaDevices?.getUserMedia) throw new Error("الكاميرا تحتاج متصفحاً آمناً يدعم الفيديو.");
-        if(!localCameraStream?.getVideoTracks().some(t=>t.readyState==="live")) localCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}},audio:false});
-        const track=localCameraStream.getVideoTracks()[0];
-        if(!track) throw new Error("لم يتم العثور على كاميرا.");
-        for(const pc of peers.values()){
-          const transceiver=mediaTransceiver(pc,"video");
-          if(transceiver) await transceiver.sender.replaceTrack(track);
-        }
-        if(!room?.canCamera){track.enabled=false;return;}
-        track.enabled=true;cameraOn=true;
-        
-        
-        $("cameraHint").textContent="الكاميرا تعمل";
-        button.innerHTML="<span>◉</span><b>إيقاف الكاميرا</b>";
-        button.classList.add("active");button.setAttribute("aria-pressed","true");
-        send("toggle_camera",{cameraOn:true});
-      } else {
-        cameraOn=false;
-        for(const pc of peers.values()){
-          const transceiver=mediaTransceiver(pc,"video");
-          if(transceiver) await transceiver.sender.replaceTrack(null);
-        }
-        if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}
-        $("localCamera").srcObject=null;
-        $("localCameraWrap").classList.add("hidden");
-        $("cameraHint").textContent="الكاميرا مغلقة";
-        button.innerHTML="<span>◉</span><b>تشغيل الكاميرا</b>";
-        button.classList.remove("active");button.setAttribute("aria-pressed","false");
-        send("toggle_camera",{cameraOn:false});
+  function toggleCamera(){
+    if(cameraWanted){
+      cameraWanted=false;pauseCamera();if(mediaReady&&room)send("toggle_camera",{cameraOn:false});updateCameraUI();return;
+    }
+    if(!mediaReady||!room?.canCamera)return;
+    cameraWanted=true;cameraRetryAt=0;updateCameraUI();openCamera(true);
+  }
+  function checkMediaHealth(){
+    if(!mediaReady||!room)return;
+    syncPeers();refreshRemoteAudio();updateCameraPreference();
+    const now=Date.now();
+    for(const id of room.mediaIds||[]){
+      const pc=peers.get(id);
+      if(!pc){if(!offerer(id))requestRepair(id,null);continue;}
+      const connected=pc.connectionState==="connected"||["connected","completed"].includes(pc.iceConnectionState);
+      if(!connected&&(pc.mafiaBadSince&&now-pc.mafiaBadSince>6500||now-pc.mafiaBorn>18000)){
+        requestRepair(id,pc);continue;
       }
-      render();
-    } catch(e) {
-      toast(e.name==="NotAllowedError"?"اسمح بالوصول إلى الكاميرا من إعدادات المتصفح.":e.name==="NotFoundError"?"لم يتم العثور على كاميرا في جهازك.":"تعذر تشغيل الكاميرا: "+e.message);
-    } finally {cameraRequest=false;}
+      if(document.hidden||!room.players.find(p=>p.id===id)?.cameraOn){videoProgress.delete(id);continue;}
+      updateSeatVideo(id);
+      const video=$("video-"+id);if(!connected||!video)continue;
+      const time=video.srcObject?video.currentTime:-1,prev=videoProgress.get(id);
+      if(!prev||time!==prev.time)videoProgress.set(id,{time,at:now});
+      else if(now-prev.at>15000){videoProgress.delete(id);requestRepair(id,pc);}
+    }
+    const track=localCameraStream?.getVideoTracks()[0];
+    if(cameraOn&&track?.muted&&!document.hidden){
+      cameraMutedAt||=now;if(now-cameraMutedAt>10000){pauseCamera();cameraRetryAt=now+1000;send("toggle_camera",{cameraOn:false});}
+    }else cameraMutedAt=0;
   }
+  setInterval(checkMediaHealth,2500);
+  document.addEventListener("pointerdown",refreshRemoteAudio,{passive:true,capture:true});
+  document.addEventListener("click",refreshRemoteAudio,{passive:true});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(room&&!mediaReady)scheduleReconnect();checkMediaHealth();}});
+  window.addEventListener("online",()=>{if(room&&!mediaReady)scheduleReconnect();checkMediaHealth();});
   $("cameraBtn").addEventListener("click",toggleCamera);
   function stopTalking() {
     holdingTalk=false;
     $("pushToTalk").classList.remove("pressed");
     $("pushToTalk").setAttribute("aria-pressed","false");
     if(localMicStream) localMicStream.getAudioTracks().forEach(t=>t.enabled=false);
+    refreshSenders();
     if(micOn){micOn=false;send("toggle_mic",{micOn:false});if(room)render();}
   }
   const ptt=$("pushToTalk");
@@ -785,7 +933,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();for(const pc of peers.values())pc.close();peers.clear();remoteStreams.clear();if(localMicStream){localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;}if(localCameraStream){localCameraStream.getTracks().forEach(t=>t.stop());localCameraStream=null;}cameraOn=false;send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();resetMedia();send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
   $("restartBtn").addEventListener("click",()=>send("restart"));
@@ -906,10 +1054,7 @@
     clearTimeout(reconnectTimer); clearInterval(pingTimer);
     const oldSocket = ws; ws = null; connecting = null;
     if (oldSocket) oldSocket.close();
-    for (const pc of peers.values()) pc.close();
-    peers.clear(); pendingIce.clear(); remoteStreams.clear();
-    for (const stream of [localCameraStream, localMicStream]) stream?.getTracks().forEach(t => t.stop());
-    localCameraStream = localMicStream = null; cameraOn = micOn = holdingTalk = false;
+    resetMedia();
     room = null; 
     $("remoteAudio").replaceChildren();
     $("connectionLabel").textContent = "غير متصل";

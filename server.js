@@ -20,6 +20,26 @@ const { ROOM_TTL } = db;
 const writes = new Map();
 const retired = new WeakSet();
 const moderationCache = new Map();
+const disconnectTimers = new WeakMap();
+const DISCONNECT_GRACE_MS = 25000;
+// Optional authenticated TURN relay. The server derives short-lived credentials
+// when TURN_SHARED_SECRET is set; the shared secret is never sent to clients.
+function iceServersFor(viewerId) {
+  const servers=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
+  const urls=(process.env.TURN_URLS||process.env.TURN_URL||"").split(/[\s,]+/).filter(url=>/^turns?:[^\s]+$/i.test(url));
+  if(!urls.length||!viewerId)return servers;
+  let username=process.env.TURN_USERNAME,credential=process.env.TURN_CREDENTIAL;
+  if(process.env.TURN_SHARED_SECRET){
+    username=String(Math.floor(Date.now()/1000)+21600)+":"+viewerId;
+    credential=crypto.createHmac("sha1",process.env.TURN_SHARED_SECRET).update(username).digest("base64");
+  }
+  if(username&&credential)servers.push({urls,username,credential});
+  return servers;
+}
+function cancelDisconnect(p){
+  const timer=disconnectTimers.get(p);if(timer)clearTimeout(timer);
+  disconnectTimers.delete(p);
+}
 
 accounts.installApi(app, {
   lastRoom(id) {
@@ -99,12 +119,12 @@ function endSpeakerTurn(room,p,request){
   return true;
 }
 function canSpeak(room,p){
-  if(!p?.alive)return false;
+  if(!p?.alive||!p.connected)return false;
   if(room.phase==="lobby")return true;
   if(room.phase==="night")return ["intro","meeting"].includes(room.nightStep)&&isMafia(p);
   return ["discussion","defense"].includes(room.phase)&&room.speakerId===p.id&&room.silencedId!==p.id;
 }
-function canCamera(room,p){return !!p?.alive&&(room.phase==="lobby"||["discussion","defense"].includes(room.phase)||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&isMafia(p));}
+function canCamera(room,p){return !!p?.alive&&!!p.connected&&(room.phase==="lobby"||["discussion","defense"].includes(room.phase)||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&isMafia(p));}
 function mediaAllowed(room,a,b){
   if(!a||!b||a.bot||b.bot||a.id===b.id||!a.connected||!b.connected)return false;
   if(room.phase==="lobby")return true;
@@ -131,7 +151,7 @@ function publicRoom(room, viewerId) {
     jokerUsed:me?.role==="joker"?!!room.jokerUsed:undefined,
     shotUsed:me?.role==="citizen_sniper"?!!room.shotsUsed?.[me.id]:false, canDefer:room.phase==="night"&&visible&&(room.nightStep==="citizen_shot"||room.nightStep==="kill"), canReveal:me?.alive&&me.role==="elder"&&["discussion","day"].includes(room.phase)&&!room.elderRevealed&&!Object.prototype.hasOwnProperty.call(room.votes,viewerId), elderRevealed:room.elderRevealed===viewerId,
     myNightAction: room.phase==="night"&&visible&&["joker","silence","kill","protect","citizen_shot"].includes(room.nightStep)?room.nightStep:null,
-    canSpeak:canSpeak(room,me), canEndTurn:canEndTurn(room,me), canCamera:canCamera(room,me), mediaIds, speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
+    canSpeak:canSpeak(room,me), canEndTurn:canEndTurn(room,me), canCamera:canCamera(room,me), mediaIds, iceServers:iceServersFor(me?.id), speakerId:["discussion","defense"].includes(room.phase)?room.speakerId:null,
     ballotStage:room.ballotStage||1, voteCandidates:room.phase==="day"&&Array.isArray(room.voteCandidates)?room.voteCandidates.filter(id=>player(room,id)?.alive):null,
     defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
     voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
@@ -223,6 +243,7 @@ function broadcast(room, durable = true) {
 }
 function dropRoom(room) {
   clearPhaseTimer(room);
+  room.players.forEach(cancelDisconnect);
   rooms.delete(room.id);
   save(room, true);
 }
@@ -578,7 +599,7 @@ function handle(ws, data) {
     if(room.training&&room.hostId!==pid)return sendError(ws,"هذه غرفة تدريب خاصة.");
     const existing = player(room, pid);
     const wasOffline = !room.players.some(p => p.connected);
-    if (existing) { existing.connected = true; existing.name = name; Object.assign(existing,cosmetics); }
+    if (existing) { cancelDisconnect(existing); existing.connected = true; existing.name = name; Object.assign(existing,cosmetics); }
     else {
       if (room.phase !== "lobby") return sendError(ws, "اللعبة بدأت بالفعل.");
       if (room.players.length >= room.settings.maxPlayers) return sendError(ws, "الغرفة ممتلئة.");
@@ -586,13 +607,14 @@ function handle(ws, data) {
       const seat = Array.from({length:room.settings.maxPlayers},(_,i)=>i+1).find(n=>!used.includes(n));
       room.players.push({ id: pid, name: name, ...cosmetics, seat, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     }
-    if (wasOffline) room.hostId = pid;
+    if (wasOffline && !player(room,room.hostId)) room.hostId = pid;
     if (!room.phaseTimer && ["night","discussion","defense","day"].includes(room.phase)) schedulePhase(room, room.remainingMs);
     ws.roomId = room.id; ws.playerId = pid; broadcast(room); return;
   }
   if (ws.roomId !== room.id || !player(room, ws.playerId)) return sendError(ws, "انضم للغرفة أولاً.");
   const p = player(room, ws.playerId);
   if (type === "leave_room") {
+    cancelDisconnect(p);
     if(room.training){dropRoom(room);ws.roomId=null;ws.playerId=null;broadcastWorld();return;}
     room.players = room.players.filter(x => x.id !== p.id);
     for(const key of Object.keys(room.actions))if(key===p.id||key.endsWith(":"+p.id))delete room.actions[key]; delete room.votes[p.id];
@@ -653,7 +675,7 @@ function handle(ws, data) {
   if (type === "rtc_signal") {
     const target = clean(data.targetId, 40);
     if (!mediaAllowed(room,p,player(room,target)) || !data.signal) return;
-    sendToPlayer(room.id, target, { type: "rtc_signal", from: p.id, signal: data.signal }); return;
+    sendToPlayer(room.id, target, { type: "rtc_signal", roomId:room.id, from: p.id, signal: data.signal }); return;
   }
 }
 server.on("upgrade", async (req, socket, head) => {
@@ -684,18 +706,30 @@ wss.on("connection", ws => {
     try { data = JSON.parse(raw.toString()); } catch { return sendError(ws, "رسالة غير صالحة."); }
     try { handle(ws, data); } catch (e) { sendError(ws, "حدث خطأ غير متوقع."); }
   });
-  ws.on("close", () => {
-    const room = roomFor(ws.roomId);
-    if (room && ws.playerId && ![...wss.clients].some(other => other !== ws && other.readyState === WebSocket.OPEN && other.roomId === room.id && other.playerId === ws.playerId)) {
-      if(room.training){dropRoom(room);broadcastWorld();return;}
-      room.players = room.players.filter(p => p.id !== ws.playerId);
-      for(const key of Object.keys(room.actions))if(key===ws.playerId||key.endsWith(":"+ws.playerId))delete room.actions[key]; delete room.votes[ws.playerId];
-      if (!room.players.length) dropRoom(room);
-      else {
-        if (room.hostId === ws.playerId) room.hostId = (room.players.find(p => p.connected) || room.players[0]).id;
-        if (["night", "discussion", "defense", "day"].includes(room.phase)) checkWinner(room);
-        broadcast(room);
-      }
+  ws.on("close", (code) => {
+    const room=roomFor(ws.roomId),pid=ws.playerId,p=room&&player(room,pid);
+    if(p&&![...wss.clients].some(other=>other!==ws&&other.readyState===WebSocket.OPEN&&other.roomId===room.id&&other.playerId===pid)){
+      cancelDisconnect(p);
+      p.connected=false;p.micOn=false;p.cameraOn=false;
+      const remove=()=>{
+        disconnectTimers.delete(p);
+        if(rooms.get(room.id)!==room||player(room,pid)!==p||p.connected)return;
+        if(room.training){dropRoom(room);broadcastWorld();return;}
+        room.players=room.players.filter(x=>x!==p);
+        for(const key of Object.keys(room.actions))if(key===pid||key.endsWith(":"+pid))delete room.actions[key];
+        delete room.votes[pid];
+        if(!room.players.length)dropRoom(room);
+        else{
+          if(room.hostId===pid)room.hostId=(room.players.find(x=>x.connected)||room.players[0]).id;
+          if(["night","discussion","defense","day"].includes(room.phase))checkWinner(room);
+          broadcast(room);
+        }
+        broadcastWorld();
+      };
+      if(code===4001||code===1008){remove();return;}
+      disconnectTimers.set(p,setTimeout(remove,DISCONNECT_GRACE_MS));
+      // Inform remaining players immediately so their broken peer is released.
+      publish(room);broadcast(room);
     }
     broadcastWorld();
   });
