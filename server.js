@@ -101,14 +101,14 @@ function makeRoom(hostId, settings = {}) {
 }
 function player(room, playerId) { return room.players.find(p => p.id === playerId); }
 function alive(room) { return room.players.filter(p => p.alive); }
-const {isMafia,nightActors,citizenShotVictim}=require("./night-rules");
+const {isMafia,nightActors,citizenShotVictims}=require("./night-rules");
 const JOKER_ENABLED=false;
 const nightStages=["intro","meeting","joker","silence","kill","protect","citizen_shot"];
 const nightSeconds=stage=>Math.max(1,Math.min(120,Number(process.env.MAFIA_NIGHT_STAGE_SECONDS)||({intro:10,meeting:20,joker:25,silence:25,kill:30,protect:25,citizen_shot:25}[stage]||25)));
 function rolesFor(count) {
-  const roles=["mafia","doctor","citizen_sniper","elder"];
-  if(count>=7)roles.push("silencer");
-  if(count>=10)roles.push("sniper");
+  const roles=["sniper","doctor","citizen_sniper","elder"];
+  if(count>=7)roles.push("mafia");
+  if(count>=10)roles.push("silencer");
   if(count>=13)roles.push("mafia");
   if(count>=16)roles.push("mafia");
   if(count===12&&JOKER_ENABLED)roles.push("joker");
@@ -380,7 +380,7 @@ function scheduleBots(room) {
 function makeTraining(pid,name,settings,requestedRole){
   const role=typeof requestedRole==="string"?requestedRole:"random";
   if(!["random","mafia","silencer","sniper","doctor","citizen_sniper","elder","citizen",...(JOKER_ENABLED?["joker"]:[])].includes(role))throw Error("اختر دوراً صالحاً للتدريب.");
-  const min={silencer:7,sniper:10,joker:12}[role]||6;
+  const min={mafia:7,silencer:10,sniper:6,joker:12}[role]||6;
   const count=Math.max(min,validCapacity(settings?.maxPlayers));
   const room=makeRoom(pid,{maxPlayers:count,private:true});
   room.training=true;room.trainingRole=role;
@@ -464,7 +464,11 @@ function resolveNight(room) {
   if(mafiaTarget&&mafiaTarget===doctorTarget)outcomes.push("نجح الطبيب في إنقاذ ضحية المافيا.");
   else if(mafiaTarget){const victim=player(room,mafiaTarget);victim.alive=false;victim.micOn=false;outcomes.push("مع شروق الشمس، خرج "+victim.name+" من اللعبة بسبب ضربة المافيا.");}
   else if(ranked.length>1)outcomes.push("لم تتفق المافيا على هدف.");
-  if(citizenShot){const shooter=player(room,citizenShot[0]),target=player(room,citizenShot[1].targetId),victim=citizenShotVictim(shooter,target);if(victim?.alive){victim.alive=false;victim.micOn=false;victim.cameraOn=false;outcomes.push(victim===shooter?"أخطأ قناص المواطنين هدفه، فأُقصي "+shooter.name+" من اللعبة.":"أصاب قناص المواطنين أحد أفراد المافيا، فأُقصي "+victim.name+" من اللعبة.");}}
+  if(citizenShot){
+    const shooter=player(room,citizenShot[0]),target=player(room,citizenShot[1].targetId),victims=citizenShotVictims(shooter,target);
+    for(const victim of victims){victim.alive=false;victim.micOn=false;victim.cameraOn=false;}
+    if(victims.length)outcomes.push(isMafia(target)?"أصاب قناص الصالحين أحد أفراد المافيا، فأُقصي "+target.name+" من اللعبة.":"أخطأ قناص الصالحين هدفه، فأُقصي "+shooter.name+" و"+target.name+" من اللعبة.");
+  }
   const result=outcomes.join(" ")||"مرّ الليل دون إقصاء أي لاعب.";
   note(room,result);
   room.silencedId=actions.find(([pid,a])=>player(room,pid).role==="silencer"&&a.type==="silence")?.[1].targetId||null;
@@ -477,7 +481,7 @@ function resolveNight(room) {
 }
 function beginVote(room) {
   room.phase="day";room.votes={};room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseCounts={};
-  room.refereeNotice="انتهى النقاش. لكل لاعب اختيار واحد، وشيخ الصالحين بعد الكشف له ثلاثة أصوات.";
+  room.refereeNotice="انتهى النقاش. لكل لاعب اختيار واحد، وعمدة الصالحين بعد الكشف له ثلاثة أصوات.";
   room.players.forEach(p=>p.micOn=false);
   note(room,"الحكم: بدأ التصويت.");schedulePhase(room);
 }
@@ -676,8 +680,8 @@ function handle(ws, data) {
     broadcast(room); return;
   }
   if(type==="reveal_elder"){
-    if(p.role!=="elder"||!p.alive||!["discussion","day"].includes(room.phase)||room.elderRevealed||Object.prototype.hasOwnProperty.call(room.votes,p.id))return sendError(ws,"الكشف متاح لشيخ الصالحين قبل التصويت فقط.");
-    room.elderRevealed=p.id;note(room,"كشف شيخ الصالحين بطاقته: "+p.name+". تصويته من الآن بثلاثة أصوات.");broadcast(room);return;
+    if(p.role!=="elder"||!p.alive||!["discussion","day"].includes(room.phase)||room.elderRevealed||Object.prototype.hasOwnProperty.call(room.votes,p.id))return sendError(ws,"الكشف متاح لعمدة الصالحين قبل التصويت فقط.");
+    room.elderRevealed=p.id;note(room,"كشف عمدة الصالحين بطاقته: "+p.name+". تصويته من الآن بثلاثة أصوات.");broadcast(room);return;
   }
   if (type === "night_action" || type === "vote") {
     action(room, ws, { action: type === "vote" ? "vote" : data.action, targetId: data.targetId, abstain:data.abstain===true, defer:data.defer===true, round:data.round, phase:data.phase, ballot:data.ballot }); return;

@@ -17,14 +17,14 @@
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
-    mafia:["♠","مساعد المافيا","تستلم القنص كل ليلة إذا خرج قناص المافيا أو لم يوجد في الغرفة."],
-    silencer:["♛","العرّاب · شيخ المافيا","اختَر مقعداً ليلاً لتسكيت صوته طوال النهار القادم."],
-    sniper:["◎","قناص المافيا","اختَر هدف المافيا سراً. لديك طلقة واحدة كل ليلة، ويمكنك تأجيلها."],
+    mafia:["♠","مساعد المافيا","تصوّت نهاراً دون قدرة إقصاء مستقلة. إذا أُقصي شيخ المافيا، يتولى مساعد واحد الإقصاء كل ليلة."],
+    silencer:["♛","مافيا التسكيت","سكّت لاعباً واحداً كل ليلة، حتى نفسك. يستمر التسكيت طوال النهار القادم."],
+    sniper:["◎","شيخ المافيا","اختَر لاعباً من خارج المافيا لإقصائه كل ليلة، أو أجّل الاختيار. إذا أُقصيت تنتقل المهمة إلى مساعد واحد."],
     joker:["🃏","الجوكر","عطّل قدرة لاعب لليلة واحدة، مرة واحدة في المباراة. أنت مع المدينة."],
-    doctor:["✚","الطبيب","كل ليلة اختر لاعباً لتحميه من محاولة القتل. يمكنك حماية نفسك."],
-    citizen_sniper:["◎","قناص المواطنين","لديك طلقة واحدة طوال المباراة. إن أصبت شخصاً من غير المافيا، تُقصى أنت بدلاً منه."],
-    elder:["♚","شيخ الصالحين","يمكنك كشف بطاقتك للكل قبل التصويت. بعدها يُحتسب صوتك بثلاثة أصوات."],
-    citizen:["◈","مواطن","لا تملك قدرة ليلية. ناقش، حلّل، وصوّت لإخراج المافيا."]
+    doctor:["✚","الطبيب","كل ليلة اختر شخصاً واحداً لتحميه من ضربة المافيا، ويمكنك حماية نفسك."],
+    citizen_sniper:["◎","قناص الصالحين","طلقة واحدة طوال المباراة. إذا استهدفت فرداً من المافيا يُقصى وحده، وإذا استهدفت مواطناً تُقصيان معاً."],
+    elder:["♚","عمدة الصالحين","اكشف بطاقتك قبل التصويت ليُحتسب صوتك بثلاثة أصوات."],
+    citizen:["◈","مواطن","حلّل كلام اللاعبين وحدد المشتبه بانتمائهم للمافيا وصوّت لإقصائهم."]
   };
   function toast(message) {
     $("toast").textContent = message; $("toast").classList.remove("hidden");
@@ -600,7 +600,7 @@
       day:[room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول",room.ballotStage===3?"اختَر من المقاعد المتعادلة فقط، أو امتنع.":room.ballotStage===2?"يمكنك تغيير اختيارك بعد سماع الدفاع.":"صوّت للاعب واحد أو امتنع. لا إقصاء قبل الدفاع."],
       ended:[room.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا","انتهت المباراة. ظهرت أدوار اللاعبين على الطاولة."]};
     let [title,instruction]=stages[room.phase]||stages.lobby;
-    if(room.phase==="night"){const desc={intro:["تعريف فريق المافيا","تعرّف إلى فريقك خلال 10 ثوانٍ."],meeting:["اجتماع المافيا","تحدثوا سراً وخططوا مع فريقكم."],joker:["دور الجوكر","عطّل قدرة لاعب في هذه الليلة مرة واحدة في المباراة."],silence:["دور العرّاب","اضغط على مقعد لكتم صوته طوال النهار."],kill:["اختيار هدف المافيا","اضغط على المقعد المستهدف. النتيجة تظهر عند شروق الشمس."],protect:["دور الطبيب","اضغط على مقعد لتحميه، ويمكن حماية نفسك."],citizen_shot:["دور قناص المواطنين","اختر مقعداً من المافيا أو أجّل الطلقة. الاختيار الخاطئ يقصيك أنت."]}[room.nightStep];if(desc)[title,instruction]=desc;}
+    if(room.phase==="night"){const desc={intro:["تعريف فريق المافيا","تعرّف إلى فريقك خلال 10 ثوانٍ."],meeting:["اجتماع المافيا","تحدثوا سراً وخططوا مع فريقكم."],joker:["دور الجوكر","عطّل قدرة لاعب في هذه الليلة مرة واحدة في المباراة."],silence:["دور مافيا التسكيت","اختر لاعباً واحداً لتسكيت صوته طوال النهار، ويمكنك اختيار نفسك."],kill:["اختيار هدف المافيا","اضغط على المقعد المستهدف. النتيجة تظهر عند شروق الشمس."],protect:["دور الطبيب","اضغط على مقعد لتحميه، ويمكن حماية نفسك."],citizen_shot:["دور قناص الصالحين","اختر مقعداً من المافيا أو أجّل الطلقة. إذا اخترت من الصالحين تُقصيان معاً."]}[room.nightStep];if(desc)[title,instruction]=desc;}
     $("refereePanel").dataset.stage=room.phase;
     if($("refereeTitle").textContent!==title)$("refereeTitle").textContent=title;
     if($("refereeInstruction").textContent!==instruction)$("refereeInstruction").textContent=instruction;
@@ -943,7 +943,7 @@
   });
   $("trainingBtn").addEventListener("click",async()=>{
     const btn=$("trainingBtn");btn.disabled=true;
-    try{await ensureConnection();const role=$("trainingRole").value,min={silencer:7,sniper:10,joker:12}[role]||6,maxPlayers=Math.max(min,Number($("maxPlayers").value)||6);localStorage.removeItem(roomKey());send("create_training",{settings:{maxPlayers},role});}
+    try{await ensureConnection();const role=$("trainingRole").value,min={mafia:7,silencer:10,sniper:6,joker:12}[role]||6,maxPlayers=Math.max(min,Number($("maxPlayers").value)||6);localStorage.removeItem(roomKey());send("create_training",{settings:{maxPlayers},role});}
     catch(e){toast(e.message);}finally{setTimeout(()=>btn.disabled=false,1500);}
   });
   $("elderRevealBtn").onclick=()=>{if(room?.canReveal)send("reveal_elder");};
