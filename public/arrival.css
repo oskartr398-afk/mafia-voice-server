@@ -55,3 +55,9 @@
 @keyframes crestCaption{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes crestGleam{from{background-position:100% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.aq-entrance,.aq-entrance *,.aq-crest:before{animation:none!important}}
+
+#progressionPage .aq-preview-actions{display:grid;gap:5px;text-align:center;justify-items:stretch}
+#progressionPage .aq-preview-actions .aq-tier-demo{min-height:38px;padding:4px 9px;border-radius:9px;border:1px solid #67d6ea99;color:#b2f6ff;background:linear-gradient(#14374b,#091828);font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+#progressionPage .aq-tier-demo:active{transform:scale(.96)}
+#appDashboard #progressionPage .aq-progress-tabs{grid-template-columns:1fr 1fr 1fr 1.55fr}
+#progressionPage [data-progress-tab="style"]{font-size:clamp(11px,3.2vw,14px);padding-inline:2px}

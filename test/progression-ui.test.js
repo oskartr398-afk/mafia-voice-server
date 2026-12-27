@@ -9,7 +9,7 @@ class Node{
   setAttribute(k,v){this.attributes[k]=v;}
   addEventListener(k,fn){this[k]=fn;}
   querySelector(){return new Node();} querySelectorAll(){return [];}
-  closest(s){return s==="[data-claim-reward]"&&this.dataset.claimReward?this:null;}
+  closest(s){if(s==="[data-preview-tier]"&&this.dataset.previewTier)return this;return s==="[data-claim-reward]"&&this.dataset.claimReward?this:null;}
 }
 const flush=()=>new Promise(setImmediate);
 test("custom reward tiles use server eligibility; cosmetic milestones are read-only and match the active tier",async()=>{
@@ -37,6 +37,13 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   const styles=el("aqStyleMilestones").children;
   assert.equal(styles.length,10);assert.equal(styles.find(s=>s.dataset.state==="active").dataset.tier,"crimson");
   assert.equal(styles.at(-1).dataset.state,"locked");
+  const demos=[],before=calls.length;
+  c.window.rankFX={preview:p=>demos.push(p.frame_style)};
+  for(const tile of styles)el("progressionPage").click({target:tile.children.at(-1).children.at(-1)});
+  assert.deepEqual(demos,Object.keys(rules.STYLE_LEVELS));
+  assert.equal(calls.length,before);
+  assert.equal(styles.at(-1).dataset.state,"locked");
+  assert.equal(base.progress.style,"crimson");
   el("progressionPage").click({target:buttons()[1]});await flush();
   assert.equal(calls.filter(url=>url.endsWith("/weekly")).length,0);
   el("progressionPage").click({target:buttons()[0]});await flush();await flush();

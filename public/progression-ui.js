@@ -65,7 +65,7 @@
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
       preview.querySelector(".aq-style-portrait span").textContent=marks[progress.style];
       preview.querySelector(".aq-style-preview-copy span").textContent="دخول "+arrivals[progress.style]+" · إطار وبطاقة متطابقان";
-      el("aqStyleLevel").textContent="يفتح السيرفر التصاميم ويُفعّل الأحدث تلقائياً عند بلوغ المستوى المطلوب.";
+      el("aqStyleLevel").textContent="عاين الإطار والدخولية حتى لو الرتبة مقفلة. تتفعّل تلقائياً عند بلوغ مستواها.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
         const unlocked=progress.level>=min,current=style===progress.style;
@@ -74,7 +74,12 @@
         const details=text("div","","aq-unlock-info");
         details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"),text("small","دخول "+arrivals[style],"aq-arrival-label"));
         const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");
-        card.append(emblem,details,badge);milestones.append(card);
+        const actions=text("div","","aq-preview-actions");
+        const demo=text("button","▶ معاينة","aq-tier-demo");
+        demo.type="button";demo.dataset.previewTier=style;
+        demo.setAttribute("aria-label","معاينة إطار ودخولية "+names[style]);
+        actions.append(badge,demo);
+        card.append(emblem,details,actions);milestones.append(card);
       }
     }
     function render(result){
@@ -121,6 +126,13 @@
       finally{busy=false;if(active&&data)showRewards(data.rewards);}
     }
     page.addEventListener("click",e=>{
+      const demo=e.target.closest("[data-preview-tier]");
+      if(demo){
+        const tier=demo.dataset.previewTier,p=getProfile();
+        if(active&&p&&Object.prototype.hasOwnProperty.call(rules.STYLE_LEVELS,tier))
+          window.rankFX.preview({...p,frame_style:tier});
+        return;
+      }
       const b=e.target.closest("[data-progress-tab]");if(b){choose(b.dataset.progressTab);return;}
       const reward=e.target.closest("[data-claim-reward]");if(reward&&!reward.disabled)action(reward.dataset.claimReward);
     });
