@@ -65,7 +65,7 @@ test("existing custom controls stay intact and dynamically inserted family selec
 });
 test("picker styles are loaded on the real game page and support submits via its explicit submit button",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8"),css=fs.readFileSync(path.join(__dirname,"../public/aqua-select.css"),"utf8"),support=fs.readFileSync(path.join(__dirname,"../public/support.js"),"utf8");
- assert.match(html,/aqua-select\.js\?v=1/);assert.match(html,/aqua-select\.css\?v=1/);
+ assert.match(html,/aqua-select\.js\?v=1/);assert.match(html,/s\.addEventListener\('change',sync\)/);assert.match(html,/aqua-select\.css\?v=1/);
  assert.match(css,/select\.aq-select-native\{display:none!important\}/);assert.match(css,/\.aq-select-modal::backdrop\{background:#02070bd4\}/);
  assert.match(support,/form\.querySelector\('button\[type="submit"\]'\)/);assert.doesNotMatch(support,/form\.querySelector\('button'\)/);
 });
