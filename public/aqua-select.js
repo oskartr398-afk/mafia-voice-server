@@ -4,7 +4,7 @@ const PICKER_CLASS="aq-select-native";
 const states=new WeakMap();
 const isSelect=e=>e?.tagName==="SELECT";
 const isEligible=s=>isSelect(s)&&!s.multiple&&s.size<=1&&!s.hidden&&s.getAttribute("aria-hidden")!=="true";
-const emblemLabels={"♠":"البستوني","♛":"التاج","◆":"الألماس","♜":"القلعة"};
+const emblemLabels={"♠":["الذئب","wolf"],"♛":["الأسد","lion"],"◆":["الغراب","raven"],"♜":["الصقر","eagle"]};
 const languages={ar:"🇸🇦",en:"🇬🇧",tr:"🇹🇷",fr:"🇫🇷",de:"🇩🇪"};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function labelFor(select){
@@ -21,7 +21,7 @@ function labelFor(select){
 function presentation(select,option){
  if(!option)return {text:"اختر الخيار",icon:""};
  const text=option.label||option.textContent.trim();
- if(emblemLabels[option.value]&&text===option.value)return {text:emblemLabels[option.value],icon:option.value};
+ if(emblemLabels[option.value]){const [label,icon]=emblemLabels[option.value];return {text:label,icon:"aq:"+icon};}
  if(select.id==="cinemaLanguage")return {text,icon:languages[option.value]||""};
  return {text,icon:""};
 }
@@ -30,7 +30,7 @@ function setRaw(element,value){
  // The existing language observer may translate the displayed text independently.
  if(element.dataset.aqRaw!==value){element.dataset.aqRaw=value;element.textContent=value;}
 }
-function setIcon(element,icon){if(element.textContent!==icon)element.textContent=icon;if(element.hidden!==!icon)element.hidden=!icon;}
+function setIcon(element,icon){const custom=icon.startsWith("aq:");const text=custom?"":icon;if(element.textContent!==text)element.textContent=text;if(custom)element.dataset.aqIcon=icon.slice(3);else delete element.dataset.aqIcon;if(element.hidden!==!icon)element.hidden=!icon;}
 function sync(select){
  const state=states.get(select);if(!state)return;
  const {button,label,icon}=state,option=select.options[select.selectedIndex],p=presentation(select,option);
@@ -52,7 +52,7 @@ function buildModal(){
  if(modal)return;
  modal=el("dialog","aq-select-modal");modal.id="aqSelectModal";
  modal.setAttribute("aria-labelledby","aqSelectHeading");
- const header=el("div","aq-select-header"),mark=el("span","aq-select-heading-mark","◆");
+ const header=el("div","aq-select-header"),mark=el("span","aq-select-heading-mark");mark.dataset.aqIcon="custom";
  mark.setAttribute("aria-hidden","true");
  modalTitle=el("h2","aq-select-title");modalTitle.id="aqSelectHeading";
  closeButton=el("button","aq-select-close","×");closeButton.type="button";closeButton.setAttribute("aria-label","إغلاق");closeButton.addEventListener("click",close);
@@ -91,7 +91,7 @@ function open(state){
  const rows=[...select.options].map((o,i)=>{
   const p=presentation(select,o),row=el("button","aq-select-option");
   row.type="button";row.setAttribute("role","option");row.setAttribute("aria-selected",String(i===select.selectedIndex));row.disabled=optionDisabled(o);row.hidden=o.hidden||!!(o.parentElement?.tagName==="OPTGROUP"&&o.parentElement.hidden);
-  const icon=el("span","aq-select-option-icon",p.icon);icon.hidden=!p.icon;icon.setAttribute("aria-hidden","true");
+  const icon=el("span","aq-select-option-icon");setIcon(icon,p.icon);icon.setAttribute("aria-hidden","true");
   const label=el("span","aq-select-option-label",p.text);
   const tick=el("span","aq-select-indicator");tick.setAttribute("aria-hidden","true");row.append(icon,label,tick);
   row.addEventListener("click",()=>applyChoice(state,i,o));return row;

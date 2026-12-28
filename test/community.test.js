@@ -36,7 +36,7 @@ test("announcement and family badge return distinct database records",async()=>{
  install(api,{route:f=>f,fail(){},limited(){},notify(){},database});
  let result;await handlers.get("GET /community/announcement")({session:{profile:{id:"AQ-12345678"}}},{json:d=>result=d});
  assert.deepEqual(result,{announcement:{id:1,body:"أهلاً بكم"},family:{name:"Night Lords",emblem:"♠"}});
- assert.equal(calls.length,2);assert.deepEqual(calls[1][1],["AQ-12345678"]);
+ assert.equal(calls.length,2);assert.deepEqual(calls[0][1],["AQ-12345678"]);assert.deepEqual(calls[1][1],["AQ-12345678"]);assert.match(calls[0][0],/NOT EXISTS.*aqua_announcement_reads.*player_id=\$1/);
 });
 test("podium snapshot freezes ranking even when the later leaderboard changes",async()=>{
  const {seasonPodium}=require("../community");let closed=false,ranking=[{id:"a",points:20,wins:5},{id:"b",points:10,wins:2}],stored=[];
@@ -108,4 +108,23 @@ test("season ranking computes all ranks before selecting leaderboard and self",(
  assert.match(sql,/row_number\(\) OVER \(ORDER BY points DESC,wins DESC,id\)/);
  assert.match(sql,/WHERE rank<=30 OR id=\$1/);
  assert.match(sql,/NOT r.abandoned/);
+});
+
+test("announcement receipts are per authenticated player, idempotent, and queue unread notices",async()=>{
+ const handlers=new Map(),api={get:(p,h)=>handlers.set("GET "+p,h),post:(p,h)=>handlers.set("POST "+p,h)};
+ const notices=[{id:"1",body:"First"},{id:"2",body:"Second"}],receipts=new Set();
+ const database={query:async(sql,args)=>{
+  if(sql.startsWith("INSERT INTO aqua_announcement_reads")){assert.match(sql,/ON CONFLICT DO NOTHING/);assert.equal(args.length,2);if(notices.some(n=>n.id===args[1]))receipts.add(args[0]+":"+args[1]);return{rowCount:1};}
+  if(sql.includes("FROM aqua_announcements a")){assert.match(sql,/ORDER BY a.id ASC/);assert.match(sql,/r.player_id=\$1/);return{rows:notices.filter(n=>!receipts.has(args[0]+":"+n.id)).slice(0,1)};}
+  if(sql.includes("aqua_clan_members"))return {rows:[]};
+  throw Error(sql);
+ }};
+ install(api,{route:f=>f,fail:(status,msg)=>{throw Object.assign(Error(msg),{status});},limited(){},notify(){},database});
+ const call=async(method,id,body)=>{let result;await handlers.get(method)({session:{profile:{id}},body},{json:d=>result=d});return result;};
+ const A="AQ-12345678",B="AQ-87654321",get="GET /community/announcement",post="POST /community/announcement/read";
+ assert.equal((await call(get,A)).announcement.id,"1");assert.equal((await call(get,B)).announcement.id,"1");
+ assert.equal((await call(post,A,{id:"1",playerId:B})).announcement.id,"2");assert.equal((await call(get,B)).announcement.id,"1");
+ assert.equal((await call(post,A,{id:"1"})).announcement.id,"2");assert.equal(receipts.size,1);
+ assert.equal((await call(post,A,{id:"2"})).announcement,null);assert.equal((await call(get,B)).announcement.id,"1");
+ await assert.rejects(call(post,A,{id:"9223372036854775808"}),e=>e.status===400);
 });

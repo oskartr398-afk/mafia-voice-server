@@ -6,7 +6,7 @@
   "use strict";
   const MAX_LEVEL=120;
   const STYLE_LEVELS=Object.freeze({"classic": 1, "gold": 10, "aqua": 25, "crimson": 45, "titan": 60, "inferno": 75, "royal": 90, "dragon": 100, "storm": 110, "legendary": 120});
-  const STYLE_NAMES=Object.freeze({"classic": "المجهول", "gold": "المحترف", "aqua": "النخبة", "crimson": "المهيمن", "titan": "الذي لا يُقهر", "inferno": "ملك الجحيم", "royal": "إمبراطور المافيا", "dragon": "الأسطورة الخالدة", "storm": "سيد الأساطير", "legendary": "عرش الخلود"});
+  const STYLE_NAMES=Object.freeze({"classic":"الوافد","gold":"رجل العائلة","aqua":"المحترف الميداني","crimson":"قائد الحي","titan":"رئيس العصابة","inferno":"صاحب النفوذ","royal":"العرّاب","dragon":"زعيم المدينة","storm":"سيد الإمبراطورية","legendary":"أسطورة المافيا"});
   const thresholds=[0,0];
   for(let level=1;level<MAX_LEVEL;level++){
     const d=level-45;

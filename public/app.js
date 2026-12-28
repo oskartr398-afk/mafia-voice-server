@@ -17,14 +17,14 @@
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null, pingTimer = null;
   const roleInfo = {
-    mafia:["♠","مساعد المافيا","تصوّت نهاراً دون قدرة إقصاء مستقلة. إذا أُقصي شيخ المافيا، يتولى مساعد واحد الإقصاء كل ليلة."],
-    silencer:["♛","مافيا التسكيت","سكّت لاعباً واحداً كل ليلة، حتى نفسك. يستمر التسكيت طوال النهار القادم."],
-    sniper:["◎","شيخ المافيا","اختَر لاعباً من خارج المافيا لإقصائه كل ليلة، أو أجّل الاختيار. إذا أُقصيت تنتقل المهمة إلى مساعد واحد."],
-    joker:["🃏","الجوكر","عطّل قدرة لاعب لليلة واحدة، مرة واحدة في المباراة. أنت مع المدينة."],
-    doctor:["✚","الطبيب","كل ليلة اختر شخصاً واحداً لتحميه من ضربة المافيا، ويمكنك حماية نفسك."],
-    citizen_sniper:["◎","قناص الصالحين","طلقة واحدة طوال المباراة، لها أولوية الإقصاء في ليلتها. إذا استهدفت فرداً من المافيا يُقصى وحده، وإذا استهدفت مواطناً تُقصى أنت وحدك."],
-    elder:["♚","عمدة الصالحين","اكشف بطاقتك قبل التصويت ليُحتسب صوتك بثلاثة أصوات."],
-    citizen:["◈","مواطن","حلّل كلام اللاعبين وحدد المشتبه بانتمائهم للمافيا وصوّت لإقصائهم."]
+    mafia:["briefcase","مساعد المافيا","تصوّت نهاراً دون قدرة إقصاء مستقلة. إذا أُقصي شيخ المافيا، يتولى مساعد واحد الإقصاء كل ليلة."],
+    silencer:["muted","مافيا التسكيت","سكّت لاعباً واحداً كل ليلة، حتى نفسك. يستمر التسكيت طوال النهار القادم."],
+    sniper:["fedora","شيخ المافيا","اختَر لاعباً من خارج المافيا لإقصائه كل ليلة، أو أجّل الاختيار. إذا أُقصيت تنتقل المهمة إلى مساعد واحد."],
+    joker:["flag","الجوكر","عطّل قدرة لاعب لليلة واحدة، مرة واحدة في المباراة. أنت مع المدينة."],
+    doctor:["medical","الطبيب","كل ليلة اختر شخصاً واحداً لتحميه من ضربة المافيا، ويمكنك حماية نفسك."],
+    citizen_sniper:["target","قناص الصالحين","طلقة واحدة طوال المباراة، لها أولوية الإقصاء في ليلتها. إذا استهدفت فرداً من المافيا يُقصى وحده، وإذا استهدفت مواطناً تُقصى أنت وحدك."],
+    elder:["shield","عمدة الصالحين","اكشف بطاقتك قبل التصويت ليُحتسب صوتك بثلاثة أصوات."],
+    citizen:["citizen","مواطن","حلّل كلام اللاعبين وحدد المشتبه بانتمائهم للمافيا وصوّت لإقصائهم."]
   };
   function toast(message) {
     window.MafiaAudio?.cue("notice");
@@ -472,7 +472,7 @@
       $("roleCard").dataset.role=role;
       $("roleCard").dataset.cardStyle=safeStyle(currentProfile?.card_style);
       $("roomRolePage").dataset.cardStyle=safeStyle(currentProfile?.card_style);
-      $("roleIcon").textContent=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
+      $("roleIcon").textContent=""; $("roleIcon").dataset.aqIcon=roleInfo[role][0]; $("roleName").textContent=roleInfo[role][1]; $("roleDesc").textContent=roleInfo[role][2];
     }
     const investigations=$("investigationResults");
     investigations.classList.toggle("hidden",!["elder","citizen_sniper","sniper","mafia"].includes(role));
@@ -610,7 +610,7 @@
     const role=$("nightCurtainRole");
     const name=info?.[1]||"";
     if(role.dataset.aqNightRole!==name){role.dataset.aqNightRole=name;role.textContent=name;}
-    $("nightCurtainRoleIcon").textContent=info?.[0]||"";
+    $("nightCurtainRoleIcon").textContent=""; $("nightCurtainRoleIcon").dataset.aqIcon=info?.[0]||"";
   }
   function renderReferee(me){
     const stages={lobby:["بانتظار اللاعبين","تحتاج الغرفة إلى ستة لاعبين متصلين على الأقل. المضيف يبدأ المباراة."],

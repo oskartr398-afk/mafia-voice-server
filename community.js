@@ -17,6 +17,7 @@ const prevSeason="((date_trunc('month',now() AT TIME ZONE 'Asia/Dubai')-interval
 const tally="count(*) FILTER (WHERE NOT r.abandoned AND r.won)::int*3+count(*) FILTER (WHERE NOT r.abandoned AND NOT r.won)::int";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHAT_LIMIT=50;
+const unreadAnnouncementQuery="SELECT a.id,a.body,a.created_at FROM aqua_announcements a WHERE a.deliverable AND NOT EXISTS (SELECT 1 FROM aqua_announcement_reads r WHERE r.player_id=$1 AND r.announcement_id=a.id) ORDER BY a.id ASC LIMIT 1";
 function seasonRankQuery(){return `WITH scores AS (SELECT p.id,p.name,${tally} AS points,count(*) FILTER(WHERE r.won AND NOT r.abandoned)::int AS wins FROM aqua_results r JOIN aqua_players p ON p.id=r.player_id WHERE r.finished_at>=${SEASON} AND r.finished_at<${nextSeason} AND NOT p.suspended AND NOT p.play_banned AND NOT r.abandoned GROUP BY p.id,p.name), ranked AS (SELECT *,row_number() OVER (ORDER BY points DESC,wins DESC,id)::int AS rank FROM scores) SELECT * FROM ranked WHERE rank<=30 OR id=$1 ORDER BY rank`; }
 function cleanText(v,max){return typeof v==="string"?Array.from(maskChat(Array.from(v.normalize("NFKC").trim().replace(/\s+/g," ")).slice(0,max).join(""))).slice(0,max).join(""):"";}
 function clanName(v){const n=cleanText(v,25);return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{2,24}$/u.test(n)?n:null;}
@@ -46,7 +47,7 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
    database.query("SELECT c.id,c.name,c.emblem,c.owner_id FROM aqua_clan_members m JOIN aqua_clans c ON c.id=m.clan_id WHERE m.player_id=$1",[id]),
    database.query("SELECT count(*) FILTER(WHERE won AND NOT abandoned)::int AS wins,count(*) FILTER(WHERE NOT abandoned)::int AS games,count(*) FILTER(WHERE mvp AND NOT abandoned)::int AS mvps FROM aqua_results WHERE player_id=$1",[id]),
    database.query("SELECT achievement FROM aqua_achievement_claims WHERE player_id=$1",[id]),
-   database.query("SELECT id,body,created_at FROM aqua_announcements ORDER BY id DESC LIMIT 1"),
+   database.query(unreadAnnouncementQuery,[id]),
    seasonPodium(transact)
   ]);
   const membership=mine.rows[0]||null;
@@ -144,8 +145,16 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
  }));
  api.get("/community/announcement",route(async(req,res)=>{
   limited("announcement:"+idof(req),20,60000);
-  const [a,f]=await Promise.all([database.query("SELECT id,body,created_at FROM aqua_announcements ORDER BY id DESC LIMIT 1"),database.query("SELECT c.name,c.emblem FROM aqua_clan_members m JOIN aqua_clans c ON c.id=m.clan_id WHERE m.player_id=$1",[idof(req)])]);
+  const [a,f]=await Promise.all([database.query(unreadAnnouncementQuery,[idof(req)]),database.query("SELECT c.name,c.emblem FROM aqua_clan_members m JOIN aqua_clans c ON c.id=m.clan_id WHERE m.player_id=$1",[idof(req)])]);
   res.json({announcement:a.rows[0]||null,family:f.rows[0]||null});
+ }));
+ api.post("/community/announcement/read",route(async(req,res)=>{
+  const playerId=idof(req);limited("announcement-read:"+playerId,30,60000);
+  const announcementId=String(req.body?.id??"");
+  if(!/^[1-9]\d{0,18}$/.test(announcementId)||BigInt(announcementId)>9223372036854775807n)fail(400,"إعلان غير صالح.");
+  await database.query("INSERT INTO aqua_announcement_reads(player_id,announcement_id) SELECT $1,a.id FROM aqua_announcements a WHERE a.id=$2 AND a.deliverable ON CONFLICT DO NOTHING",[playerId,announcementId]);
+  const next=await database.query(unreadAnnouncementQuery,[playerId]);
+  res.json({ok:true,announcement:next.rows[0]||null});
  }));
  api.post("/community/report",route(async(req,res)=>{
   const id=idof(req);limited("report:"+id,5,3600000);

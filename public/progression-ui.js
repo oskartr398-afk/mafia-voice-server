@@ -2,10 +2,10 @@
   "use strict";
   const rules=window.MafiaProgressionRules;
   const names=rules.STYLE_NAMES;
-  const marks={"classic": "♠", "gold": "♜", "aqua": "◆", "crimson": "♛", "titan": "⚔", "inferno": "♨", "royal": "♚", "dragon": "✦", "storm": "ϟ", "legendary": "♔"};
-  const arrivals={"classic": "ظهور هادئ", "gold": "بريق الفضة", "aqua": "نبضة الألماس", "crimson": "اندفاع قرمزي", "titan": "صَدمة الفولاذ", "inferno": "لهيب الجحيم", "royal": "هيبة التاج", "dragon": "صعود التنين", "storm": "برق الأساطير", "legendary": "تتويج الخلود"};
+  const marks={"classic":"fingerprint","gold":"briefcase","aqua":"shield","crimson":"target","titan":"laurel","inferno":"flame","royal":"fedora","dragon":"lion","storm":"lightning","legendary":"medal"};
+  const arrivals={"classic": "ظهور هادئ", "gold": "بريق الفضة", "aqua": "نبضة المدينة", "crimson": "اندفاع قرمزي", "titan": "صَدمة الفولاذ", "inferno": "لهيب الجحيم", "royal": "هيبة العرّاب", "dragon": "صعود التنين", "storm": "برق الأساطير", "legendary": "دخول الأسطورة"};
   const rewardNames={daily:"مكافأة يومية",weekly:"مكافأة أسبوعية",monthly:"مكافأة شهرية"};
-  const rewardSymbols={daily:"☀",weekly:"♜",monthly:"♛"};
+  const rewardSymbols={daily:"calendar",weekly:"gift",monthly:"medal"};
   const number=n=>Number(n||0).toLocaleString("en-US");
   const date=value=>value?new Date(value+"T00:00:00+04:00").toLocaleDateString("ar-AE",{timeZone:"Asia/Dubai",day:"numeric",month:"short"}):"";
   window.createProgressionPanel=function({getProfile,refreshProfile,notify}){
@@ -32,6 +32,7 @@
       const hero=el("aqProgressSummary");
       hero.hidden=false;hero.dataset.tier=progress.style;
       el("aqLevelNumber").textContent=progress.level;
+      el("aqLevelIcon").dataset.aqIcon=marks[progress.style]||marks.classic;
       el("aqLevelRank").textContent=progress.rank;
       el("aqLevelXP").textContent=number(progress.xp)+" XP";
       el("aqLevelMax").textContent=progress.maxed?"MAX LEVEL":"MAX "+progress.maxLevel;
@@ -45,7 +46,7 @@
       for(const key of ["daily","weekly","monthly"]){
         const r=rewards?.[key];if(!r)continue;
         const card=text("article","","aq-reward-tile");card.dataset.reward=key;card.dataset.state=r.claimed?"claimed":r.ready?"ready":"locked";
-        const top=text("div","","aq-reward-top"),symbol=text("div",rewardSymbols[key],"aq-reward-symbol");
+        const top=text("div","","aq-reward-top"),symbol=text("div","","aq-reward-symbol");symbol.dataset.aqIcon=rewardSymbols[key];
         symbol.setAttribute("aria-hidden","true");
         const details=text("div","","aq-reward-info");
         details.append(text("h3",rewardNames[key]),text("small",r.required?"أكمل "+r.required+" مباراة حقيقية":"سجّل حضورك اليوم"));
@@ -68,14 +69,14 @@
       const preview=el("aqStylePreview"),milestones=el("aqStyleMilestones");
       for(const [attr,key] of [["frameStyle","frameStyle"],["cardStyle","cardStyle"],["entryStyle","entryStyle"]])preview.dataset[attr]=result.cosmetics[key]||progress.style;
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
-      preview.querySelector(".aq-style-portrait span").textContent=marks[progress.style];
+      preview.querySelector(".aq-style-portrait span").dataset.aqIcon=marks[progress.style]||marks.classic;
       preview.querySelector(".aq-style-preview-copy span").textContent="دخول "+arrivals[progress.style]+" · إطار وبطاقة متطابقان";
       el("aqStyleLevel").textContent="عاين الإطار والدخولية حتى لو الرتبة مقفلة. تتفعّل تلقائياً عند بلوغ مستواها.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
         const unlocked=progress.level>=min,current=style===progress.style;
         const card=text("article","","aq-unlock-tile");card.dataset.tier=style;card.dataset.state=current?"active":unlocked?"unlocked":"locked";
-        const emblem=text("span",marks[style]||"♠","aq-unlock-emblem");emblem.setAttribute("aria-hidden","true");
+        const emblem=text("span","","aq-unlock-emblem");emblem.dataset.aqIcon=marks[style]||marks.classic;emblem.setAttribute("aria-hidden","true");
         const details=text("div","","aq-unlock-info");
         details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"),text("small","دخول "+arrivals[style],"aq-arrival-label"));
         const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");

@@ -168,6 +168,16 @@ async function initialize() {
       CREATE TABLE IF NOT EXISTS aqua_reports (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reporter_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, target_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, reason text NOT NULL, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), closed_at timestamptz);
       CREATE UNIQUE INDEX IF NOT EXISTS aqua_open_report ON aqua_reports(reporter_id,target_id) WHERE closed_at IS NULL;
       CREATE TABLE IF NOT EXISTS aqua_announcements (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+      -- Keep the latest announcement from before read tracking; queue every new one.
+      ALTER TABLE aqua_announcements ADD COLUMN IF NOT EXISTS deliverable boolean NOT NULL DEFAULT false;
+      ALTER TABLE aqua_announcements ALTER COLUMN deliverable SET DEFAULT true;
+      UPDATE aqua_announcements SET deliverable=true WHERE id=(SELECT max(id) FROM aqua_announcements) AND NOT deliverable;
+      CREATE TABLE IF NOT EXISTS aqua_announcement_reads (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        announcement_id bigint NOT NULL REFERENCES aqua_announcements(id) ON DELETE CASCADE,
+        read_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(player_id,announcement_id)
+      );
       CREATE TABLE IF NOT EXISTS aqua_abandons (game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(game_id,player_id));
       CREATE INDEX IF NOT EXISTS aqua_abandon_time ON aqua_abandons(player_id,created_at);
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS ranked_until timestamptz;

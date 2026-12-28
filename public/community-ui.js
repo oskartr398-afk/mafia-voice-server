@@ -2,16 +2,20 @@
 "use strict";
 const $=id=>document.getElementById(id),page=$("communityPage");
 if(!page)return;
-let active=false,generation=0,busy=false,data=null,tab="families",lastAnnouncement=0,roomKey="",noticeEpoch=0,chatView=null;
+let active=false,generation=0,busy=false,data=null,tab="families",lastAnnouncement=0,roomKey="",noticeEpoch=0,noticeRequest=null,lastNoticeFetch=0,chatView=null;
 const output=$("communityContent"),status=$("communityStatus");
 const roleNames={sniper:"شيخ المافيا",mafia:"مساعد المافيا",silencer:"مافيا التسكيت",doctor:"الطبيب",elder:"عمدة الصالحين",citizen_sniper:"قناص الصالحين",citizen:"مواطن",joker:"الجوكر"};
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const familyMarks={"♠":["wolf","الذئب"],"♛":["lion","الأسد"],"◆":["raven","الغراب"],"♜":["eagle","الصقر"]};
+function familyIcon(mark,cls="aq-family-mark"){const e=node("span",undefined,cls);e.dataset.aqIcon=(familyMarks[mark]||familyMarks["♠"])[0];e.setAttribute("aria-hidden","true");return e;}
+function familyOptions(select){for(const [mark,[,label]] of Object.entries(familyMarks)){const o=node("option",label);o.value=mark;select.append(o);}}
+function familyCard(f,sub){const e=node("article",undefined,"aq-community-card"),title=node("strong",undefined,"aq-family-title");title.append(familyIcon(f.emblem),node("span",f.name));e.append(title);if(sub)e.append(node("small",sub));return e;}
 function button(text,fn,cls="aq-community-btn"){const b=node("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;}
 function card(title,sub){const e=node("article",undefined,"aq-community-card");e.append(node("strong",title));if(sub)e.append(node("small",sub));return e;}
 function input(placeholder,max=25){const e=node("input");e.placeholder=placeholder;e.maxLength=max;e.setAttribute("aria-label",placeholder);return e;}
 async function req(path,body){const r=await fetch("/api/"+path,body===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(d?.error||"تعذّر الاتصال."),{status:r.status});return d;}
-async function load(){const g=++generation;try{const d=await req("community");if(!active||g!==generation)return;data=d;render();status.textContent="";announcement(d.announcement);familyBadge(d.membership);}catch(e){if(active&&g===generation)status.textContent=e.message;}}
-async function mutate(path,body,message){if(busy)return;busy=true;status.textContent="جارٍ الحفظ…";try{await req(path,body);if(active){await load();status.textContent=message||"تم بنجاح.";window.MafiaAudio?.cue("reward");}}catch(e){if(active)status.textContent=e.message;}finally{busy=false;}}
+async function load(){const g=++generation;try{const d=await req("community");if(!active||g!==generation)return;data=d;render();status.textContent="";familyBadge(d.membership);}catch(e){if(active&&g===generation)status.textContent=e.message;}}
+async function mutate(path,body,message){if(busy)return;busy=true;status.textContent="جارٍ الحفظ…";try{await req(path,body);if(path==="community/admin"&&body.action==="announce")refreshNotice(true);if(active){await load();status.textContent=message||"تم بنجاح.";window.MafiaAudio?.cue("reward");}}catch(e){if(active)status.textContent=e.message;}finally{busy=false;}}
 const communityTitles={families:"العائلات",familyRank:"ترتيب العائلات",familyChat:"دردشة العائلة",season:"ترتيب اللاعبين",achievement:"الإنجازات",report:"إبلاغ عن لاعب",admin:"الإدارة"};
 function choose(next){
  tab=Object.prototype.hasOwnProperty.call(communityTitles,next)?next:"families";
@@ -25,16 +29,39 @@ function choose(next){
 function familyRow(family,rank){
  const row=node("article",undefined,"aq-family-list-row"+(rank?" aq-family-rank-row":""));
  if(rank){row.dataset.rank=String(rank);row.append(node("strong","#"+rank,"aq-family-rank-no"));}
- const emblem=node("span",family.emblem,"aq-family-mark");emblem.setAttribute("aria-hidden","true");
+ const emblem=familyIcon(family.emblem);
  const copy=node("div",undefined,"aq-family-list-copy");
  copy.append(node("b",family.name),node("small",family.members+" / 30 عضو"+(rank?" · "+family.points+" نقطة موسم":"")));
  row.append(emblem,copy);
  if(!rank&&!data.membership&&family.members<30)row.append(button("انضمام",()=>mutate("community/clans",{action:"join",clanId:family.id},"انضممت للعائلة.")));
  return row;
 }
-function announcement(a){const box=$("aqAnnouncement");if(!a?.body){box.hidden=true;return;}box.querySelector("p").textContent=a.body;box.hidden=false;if(lastAnnouncement&&lastAnnouncement!==String(a.id))window.MafiaAudio?.cue("notice");lastAnnouncement=String(a.id);}
-function familyBadge(family){const badge=$("profileFamily");badge.hidden=!family;badge.textContent=family?family.emblem+" "+family.name:"";}
-async function refreshNotice(){if(document.hidden||$("appDashboard").classList.contains("hidden"))return;const epoch=++noticeEpoch;try{const d=await req("community/announcement");if(epoch!==noticeEpoch||$("appDashboard").classList.contains("hidden"))return;announcement(d.announcement);familyBadge(d.family);}catch{}}
+function noticeVisible(){
+ const box=$("aqAnnouncement"),home=$("hubHomePage"),dashboard=$("appDashboard"),intro=$("cinemaIntro");
+ if(document.hidden||box.hidden||home.classList.contains("hidden")||dashboard.classList.contains("hidden")||(intro&&!intro.hidden))return false;
+ if(document.querySelector("dialog[open]"))return false;
+ const r=box.getBoundingClientRect(),width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+ if(!r.width||!r.height)return false;
+ const area=Math.max(0,Math.min(r.right,width)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,height)-Math.max(r.top,0));
+ if(area<r.width*r.height*.8)return false;
+ const hit=document.elementFromPoint(Math.min(width-1,Math.max(0,r.left+r.width/2)),Math.min(height-1,Math.max(0,r.top+r.height/2)));
+ return !!hit&&box.contains(hit);
+}
+const noticeTracker=window.createAquaAnnouncement?.({
+ show(a){const box=$("aqAnnouncement");box.querySelector("p").textContent=a.body;box.hidden=false;if(lastAnnouncement&&lastAnnouncement!==String(a.id))window.MafiaAudio?.cue("notice");lastAnnouncement=String(a.id);},
+ hide(){$("aqAnnouncement").hidden=true;},
+ isVisible:noticeVisible,
+ progress(f){$("aqAnnouncement").style.setProperty("--aq-notice-progress",String(f));},
+ async acknowledge(id){noticeEpoch++;noticeRequest=null;return req("community/announcement/read",{id});}
+});
+function familyBadge(family){const badge=$("profileFamily");badge.hidden=!family;badge.replaceChildren();if(family)badge.append(familyIcon(family.emblem,"aq-family-badge-icon"),node("span",family.name));}
+async function refreshNotice(force=false){
+ if(document.hidden||$("appDashboard").classList.contains("hidden"))return;
+ if(noticeRequest&&!force)return;
+ const now=Date.now();if(!force&&now-lastNoticeFetch<3000)return;lastNoticeFetch=now;
+ const epoch=++noticeEpoch;noticeRequest=epoch;
+ try{const d=await req("community/announcement");if(epoch!==noticeEpoch||$("appDashboard").classList.contains("hidden"))return;noticeTracker?.present(d.announcement);familyBadge(d.family);}catch{}finally{if(noticeRequest===epoch)noticeRequest=null;}
+}
 function chatCurrent(v){return active&&tab==="familyChat"&&chatView===v&&data?.membership?.id===v.clanId;}
 function chatError(v,e){
  if(!chatCurrent(v))return;
@@ -67,7 +94,7 @@ async function refreshChat(v){
 }
 function renderChat(){
  if(!data.membership){const c=card("دردشة العائلة","انضم إلى عائلة أو أنشئ واحدة أولاً.");c.append(button("عرض العائلات",()=>choose("families")));output.append(c);return;}
- const c=card(data.membership.emblem+" "+data.membership.name,"دردشة خاصة للأعضاء · الرسائل منذ انضمامك");
+ const c=familyCard(data.membership,"دردشة خاصة للأعضاء · الرسائل منذ انضمامك");
  c.append(button("عرض العائلات",()=>choose("families"),"aq-community-refresh"));
  const list=node("div",undefined,"aq-family-chat");list.id="aqFamilyChatMessages";list.setAttribute("role","log");list.setAttribute("aria-live","polite");list.append(node("p","جارٍ تحميل الرسائل…"));
  const form=node("form",undefined,"aq-family-compose"),field=input("اكتب رسالة",300),send=button("إرسال",()=>{}),info=node("small","");send.type="submit";info.setAttribute("role","status");form.append(field,send);c.append(list,form,info);output.append(c);
@@ -90,17 +117,17 @@ function render(){
  $("communityAdminTab").hidden=!data.admin;
  if(tab==="families"){
   if(data.membership){
-   const m=data.membership,c=card(m.emblem+" "+m.name,m.members.length+" / 30 عضو · "+(m.owner?"قائد العائلة":"عضو العائلة"));
+   const m=data.membership,c=familyCard(m,m.members.length+" / 30 عضو · "+(m.owner?"قائد العائلة":"عضو العائلة"));
    c.append(button("فتح دردشة العائلة",()=>choose("familyChat"),"aq-community-btn aq-family-chat-link"));
    for(const p of m.members){const row=node("div",undefined,"aq-community-row");row.append(node("span",(p.owner?"♛ ":"")+p.name),node("small",p.publicId));c.append(row);
     if(m.owner&&!p.self){const actions=node("div",undefined,"aq-family-actions");actions.append(button("نقل القيادة",()=>{if(confirm("نقل قيادة العائلة إلى "+p.name+"؟"))mutate("community/clans",{action:"transfer",target:p.publicId},"تم نقل القيادة.");}),button("إزالة العضو",()=>{if(confirm("إزالة "+p.name+" من العائلة؟"))mutate("community/clans",{action:"kick",target:p.publicId},"تمت إزالة العضو.");}));c.append(actions);}}
-   if(m.owner){const settings=node("details",undefined,"aq-family-settings"),heading=node("summary","إعدادات العائلة"),name=input("اسم العائلة"),emblem=node("select");name.value=m.name;for(const mark of ["♠","♛","◆","♜"]){const o=node("option",mark);o.value=mark;emblem.append(o);}emblem.value=m.emblem;emblem.setAttribute("aria-label","شعار العائلة");settings.append(heading,name,emblem,button("حفظ التعديلات",()=>mutate("community/clans",{action:"edit",name:name.value,emblem:emblem.value},"تم حفظ العائلة.")));c.append(settings);}
+   if(m.owner){const settings=node("details",undefined,"aq-family-settings"),heading=node("summary","إعدادات العائلة"),name=input("اسم العائلة"),emblem=node("select");name.value=m.name;familyOptions(emblem);emblem.value=m.emblem;emblem.setAttribute("aria-label","شعار العائلة");settings.append(heading,name,emblem,button("حفظ التعديلات",()=>mutate("community/clans",{action:"edit",name:name.value,emblem:emblem.value},"تم حفظ العائلة.")));c.append(settings);}
    c.append(button("مغادرة العائلة",()=>{if(confirm("هل تريد مغادرة عائلتك؟"))mutate("community/clans",{action:"leave"},"غادرت العائلة.");}));output.append(c);
   }else{
-   const c=card("إنشاء عائلة","اختر اسم العائلة وشعارها. الحد الأقصى 30 لاعباً.");
+   const c=node("div",undefined,"aq-community-card");c.append(node("small","اختر اسم العائلة وشعارها. الحد الأقصى 30 لاعباً."));
    const name=input("اسم العائلة");const emblem=node("select");
-   for(const mark of ["♠","♛","◆","♜"]){const o=node("option",mark);o.value=mark;emblem.append(o);}
-   emblem.setAttribute("aria-label","شعار العائلة");c.append(name,emblem,button("إنشاء العائلة",()=>mutate("community/clans",{action:"create",name:name.value,emblem:emblem.value},"تم إنشاء عائلتك.")));const create=node("details",undefined,"aq-community-card aq-family-creation");create.open=!data.clans.length;create.append(node("summary","إنشاء عائلة"),c);output.append(create);
+   familyOptions(emblem);
+   emblem.setAttribute("aria-label","شعار العائلة");c.append(name,emblem,button("إنشاء العائلة",()=>mutate("community/clans",{action:"create",name:name.value,emblem:emblem.value},"تم إنشاء عائلتك.")));const create=node("details",undefined,"aq-community-card aq-family-creation");create.open=!data.clans.length;create.append(node("summary","تأسيس عائلة"),c);output.append(create);
   }
   output.append(node("h3","دليل العائلات"));
   const directory=node("div",undefined,"aq-family-list");output.append(directory);
@@ -142,9 +169,10 @@ function render(){
 }
 document.querySelectorAll("[data-community-tab]").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.communityTab)));
 $("communityRefresh").addEventListener("click",load);
-setInterval(refreshNotice,60000);
+setInterval(()=>refreshNotice(),20000);
+setInterval(()=>noticeTracker?.tick(),250);
 setInterval(()=>refreshChat(chatView),5000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshChat(chatView);});
+document.addEventListener("visibilitychange",()=>{noticeTracker?.pause();if(!document.hidden){refreshChat(chatView);refreshNotice(true);}});
 function summary(room){
  const btn=$("matchSummaryBtn"),spectator=$("spectatorNotice"),dialog=$("matchSummaryDialog");
  spectator.hidden=!room?.spectator;btn.hidden=room?.phase!=="ended"||!room?.matchSummary;
@@ -172,5 +200,5 @@ $("directReportSend").onclick=async()=>{
  if(reportBusy)return;reportBusy=true;$("directReportSend").disabled=true;
  try{await req("community/report",{target:reportTarget,reason:$("directReportReason").value,body:$("directReportBody").value});$("directReportStatus").textContent="تم إرسال البلاغ للإدارة.";window.MafiaAudio?.cue("notice");}catch(e){$("directReportStatus").textContent=e.message;}finally{reportBusy=false;$("directReportSend").disabled=false;}
 };
-window.AquaCommunity={openReport,visit(on,destination){active=on;generation++;chatView=null;if(on){data=null;$("communityAdminTab").hidden=true;choose(destination||"families");load();}else refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;$("communityAdminTab").hidden=true;output.replaceChildren();familyBadge(null);announcement(null);if(reportDialog.open)reportDialog.close();},summary};
+window.AquaCommunity={openReport,visit(on,destination){active=on;generation++;chatView=null;if(on){data=null;$("communityAdminTab").hidden=true;choose(destination||"families");load();}refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;noticeRequest=null;lastNoticeFetch=0;lastAnnouncement=0;$("communityAdminTab").hidden=true;output.replaceChildren();familyBadge(null);noticeTracker?.reset();$("aqAnnouncement").hidden=true;if(reportDialog.open)reportDialog.close();},summary};
 })();
