@@ -10,7 +10,7 @@ function night(room,actions,mafiaTarget,doctorTarget,citizenShot){
  const target=room.players.find(p=>p.id===mafiaTarget);
  if(mafiaTarget&&mafiaTarget===doctorTarget){const a=actions.find(([id,a])=>a.type==="protect"&&a.targetId===doctorTarget);const p=a&&entry(room,a[0]);if(p){p.score+=3;p.saves++;}add(room,{type:"save",seat:target?.seat});}
  else if(target){const a=actions.find(([id,a])=>a.type==="kill"&&a.targetId===mafiaTarget),p=a&&entry(room,a[0]);if(p){p.score+=2;p.eliminations++;}add(room,{type:"night",seat:target.seat});}
- if(citizenShot){const p=entry(room,citizenShot[0]),t=room.players.find(p=>p.id===citizenShot[1].targetId);if(p&&t){if(isMafia(t)){p.score+=3;p.eliminations++;}add(room,{type:isMafia(t)?"shot":"mistake",seat:isMafia(t)?t.seat:p.seat,actor:p.seat});}}
+ if(citizenShot){const p=entry(room,citizenShot[0]),t=room.players.find(p=>p.id===citizenShot[1].targetId);if(p&&t){if(isMafia(t)){p.score+=3;p.eliminations++;}add(room,{type:isMafia(t)?"shot":"mistake",seat:isMafia(t)?t.seat:p.seat,actor:p.seat,...(!isMafia(t)?{targetSeat:t.seat}:{})});}}
 }
 function ballot(room,target,counts,final){
  const votes=Object.entries(room.votes||{}).map(([id,t])=>({seat:entry(room,id)?.seat,target:entry(room,t)?.seat||null})).filter(x=>x.seat);

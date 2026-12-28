@@ -10,7 +10,7 @@ const path = require("node:path");
 async function startServer(databaseUrl) {
   const child = spawn(process.execPath, ["server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "1", MAFIA_NIGHT_STAGE_SECONDS: "3", MAFIA_DEFENSE_SECONDS:"2" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: "0", RENDER: "", MAFIA_DISCUSSION_SECONDS: "1", MAFIA_NIGHT_STAGE_SECONDS: "3", MAFIA_DEFENSE_SECONDS:"2", MAFIA_RECAP_SECONDS:"1" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const origin = await new Promise((resolve, reject) => {
@@ -290,6 +290,14 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   sockets[doctor].send("night_action",{action:"protect",targetId:accounts[victim].profile.id});
   await sockets[citizenSniper].next(state(r=>r.nightStep==="citizen_shot"));
   sockets[citizenSniper].send("night_action",{action:"citizen_shot",defer:true});
+  const reports=await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="recap"))));
+  assert(reports.every(m=>!m.room.canSpeak&&!m.room.canCamera&&!m.room.speakerId&&m.room.myNightAction===null));
+  assert(reports.every(m=>JSON.stringify(m.room.nightReport)===JSON.stringify(reports[0].room.nightReport)));
+  assert.equal(reports[0].room.nightReport.steps[0].key,"mafia_protected");
+  assert.equal(reports[0].room.nightReport.steps[1].key,"doctor_saved");
+  assert.equal(reports[0].room.nightReport.steps[2].key,"shot_none");
+  assert.equal(reports[0].room.nightReport.steps.at(-1).key,"no_elimination");
+  assert(!JSON.stringify(reports[0].room.nightReport).includes(accounts[doctor].profile.id));
   const discussions=await Promise.all(sockets.map(socket=>socket.next(state(r=>r.phase==="discussion"))));
   assert.equal(discussions[citizenSniper].room.shotUsed,false);
   assert.ok(discussions[0].room.players.every(p=>p.alive));

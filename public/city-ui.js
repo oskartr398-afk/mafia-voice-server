@@ -266,7 +266,7 @@ function renderBoard(d){
  b.append(btn(t("إيقاف المشاهدة","Stop watching","İzlemeyi durdur","Arrêter","Beobachtung beenden"),()=>{stopWatch();render();}));
  if(d.pending)b.append(note(t("بانتظار أول بيانات مؤخرة…","Waiting for delayed data…","Gecikmeli veri bekleniyor…","En attente des données…","Warte auf verzögerte Daten…")));
  else{
-  const stages={night:t("الليل","Night","Gece","Nuit","Nacht"),discussion:t("النقاش","Discussion","Tartışma","Discussion","Diskussion"),defense:t("الدفاع","Defense","Savunma","Défense","Verteidigung"),day:t("التصويت","Voting","Oylama","Vote","Abstimmung")};
+  const stages={recap:t("نتائج الليل","Night results","Gece sonuçları","Résultats de la nuit","Nachtergebnisse"),night:t("الليل","Night","Gece","Nuit","Nacht"),discussion:t("النقاش","Discussion","Tartışma","Discussion","Diskussion"),defense:t("الدفاع","Defense","Savunma","Défense","Verteidigung"),day:t("التصويت","Voting","Oylama","Vote","Abstimmung")};
   b.append(note((stages[d.phase]||"")+" · "+t("الجولة ","Round ","Tur ","Manche ","Runde ")+d.round));
   const grid=el("div",undefined,"aq-city-watch-grid");for(const p of d.players){const seat=el("div",undefined,"aq-city-watch-seat");seat.dataset.alive=String(p.alive);seat.append(number(p.seat),el("b",p.name),el("small",p.alive?t("حي","Alive","Hayatta","Vivant","Lebt"):t("مقصى","Out","Elendi","Éliminé","Ausgeschieden")));grid.append(seat);}b.append(grid);
  }content.append(b);

@@ -11,30 +11,30 @@ test("mafia can shoot on every night, even with a previous shot flag",()=>{
 test("citizen sniper keeps one shot per match and all three mafia roles are valid targets",()=>{
  const room={players:[town],nightStep:"citizen_shot",shotsUsed:{}};assert.deepEqual(nightActors(room),[town]);room.shotsUsed.t=true;assert.deepEqual(nightActors(room),[]);
  for(const target of [sniper,assistant,godfather])assert.deepEqual(citizenShotVictims(town,target),[target]);
- for(const target of [citizen,doctor,elder,{role:"joker"}])assert.deepEqual(citizenShotVictims(town,target),[town]);
+ for(const target of [citizen,doctor,elder,{role:"joker"}])assert.deepEqual(citizenShotVictims(town,target),[town,target]);
 });
 
-test("6 to 16 players: no more than one elimination per night, including overlapping shots",()=>{
+test("6 to 16 players: town shot has priority; friendly fire eliminates sniper and victim",()=>{
  const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
  const source=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
  const fn=source.slice(source.indexOf("function resolveNight(room)"),source.indexOf("function beginVote(room)"));
- const {isMafia}=require("../night-rules"),matchStats=require("../match-stats");
+ const {isMafia,buildNightReport}=require("../night-rules"),matchStats=require("../match-stats");
  function play(count,{mafiaTarget="c",shotTarget=null,protectId=null}={}){
   const players=[sniper,town,citizen,doctor,elder,{id:"c2",role:"citizen",alive:true}];
   for(let i=players.length;i<count;i++)players.push({id:"extra"+i,role:i===6||i===12||i===15?"mafia":i===9?"silencer":"citizen",alive:true});
   const live=players.map((p,i)=>({...p,seat:i+1,name:p.id,micOn:true,cameraOn:true}));
   const room={round:1,players:live,actions:{"kill:s":{type:"kill",targetId:mafiaTarget},...(shotTarget?{"citizen_shot:t":{type:"citizen_shot",targetId:shotTarget}}:{}),...(protectId?{"protect:d":{type:"protect",targetId:protectId}}:{})},log:[],matchStats:matchStats.init(live)};
-  const run=vm.runInNewContext(fn+";resolveNight",{clearPhaseTimer(){},player:(r,id)=>r.players.find(p=>p.id===id),isMafia,citizenShotVictims,matchStats,note:(r,msg)=>r.log.push(msg),checkWinner:()=>false,alive:r=>r.players.filter(p=>p.alive),advanceSpeaker(){}});
+  const run=vm.runInNewContext(fn+";resolveNight",{clearPhaseTimer(){},player:(r,id)=>r.players.find(p=>p.id===id),isMafia,citizenShotVictims,buildNightReport,matchStats,schedulePhase(){},note:(r,msg)=>r.log.push(msg),checkWinner:()=>false,alive:r=>r.players.filter(p=>p.alive),advanceSpeaker(){}});
   run(room);return room;
  }
  const dead=r=>r.players.filter(p=>!p.alive).map(p=>p.id);
  for(let count=6;count<=16;count++){
-  const right=play(count,{shotTarget:"s"});assert.deepEqual(dead(right),["s"]);assert.equal(right.matchStats.events.filter(e=>e.type==="night").length,0);assert.equal(right.matchStats.events.filter(e=>e.type==="shot").length,1);
-  const wrong=play(count,{shotTarget:"c2"});assert.deepEqual(dead(wrong),["t"]);assert.match(wrong.log[0],/أخطأ قناص الصالحين/);assert.equal(wrong.matchStats.events.find(e=>e.type==="mistake").seat,wrong.players.find(p=>p.id==="t").seat);
-  const protectedWrong=play(count,{shotTarget:"c",protectId:"c"});assert.deepEqual(dead(protectedWrong),["t"]);assert.match(protectedWrong.log[0],/نجح الطبيب/);assert.equal(protectedWrong.matchStats.events.filter(e=>e.type==="save").length,1);
-  const mafiaOnly=play(count);assert.deepEqual(dead(mafiaOnly),["c"]);assert.equal(mafiaOnly.matchStats.events.filter(e=>e.type==="night").length,1);
-  assert.deepEqual(dead(play(count,{protectId:"c"})),[]);
-  assert.deepEqual(dead(play(count,{mafiaTarget:null})),[]);
+  const right=play(count,{shotTarget:"s"});assert.deepEqual(dead(right),["s"]);assert.equal(right.phase,"recap");assert.equal(right.nightReport.steps[0].key,"mafia_overridden");assert.equal(right.matchStats.events.filter(e=>e.type==="night").length,0);assert.equal(right.matchStats.events.filter(e=>e.type==="shot").length,1);
+  const wrong=play(count,{shotTarget:"c2"});assert.deepEqual(dead(wrong),["t","c2"]);assert.match(wrong.log[0],/أخطأ قناص الصالحين/);assert.deepEqual(wrong.nightReport.steps.filter(x=>x.key==="elimination").map(x=>x.seat),[2,6]);assert.equal(wrong.nightReport.steps[2].seat,6);assert.equal(wrong.matchStats.events.find(e=>e.type==="mistake").seat,wrong.players.find(p=>p.id==="t").seat);
+  const protectedWrong=play(count,{shotTarget:"c",protectId:"c"});assert.deepEqual(dead(protectedWrong),["t","c"]);assert.match(protectedWrong.log[0],/نجح الطبيب/);assert.equal(protectedWrong.nightReport.steps[0].key,"mafia_protected");assert.equal(protectedWrong.nightReport.steps[1].key,"doctor_saved");assert.equal(protectedWrong.matchStats.events.filter(e=>e.type==="save").length,1);
+  const mafiaOnly=play(count);assert.deepEqual(dead(mafiaOnly),["c"]);assert.equal(mafiaOnly.nightReport.steps[0].key,"mafia_success");assert.equal(mafiaOnly.nightReport.steps[1].key,"doctor_none");assert.equal(mafiaOnly.matchStats.events.filter(e=>e.type==="night").length,1);
+  const rescued=play(count,{protectId:"c"});assert.deepEqual(dead(rescued),[]);assert.equal(rescued.nightReport.steps.at(-1).key,"no_elimination");assert.equal(rescued.nightReport.steps[1].key,"doctor_saved");
+  const quiet=play(count,{mafiaTarget:null});assert.deepEqual(dead(quiet),[]);assert.equal(quiet.nightReport.steps[0].key,"mafia_none");assert.equal(quiet.nightReport.steps[2].key,"shot_none");
   for(const r of [right,wrong,protectedWrong,mafiaOnly])for(const p of r.players.filter(p=>!p.alive)){assert.equal(p.micOn,false);assert.equal(p.cameraOn,false);}
  }
 });

@@ -20,6 +20,7 @@ test("Android sync installs native loading screen without changing remote origin
     fs.mkdirSync(path.dirname(path.join(tmp, picture)), { recursive: true });
     fs.copyFileSync(path.join(root, picture), path.join(tmp, picture));
     fs.writeFileSync(target, "original");
+    const manifest=path.join(tmp,"android/app/src/main/AndroidManifest.xml");fs.writeFileSync(manifest,`<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>`);
     const run = platform => spawnSync(process.execPath, [script], {
       env: { ...process.env, CAPACITOR_PLATFORM_NAME: platform }, encoding: "utf8"
     });
@@ -31,6 +32,11 @@ test("Android sync installs native loading screen without changing remote origin
     const origin = new URL(require(path.join(root, "capacitor.config.json")).server.url).origin;
     assert.ok(java.includes('SERVER = "' + origin + '"'));
     assert.ok(java.includes("extends BridgeActivity"));
+    assert.ok(java.includes("registerPlugin(AquaRefereePlugin.class);\n        super.onCreate(savedInstanceState);"));
+    const referee=fs.readFileSync(path.join(path.dirname(target),"AquaRefereePlugin.java"),"utf8");
+    assert.match(referee,/@CapacitorPlugin\(name = "AquaReferee"\)/);
+    assert.match(referee,/new Locale\("ar"\)/);
+    assert.match(fs.readFileSync(manifest,"utf8"),/android.intent.action.TTS_SERVICE/);
     assert.ok(java.includes("web.loadUrl(SERVER"));
     assert.ok(java.includes("serverHealthy()"));
     assert.ok(java.includes("R.drawable.mafia_intro_cinematic"));

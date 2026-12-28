@@ -183,7 +183,7 @@ function summary(room){
  if(s.mvp)content.append(card("♛ أفضل لاعب · MVP",s.mvp.name+" · "+(roleNames[s.mvp.role]||s.mvp.role)+" · "+s.mvp.score+" نقطة أداء"));
  for(const p of s.players){content.append(card("المقعد "+p.seat+" · "+p.name,(roleNames[p.role]||p.role)+" · "+p.score+" أداء · "+(p.left?"غادر":p.alive?"نجا":"مقصى")+" · تصويت صحيح "+p.correctVotes+" · إقصاء "+p.eliminations+" · إنقاذ "+p.saves));}
  content.append(node("h3","سجل المباراة"));
- for(const e of s.events){const labels={vote:"تصويت",save:"إنقاذ الطبيب",night:"إقصاء ليلي",shot:"طلقة ناجحة",mistake:"طلقة خاطئة"};const c=card("الجولة "+e.round+" · "+(labels[e.type]||e.type),e.seat?"المقعد "+e.seat:"لم يُقصَ لاعب");if(e.type==="vote")for(const vote of e.votes)c.append(node("small","المقعد "+vote.seat+" ← "+(vote.target||"امتناع")));content.append(c);}
+ for(const e of s.events){const labels={vote:"تصويت",save:"إنقاذ الطبيب",night:"إقصاء ليلي",shot:"طلقة ناجحة",mistake:"طلقة خاطئة"};const c=card("الجولة "+e.round+" · "+(labels[e.type]||e.type),e.seat?"المقعد "+e.seat+(e.targetSeat?" · المقعد "+e.targetSeat:""):"لم يُقصَ لاعب");if(e.type==="vote")for(const vote of e.votes)c.append(node("small","المقعد "+vote.seat+" ← "+(vote.target||"امتناع")));content.append(c);}
 }
 $("matchSummaryBtn").addEventListener("click",()=>{$("matchSummaryDialog").showModal()});
 $("matchSummaryClose").addEventListener("click",()=>$("matchSummaryDialog").close());

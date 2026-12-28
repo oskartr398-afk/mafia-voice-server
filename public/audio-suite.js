@@ -42,7 +42,7 @@ function createStateDirector(emit){
   }
  }
  function tick(room,seconds){
-  if(!room?.phaseEndsAt||seconds<1||seconds>5||room.phase==="night"&&!room.nightVisible)return;
+  if(!room?.phaseEndsAt||room.phase==="recap"||seconds<1||seconds>5||room.phase==="night"&&!room.nightVisible)return;
   if(room.training&&["discussion","defense"].includes(room.phase)&&room.players.some(p=>p.id===room.speakerId&&p.bot))return;
   const key=[room.id,room.round,room.phase,room.nightStep,room.speakerId,room.ballotStage,room.phaseEndsAt].join("|");
   if(lastTick!==key){lastTick=key;lastSecond=Infinity;}

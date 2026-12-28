@@ -38,3 +38,27 @@ test("phase and elimination cues are deduplicated and use actual public seats",a
  fx.tick(defense,5);await flush();fx.tick(defense,4);await flush();fx.tick(defense,5);await flush();fx.tick({...defense,phaseEndsAt:5678},4);await flush();
  assert.equal(played.length,before+2);
 });
+
+test("night recap rotates all seats, locks to each authoritative victim, and announces without duplicates",async()=>{
+ const played=[],elements=new Map(),seats=Array.from({length:6},(_,i)=>({dataset:{seatNumber:String(i+1)}}));let now=10000,interval;
+ const el=()=>({hidden:false,dataset:{},classList:{contains:()=>false},addEventListener(){},offsetWidth:100,textContent:""});
+ const grid=el();grid.querySelectorAll=q=>q==="[data-seat-number]"?seats:seats.filter(s=>s.dataset.aqRecapLight);
+ elements.set("playersGrid",grid);
+ const document={hidden:false,documentElement:{lang:"ar"},getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},addEventListener(){}};
+ class AudioContext{state="running";destination={};resume(){return Promise.resolve();}decodeAudioData(data){return Promise.resolve({name:data.name,duration:60});}createGain(){return {gain:{value:0},connect(){}};}createBufferSource(){return {connect(){},playbackRate:{value:1},start(_t,offset=0){played.push({name:this.buffer.name,offset});queueMicrotask(()=>this.onended?.());},stop(){this.onended?.();}};}}
+ const spoken=[];class SpeechSynthesisUtterance{constructor(text){this.text=text;}}
+ const window={AudioContext,SpeechSynthesisUtterance,speechSynthesis:{getVoices:()=>[{lang:"ar"}],speak(u){spoken.push(u.text);u.onend?.();},cancel(){}},addEventListener(){}};
+ const ctx={window,document,MutationObserver:class{observe(){}},Date:{now:()=>now},localStorage:{getItem:()=>null,setItem(){}},fetch:async name=>({ok:true,arrayBuffer:async()=>({name})}),setTimeout:()=>1,clearTimeout(){},setInterval(cb){interval=cb;return 1;},clearInterval(){},queueMicrotask};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../public/game-fx.js"),"utf8"),ctx);
+ const fx=window.createMafiaGameFx(),flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const steps=[{key:"shot_miss",text:"أخطأ القناص",seat:5,spinMs:0,durationMs:3000},{key:"elimination",text:"تم إقصاء المقعد رقم اثنين",seat:2,spinMs:1800,durationMs:5000},{key:"elimination",text:"تم إقصاء المقعد رقم خمسة",seat:5,spinMs:1800,durationMs:5000}];
+ const state={id:"NIGHT1",round:1,phase:"recap",phaseEndsAt:23000,nightReport:{round:1,steps,durationMs:13000},players:seats.map((s,i)=>({id:String(i+1),seat:i+1,alive:![2,5].includes(i+1)}))};
+ fx.update(state);await flush();assert.deepEqual(spoken,["أخطأ القناص"]);
+ fx.update(state);await flush();assert.equal(spoken.length,1);
+ now=13100;interval();assert.equal(grid.dataset.recapMode,"spin");assert.equal(seats.filter(s=>s.dataset.aqRecapLight==="scan").length,1);
+ now=14900;interval();await flush();assert.equal(grid.dataset.recapMode,"locked");assert.equal(seats[1].dataset.aqRecapLight,"hit");assert(played.some(p=>p.name.endsWith("referee-out-v3.mp3")&&p.offset===4));
+ now=18100;interval();assert.equal(grid.dataset.recapMode,"spin");
+ now=19900;interval();await flush();assert.equal(seats[4].dataset.aqRecapLight,"hit");assert(played.some(p=>p.name.endsWith("referee-out-v3.mp3")&&p.offset===16));
+ fx.tick(state,2);await flush();assert.equal(played.filter(p=>p.name.endsWith("stamp.mp3")).length,2);
+ fx.update({...state,phase:"discussion",nightReport:null,speakerId:"1"});await flush();assert.equal(grid.dataset.recapMode,undefined);assert(!seats.some(s=>s.dataset.aqRecapLight));assert.equal(elements.get("aqNightRecapLine").hidden,true);
+});

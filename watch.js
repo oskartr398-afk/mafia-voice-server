@@ -1,5 +1,5 @@
 "use strict";
-const ACTIVE=new Set(["night","discussion","defense","day"]);
+const ACTIVE=new Set(["night","recap","discussion","defense","day"]);
 const DELAY=30000;
 // A spectator receives only a coarse, delayed board, never the room-state API.
 // WeakMap keys disappear when a room is deleted or restored.

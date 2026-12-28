@@ -24,7 +24,7 @@ test("the guide includes every existing role in the proper team with no oversize
  const town=guide.slice(guide.indexOf('data-guide-team="town"'));
  for(const role of ["sniper","mafia","silencer"])assert.match(mafia,new RegExp('data-role="'+role+'"'));
  for(const role of ["citizen","doctor","citizen_sniper","elder"])assert.match(town,new RegExp('data-role="'+role+'"'));
- assert.match(guide,/data-role="win"/);assert.match(guide,/يُقصى لاعب واحد كحد أقصى في الليل/);
+ assert.match(guide,/data-role="win"/);assert.match(guide,/يُقصى هو والضحية معاً/);
  assert.doesNotMatch(guide,/aq-rule-art|background-image|<img\b/);
  assert.equal((guide.match(/class="aq-guide-item"/g)||[]).length,10);
 });
