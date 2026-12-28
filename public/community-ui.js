@@ -141,11 +141,10 @@ function render(){
  }else if(tab==="familyChat"){
   renderChat();
  }else if(tab==="season"){
-  const navigation=node("div",undefined,"aq-ranking-switch aq-pact-switch");
-  const pact=node("button","عهد أكوا");pact.type="button";pact.dataset.hubPage="pactPage";
+  const navigation=node("div",undefined,"aq-ranking-switch");
   const current=node("span","ترتيب الموسم");current.setAttribute("aria-current","page");
   const overall=node("button","الترتيب العام");overall.type="button";overall.dataset.hubPage="progressionPage";overall.dataset.progressTarget="rank";
-  navigation.append(pact,current,overall);output.append(navigation);
+  navigation.append(current,overall);output.append(navigation);
   const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
   output.append(card("الموسم الشهري","ينتهي "+date+" · الفوز 3 نقاط، الخسارة نقطة، التدريب والانسحاب صفر."));
   const mine=card("ترتيبك في الموسم",data.myRank?"#"+data.myRank:"لم تدخل الترتيب بعد.");mine.classList.add("aq-season-self");output.append(mine);

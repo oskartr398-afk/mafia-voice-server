@@ -1058,7 +1058,7 @@
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
       if(button.classList.contains("hub-nav-item")){
-        const main=target==="cityPage"?"hubHomePage":target==="pactPage"?"communityPage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
+        const main=(target==="cityPage"||target==="pactPage")?"hubHomePage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
         const selected=button.dataset.hubPage===main;
         button.classList.toggle("active",selected);
         if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");

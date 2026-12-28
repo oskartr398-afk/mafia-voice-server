@@ -66,10 +66,16 @@ const fmtDate=d=>new Date(d.length===10?d+"T00:00:00+04:00":d).toLocaleDateStrin
 let active=false,view="home",generation=0,writing=false,model=null,owner=null,competitionTab="clan",watchId=null,watchName="",watchTimer=null,giftSku=null,giftPeer=null;
 function setStatus(text=""){status.textContent=text;}
 function wallet(coins){if(Number.isFinite(Number(coins))&&coins!==null){$("cityCoins").textContent=String(coins);$("cityProfileCoins").textContent=coins+" "+w("coins");}}
+function paintCityPact(){
+ const label=$("cityPactTier"),meter=$("cityPactProgress");if(!label||!meter)return;
+ const tier=owner?.pact?.tier;const stage=Number.isInteger(tier)?Math.max(0,Math.min(25,tier)):null;
+ label.replaceChildren(document.createTextNode(t("المرحلة ","Tier ","Aşama ","Palier ","Stufe ")));
+ const n=el("bdi",(stage===null?"—":stage)+" / 25");n.dir="ltr";label.append(n);meter.value=stage??0;
+}
 function profile(p){
  if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;document.querySelector(".elite-avatar").dataset.cityFrame="";document.querySelector(".aq-home-portrait").dataset.cityFrame="";return;}
  if(owner?.id!==p.id){generation++;writing=false;model=null;stopWatch();}
- owner=p;if(!p.city)return;
+ owner=p;paintCityPact();if(!p.city)return;
  wallet(p.city.coins);
  const title=$("cityProfileTitle"),rep=$("cityProfileReputation");
  title.hidden=!p.city.equipped?.title;title.textContent=labelItem(p.city.equipped?.title);
@@ -101,7 +107,13 @@ async function mutate(path,body){
 }
 function heading(){const e=el("div",undefined,"aq-city-section-heading");e.append(btn(w("refresh"),load,"aq-city-tiny"));return e;}
 function renderHome(){
- const hero=card(t("مكافآت تُكتسب باللعب","Earn rewards by playing","Oynayarak ödül kazan","Jouez pour gagner","Spielen und verdienen"));hero.classList.add("aq-city-art");content.append(hero);
+ const pact=btn(undefined,null,"aq-city-pact-feature");pact.dataset.hubPage="pactPage";
+ const copy=el("span",undefined,"aq-city-pact-copy"),title=el("b",t("عهد أكوا","Aqua Pact","Aqua Paktı","Pacte Aqua","Aqua-Pakt"));
+ const tier=el("small");tier.id="cityPactTier";
+ const meter=el("progress");meter.id="cityPactProgress";meter.max=25;meter.setAttribute("aria-label",t("تقدم العهد","Pact progress","Pakt ilerlemesi","Progression du pacte","Paktfortschritt"));
+ copy.append(title,tier,meter);
+ const arrow=el("span","‹","aq-city-pact-arrow");arrow.setAttribute("aria-hidden","true");
+ pact.append(icon("shield","aq-city-pact-icon"),copy,arrow);content.append(pact);paintCityPact();
  const grid=el("div",undefined,"aq-city-menu");
  const ready=(model.missions||[]).filter(x=>x.ready).length;
  for(const [k,ic,sub] of [

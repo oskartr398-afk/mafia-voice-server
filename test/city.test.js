@@ -27,3 +27,15 @@ test("spectators only obtain public delayed coarse state, never private game dat
  room.settings.private=true;watch.record(room);assert.equal(watch.snapshot("x"),null);
  room.settings.private=false;room.training=true;watch.record(room);assert.equal(watch.available("x"),false);
 });
+
+test("Aqua Pact has one home in Aqua City; ranking and profile only display their own information",()=>{
+ const fs=require("node:fs"),path=require("node:path"),read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
+ const html=read("public/index.html"),city=read("public/city-ui.js"),community=read("public/community-ui.js"),app=read("public/app.js");
+ assert.match(city,/pact\.dataset\.hubPage="pactPage"/);
+ assert.match(city,/function paintCityPact\(/);
+ assert.doesNotMatch(html,/data-hub-page="pactPage"/);
+ assert.doesNotMatch(community,/dataset\.hubPage="pactPage"/);
+ assert.match(html,/<div class="aq-pact-profile aq-pact-own" id="pactProfileCard">/);
+ assert.match(html,/class="aq-pact-back" data-hub-page="cityPage"/);
+ assert.match(app,/target==="cityPage"\|\|target==="pactPage"\)\?"hubHomePage"/);
+});

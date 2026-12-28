@@ -84,3 +84,14 @@
 @keyframes aqCityEntryPulse{from{filter:drop-shadow(0 0 4px var(--city-entry))}to{filter:drop-shadow(0 0 23px var(--city-entry))}}
 @media(prefers-reduced-motion:reduce){.aq-entrance[data-city-entry] .aq-medallion{animation:none}}
 @media(max-width:345px){#cityPage .aq-city-menu-card{padding:8px;min-height:94px}#cityPage .aq-city-menu-card b{font-size:13px}#cityPage .aq-city-mission{gap:6px;padding:7px}#cityPage .aq-city-mission>.aq-city-icon{display:none}#cityPage .aq-city-rank>strong{flex-basis:25px;font-size:14px}}
+
+/* The season lives in Aqua City. Keep a single featured entrance above all departments. */
+#cityPage .aq-city-pact-feature{display:flex;align-items:center;gap:12px;width:100%;min-height:88px;padding:12px 14px;border:1px solid #d4b67da6;border-radius:13px;background:linear-gradient(95deg,#081722bc,#0e2634ec 68%),url('/cinema/office.webp') center/cover;box-shadow:inset 0 0 20px #76dcf015,0 5px 15px #0004;font:inherit;text-align:start;color:#f6dda8;cursor:pointer}
+#cityPage .aq-city-pact-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #dfc184a6;border-radius:13px;color:#f6d994;background:#142a34;font-size:30px;filter:drop-shadow(0 0 8px #e6c87f3b)}
+#cityPage .aq-city-pact-copy{display:grid;gap:5px;flex:1;min-width:0}
+#cityPage .aq-city-pact-copy>b{font-size:20px;font-weight:850;line-height:1.15;color:#ffe0a5}
+#cityPage .aq-city-pact-copy>small{color:#c0e7ef;font-size:12px}
+#cityPage .aq-city-pact-copy progress{height:6px;width:100%;max-width:260px}
+#cityPage .aq-city-pact-arrow{font-size:30px;line-height:1;color:#e6cc99}
+[dir="ltr"] #cityPage .aq-city-pact-arrow{transform:rotate(180deg)}
+#cityPage .aq-city-pact-feature:focus-visible{outline:2px solid #affaff;outline-offset:2px}
