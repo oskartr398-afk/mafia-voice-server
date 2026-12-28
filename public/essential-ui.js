@@ -133,12 +133,13 @@ window.createAquaEssential=function({getProfile,getRoom,send,toast,navigate,trai
   if(dialog.open&&(["kick","preview"].includes(mode)&&r?.phase!=="lobby"||mode==="report"&&(!r||r.phase==="night")))dialog.close();
  }
  function lobby(area,r,me){
+  if(r.championLounge){area.replaceChildren(el("p","مجلس خاص بالفريق الفائز · دردشة وصوت فقط"));return;}
   const ready=r.players.filter(p=>p.ready&&p.connected).length;
   const wrap=el("div",undefined,"aq-essential-room");
   wrap.append(el("strong",ready+"/"+r.players.length+" جاهز"));
   if(!r.training)wrap.append(btn(me?.ready?"إلغاء الجاهزية":"أنا جاهز",()=>send("set_ready",{ready:!getRoom()?.players.find(p=>p.id===getProfile()?.id)?.ready}),!me?.ready));
   wrap.append(btn("توزيع الأدوار",()=>rolePreview(r)));
-  if(!r.training&&r.players.filter(p=>!p.bot&&p.connected).length>=3)wrap.append(btn("تصويت إخراج",()=>playerPicker("kick")));
+  if(!r.training&&!r.official&&r.settings.mode!=="pro"&&r.players.filter(p=>!p.bot&&p.connected).length>=3)wrap.append(btn("تصويت إخراج",()=>playerPicker("kick")));
   if(!r.training)wrap.append(btn("فحص الصوت",openAudio));
   area.replaceChildren(wrap);
  }

@@ -53,6 +53,7 @@ async function getSession(request) {
     JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended`, [hash]);
   if (!rows.length) return null;
   const { expires_at, ...profile } = rows[0];
+  profile.tournamentAward=await require("./tournament").awardFor(pool,profile.id);
   return { profile, expires: expires_at.getTime(), hash };
 }
 function options(req) {
@@ -202,6 +203,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });
   require("./player-services").install(api,{route,fail,limited,notify});
+  require("./tournament").install(api,{route,fail,limited,notify,database:pool,transact:transaction});
   api.use((_req, res) => res.sendStatus(404));
   api.use((err, _req, res, _next) => {
     if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });

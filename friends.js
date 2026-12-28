@@ -32,7 +32,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     if (!rows.length) fail(404, "ما لقينا حساب بهالمعرّف. تأكّد من الرمز مع صاحبك.");
     const { id, name, accepted, requested_by, xp, wins, losses, avatar_jpeg } = rows[0];
     const royal = publicIdFor(id) === "AQ-SVQPRO" ? { royalProfile: { xp, wins, losses } } : {};
-    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,pact:await pactProfile(pool,id),city:await cityProfile(pool,id),royalVip:rows[0].royal_vip===true,avatar:avatar_jpeg||null,frameStyle:cosmeticsFor(rows[0]).frameStyle, family:rows[0].clan_name?{name:rows[0].clan_name,emblem:rows[0].clan_emblem}:null}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
+    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,tournamentAward:await require("./tournament").awardFor(pool,id),pact:await pactProfile(pool,id),city:await cityProfile(pool,id),royalVip:rows[0].royal_vip===true,avatar:avatar_jpeg||null,frameStyle:cosmeticsFor(rows[0]).frameStyle, family:rows[0].clan_name?{name:rows[0].clan_name,emblem:rows[0].clan_emblem}:null}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
   }));
   api.get("/players/:id/avatar", route(async(req,res)=>{
     const id=resolvePublicId(req.params.id);

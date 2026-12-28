@@ -73,6 +73,7 @@ async function isolatedDatabase(t) {
   source.searchParams.set("options", "-c search_path=" + schema);
   const server = await startServer(source.toString());
   t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+  server.testAdmin=admin;server.testSchema=schema;
   return server;
 }
 
@@ -661,4 +662,55 @@ test("Essential lobby controls, host transfer, language matching and durable pla
   await api(server.origin,"friends/"+ids[1]+"/request",accounts[0].cookie,{},403);
   await api(server.origin,"blocks",accounts[1].cookie,{target:ids[0],action:"unblock"});
   await api(server.origin,"friends/"+ids[1]+"/request",accounts[0].cookie,{},204);
+});
+
+test("Mode eligibility and official two-leg roster, winner awards and private champions lounge", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:90000}, async t=>{
+ const server=await isolatedDatabase(t),schema=server.testSchema,db=server.testAdmin;
+ const users=[];for(let i=0;i<7;i++)users.push(await api(server.origin,"register",null,{name:"ModePlayer"+i,password:"test-pass-123"}));
+ const ids=users.map(x=>x.profile.id),ownerId="AQ-0B4A5585";
+ await db.query("INSERT INTO "+schema+".aqua_players(id,name,login_name,password_hash) SELECT $1,'SVQPRO','svqpro',password_hash FROM "+schema+".aqua_players WHERE id=$2",[ownerId,ids[6]]);
+ const owner=await api(server.origin,"login",null,{name:"AQ-SVQPRO",password:"test-pass-123"});
+ await db.query("UPDATE "+schema+".aqua_players SET xp=$1 WHERE id=$2",[require("../public/progression-rules").xpForLevel(45),ids[5]]);
+ const sockets=await Promise.all(users.map(u=>connect(server.origin,u.cookie)));t.after(()=>sockets.forEach(s=>s.ws.terminate()));
+ sockets[0].send("quick_match",{settings:{mode:"pro",maxPlayers:6}});await sockets[0].next(m=>m.type==="error");
+ sockets[0].send("quick_match",{settings:{mode:"chaos",maxPlayers:6}});await sockets[0].next(m=>m.type==="error");
+ sockets[5].send("quick_match",{settings:{mode:"pro",maxPlayers:6}});const pro=(await sockets[5].next(state(r=>r.settings.mode==="pro"))).room;
+ sockets[0].send("join_room",{roomId:pro.id});await sockets[0].next(m=>m.type==="error");sockets[5].send("leave_room");
+ sockets[5].send("quick_match",{settings:{mode:"chaos",maxPlayers:6}});const chaos=(await sockets[5].next(state(r=>r.settings.mode==="chaos"))).room;assert.ok(chaos.lobby.capacityPreview.includes("joker"));sockets[5].send("leave_room");
+ const now=Date.now(),setup={action:"create",name:"Official Cup",rewardTitle:"Aqua Champion",seats:6,opens:new Date(now-1000).toISOString(),closes:new Date(now+3600000).toISOString(),starts:new Date(now+7200000).toISOString()};
+ await api(server.origin,"official/admin",users[0].cookie,setup,403);
+ const {id}=await api(server.origin,"official/admin",owner.cookie,setup);
+ for(let side=0;side<2;side++){const members=ids.slice(side*3,side*3+3);await api(server.origin,"official/team",users[side*3].cookie,{id,action:"register",name:"Team "+side,members});for(let i=1;i<3;i++)await api(server.origin,"official/team",users[side*3+i].cookie,{id,action:"confirm"});}
+ await api(server.origin,"official/admin",owner.cookie,{id,action:"close"});
+ await api(server.origin,"official/admin",owner.cookie,{id,action:"launch"},409);
+ await db.query("UPDATE "+schema+".aqua_official_tournaments SET registration_opens=now()-interval '3 hours',registration_closes=now()-interval '2 hours',starts_at=now()-interval '1 hour' WHERE id=$1",[id]);
+ await api(server.origin,"official/admin",owner.cookie,{id,action:"launch"});
+ sockets[6].send("join_official",{tournamentId:id});await sockets[6].next(m=>m.type==="error");
+ for(let i=0;i<6;i++){sockets[i].send("join_official",{tournamentId:id});await sockets[i].next(state(r=>r.official?.id===id&&r.phase==="lobby"));}
+ const room=(await sockets[0].next(state(r=>r.official?.id===id&&r.players.length===6))).room;
+ sockets[6].send("join_room",{roomId:room.id});await sockets[6].next(m=>m.type==="error");
+ for(let i=0;i<6;i++)sockets[i].send("set_ready",{ready:true});
+ const firstHost=ids.indexOf(room.hostId);await sockets[firstHost].next(state(r=>r.official?.leg===1&&r.players.every(p=>p.ready)));
+ sockets[firstHost].send("start_game");
+ const first=await Promise.all(sockets.slice(0,6).map(s=>s.next(state(r=>r.official?.leg===1&&r.phase==="night"))));
+ const mafiaRole=role=>["sniper","mafia","silencer"].includes(role);
+ first.forEach((m,i)=>assert.equal(mafiaRole(m.room.myRole),i<3));
+ for(let i=0;i<3;i++)sockets[i].send("leave_room");
+ const firstEnd=(await sockets[3].next(state(r=>r.official?.leg===1&&r.phase==="ended"))).room;
+ assert.equal(firstEnd.winner,"town");assert.deepEqual(firstEnd.official.score,[0,3]);
+ const host2=ids.indexOf(firstEnd.hostId);sockets[host2].send("restart");await sockets[host2].next(state(r=>r.official?.leg===2&&r.phase==="lobby"));
+ for(let i=0;i<3;i++){sockets[i].send("join_official",{tournamentId:id});await sockets[i].next(state(r=>r.official?.leg===2&&r.phase==="lobby"));}
+ for(let i=0;i<6;i++)sockets[i].send("set_ready",{ready:true});
+ await sockets[host2].next(state(r=>r.official?.leg===2&&r.players.length===6&&r.players.every(p=>p.ready)));
+ sockets[host2].send("start_game");
+ const second=await Promise.all(sockets.slice(0,6).map(s=>s.next(state(r=>r.official?.leg===2&&r.phase==="night"))));
+ second.forEach((m,i)=>assert.equal(mafiaRole(m.room.myRole),i>=3));
+ for(let i=0;i<3;i++)sockets[i].send("leave_room");
+ const result=(await sockets[3].next(state(r=>r.official?.leg===2&&r.phase==="ended"))).room;
+ assert.equal(result.official.finished,true);assert.equal(result.official.winner,1);
+ for(let i=3;i<6;i++){const d=await api(server.origin,"official",users[i].cookie);assert.equal(d.award.title,"Aqua Champion");assert.ok(Date.parse(d.award.expiresAt)>Date.now()+6*86400000);}
+ assert.equal((await api(server.origin,"official",users[0].cookie)).award,null);
+ sockets[3].send("leave_room");sockets[3].send("join_champions",{tournamentId:id});
+ const lounge=(await sockets[3].next(state(r=>r.championLounge))).room;
+ sockets[0].send("join_room",{roomId:lounge.id});await sockets[0].next(m=>m.type==="error");
 });

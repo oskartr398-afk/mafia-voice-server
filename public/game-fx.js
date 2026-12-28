@@ -190,8 +190,9 @@ window.createMafiaGameFx=function(){
    }
    if(room.phase==="ended"&&(!old||old.phase!=="ended")){
      const town=room.winner==="town";
+     if(room.winner==="draw"){show("town","تعادل الفريقين","انتهت الجولة دون فائز","⚖",4300);}else {
      show(town?"town":"mafia",town?"انتصار أهل المدينة":"انتصار المافيا",town?"نجت المدينة من المافيا":"سيطرت المافيا على المدينة",town?"♚":"♠",4300);
-     const myMafia=["mafia","sniper","silencer"].includes(room.myRole);if(town!==myMafia)playFx("win",.29);speech.push(town?"town":"mafia");
+     const myMafia=["mafia","sniper","silencer"].includes(room.myRole);if(town!==myMafia)playFx("win",.29);speech.push(town?"town":"mafia");}
    }
    const key=[room.id,room.round,room.phase,room.phase==="night"?room.nightStep:room.speakerId,room.ballotStage].join("|");
    if(key!==contextKey){contextKey=key;countKey="";countLast=null;if(!speech.length&&old&&old.phase!==room.phase)stopVoice();}

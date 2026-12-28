@@ -37,8 +37,8 @@ function createStateDirector(emit){
   if(old&&now.canSpeak&&!old.canSpeak)emit("notice");
   if(old&&now.chat&&old.chat!==now.chat)emit("notice");
   if(room.phase==="ended"&&(!old||old.phase!=="ended")&&room.myRole){
-   const won=(room.winner==="mafia")===mafia.has(room.myRole);
-   if(!won)emit("defeat");
+   const won=room.winner!=="draw"&&(room.winner==="mafia")===mafia.has(room.myRole);
+   if(room.winner!=="draw"&&!won)emit("defeat");
   }
  }
  function tick(room,seconds){

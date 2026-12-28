@@ -215,6 +215,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       title.classList.add("founder-name");
       body.classList.add("imperial");
     }
+    if(info.profile.tournamentAward&&Date.parse(info.profile.tournamentAward.expiresAt)>Date.now()){avatar.classList.add("aq-champion-frame");body.append(royalNode("span","aq-family-badge","♛ "+info.profile.tournamentAward.title));}
     body.append(avatar);
     if(royal)body.append(royalNode("small","founder-number","FOUNDER #0001"));
     body.append(title);

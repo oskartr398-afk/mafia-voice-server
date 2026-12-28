@@ -185,7 +185,7 @@ function summary(room){
 }
 function fillSummary(s,content){
  content.replaceChildren();
- content.append(card(s.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا",s.rounds+" جولات · "+(s.ranked?"مباراة تنافسية":"بدون نقاط")));
+ content.append(card(s.winner==="draw"?"تعادل الفريقين":s.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا",s.rounds+" جولات · "+(s.ranked?"مباراة تنافسية":"بدون نقاط")));
  if(s.mvp)content.append(card("♛ أفضل لاعب · MVP",s.mvp.name+" · "+(roleNames[s.mvp.role]||s.mvp.role)+" · "+s.mvp.score+" نقطة أداء"+(s.ranked?" · +15 عملة أكوا":"")));
  for(const p of s.players){content.append(card("المقعد "+p.seat+" · "+p.name,(roleNames[p.role]||p.role)+" · "+p.score+" أداء · "+(p.left?"غادر":p.alive?"نجا":"مقصى")+" · تصويت صحيح "+p.correctVotes+" · إقصاء "+p.eliminations+" · إنقاذ "+p.saves));}
  content.append(node("h3","سجل المباراة"));
