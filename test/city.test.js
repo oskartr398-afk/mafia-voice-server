@@ -37,7 +37,11 @@ test("Aqua Pact has one home in Aqua City; ranking and profile only display thei
  assert.doesNotMatch(community,/dataset\.hubPage="pactPage"/);
  assert.match(html,/<div class="aq-pact-profile aq-pact-own" id="pactProfileCard">/);
  assert.match(html,/class="aq-pact-back" data-hub-page="cityPage"/);
- assert.match(app,/target==="cityPage"\|\|target==="pactPage"\)\?"hubHomePage"/);
+ const nav=html.match(/<nav class="hub-nav"[\s\S]*?<\/nav>/)[0];
+ assert.match(nav,/class="hub-nav-item" data-hub-page="cityPage"/);
+ assert.match(app,/const main=target==="pactPage"\?"cityPage":/);
+ assert.match(app,/\?"communityPage":target;/);
+ assert.match(app,/button\.dataset\.hubPage===main/);
 });
 
 
