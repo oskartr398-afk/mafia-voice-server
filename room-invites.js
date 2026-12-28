@@ -24,7 +24,8 @@ function createInvites(now=Date.now){
    const v=tokens.get(token);
    return v&&v.recipientId===recipientId&&v.roomId===roomId?v:null;
   },
-  consume(token){tokens.delete(token);}
+  consume(token){tokens.delete(token);},
+  revokePair(a,b){for(const [key,v] of tokens)if(v.senderId===a&&v.recipientId===b||v.senderId===b&&v.recipientId===a)tokens.delete(key);}
  };
 }
 module.exports={createInvites,TTL};

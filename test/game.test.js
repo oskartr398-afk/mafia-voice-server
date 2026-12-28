@@ -257,6 +257,9 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   }
   sockets[0].send("chat", { message: "أهلاً بالطاولة" });
   await sockets[0].next(state(r => r.chat.length === 1));
+  sockets[0].send("start_game");await sockets[0].next(m=>m.type==="error");
+  for(const socket of sockets)socket.send("set_ready",{ready:true});
+  await sockets[0].next(state(r=>r.players.length===sockets.length&&r.players.every(p=>p.ready)));
   sockets[0].send("start_game");
   const night = await Promise.all(sockets.map(s => s.next(state(r => r.phase === "night"))));
   // Six-player tables have the Sheikh (sniper), not the assistant (mafia).
@@ -395,6 +398,9 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   sockets[0].send("create_room",{roomPassword:"A1B2",settings:{maxPlayers:12}});
   const roomId=(await sockets[0].next(state(r=>r.phase==="lobby"))).room.id;
   for(const socket of sockets.slice(1)){socket.send("join_room",{roomId,roomPassword:"a1b2"});await socket.next(state(r=>r.id===roomId));}
+  sockets[0].send("start_game");await sockets[0].next(m=>m.type==="error");
+  for(const socket of sockets)socket.send("set_ready",{ready:true});
+  await sockets[0].next(state(r=>r.players.length===sockets.length&&r.players.every(p=>p.ready)));
   sockets[0].send("start_game");
   const start=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="night"))));
   const index=role=>start.findIndex(m=>m.room.myRole===role),id=i=>accounts[i].profile.id;
@@ -424,7 +430,14 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   assert.equal(discussion[doctor].room.players.find(p=>p.id===id(sniper)).revealedRole,"sniper");
   assert.equal(discussion[citizens[0]].room.canSpeak,false);
   assert.equal(discussion[citizens[0]].room.players.find(p=>p.id===id(citizens[0])).silenced,true);
-  assert.equal(discussion.filter(m=>m.room.canSpeak).length,1);
+  assert.equal(discussion.filter(m=>m.room.canSpeak&&!m.room.spectator).length,1);
+  assert.equal(discussion[sniper].room.spectator,true);
+  assert.equal(discussion[sniper].room.mediaIds.length,0);
+  sockets[sniper].send("chat",{message:"رسالة خاصة بالمقصيين"});
+  const privateChat=await sockets[sniper].next(state(r=>r.spectatorChat?.length===1));
+  assert.equal(privateChat.room.spectatorChat[0].message,"رسالة خاصة بالمقصيين");
+  const livingUpdate=await sockets[doctor].next(state(r=>r.phase==="discussion"&&r.spectatorChat?.length===0));
+  assert.ok(!JSON.stringify(livingUpdate.room).includes("رسالة خاصة بالمقصيين"));
   sockets[silencer].send("reveal_elder");await sockets[silencer].next(m=>m.type==="error");
   sockets[elder].send("reveal_elder");await sockets[elder].next(state(r=>r.elderRevealed));
   await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="day"))));
@@ -614,4 +627,38 @@ test("Private room passcode protects new joins and preserves authorized reconnec
   const publicRoom=await c.next(state(r=>!r.settings.private));
   b.send("join_room",{roomId:publicRoom.room.id});
   await b.next(state(r=>r.id===publicRoom.room.id&&r.players.length===2));
+});
+
+test("Essential lobby controls, host transfer, language matching and durable player safety", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:60000}, async t=>{
+  const server=await isolatedDatabase(t);
+  const accounts=[];for(let i=0;i<4;i++)accounts.push(await api(server.origin,"register",null,{name:"Essential"+i,password:"test-pass-123"}));
+  const sockets=await Promise.all(accounts.map(p=>connect(server.origin,p.cookie)));
+  t.after(()=>sockets.forEach(s=>s.ws.terminate()));
+  const [a,b,c,d]=sockets,ids=accounts.map(p=>p.profile.id);
+  a.send("quick_match",{settings:{maxPlayers:8,language:"tr",similarLevel:true}});
+  const initial=(await a.next(state(r=>r.phase==="lobby"))).room;
+  assert.equal(initial.settings.maxPlayers,8);assert.equal(initial.settings.language,"tr");assert.equal(initial.players[0].ready,false);
+  for(const socket of [b,c,d]){socket.send("quick_match",{settings:{maxPlayers:8,language:"tr",similarLevel:true}});await socket.next(state(r=>r.id===initial.id));}
+  a.send("set_ready",{ready:true});await a.next(state(r=>r.players.find(p=>p.id===ids[0]).ready));
+  a.send("lobby_kick_vote",{targetId:ids[3]});await a.next(state(r=>r.lobby.counts[ids[3]]===1));
+  b.send("lobby_kick_vote",{targetId:ids[3]});await d.next(m=>m.type==="room_removed");
+  d.send("join_room",{roomId:initial.id});await d.next(m=>m.type==="error");
+  a.send("leave_room");await b.next(state(r=>r.hostId===ids[1]&&r.players.length===2));
+  // The exact same APIs work for private messages and blocks independently of rooms.
+  await api(server.origin,"friends/"+ids[1]+"/request",accounts[0].cookie,{},204);
+  let inbox=await api(server.origin,"notifications",accounts[1].cookie);
+  assert.ok(inbox.pending.some(p=>p.kind==="friends"&&p.count===1));
+  await api(server.origin,"friends/"+ids[0]+"/accept",accounts[1].cookie,{},204);
+  await api(server.origin,"messages/"+ids[1],accounts[0].cookie,{text:"hello",clientId:randomUUID()},204);
+  inbox=await api(server.origin,"notifications",accounts[1].cookie);
+  assert.ok(inbox.events.some(e=>e.kind==="message"&&!e.read_at));
+  await api(server.origin,"notifications/read",accounts[1].cookie,{});
+  assert.equal((await api(server.origin,"notifications",accounts[1].cookie)).unread,0);
+  await api(server.origin,"blocks",accounts[1].cookie,{target:ids[0],action:"block"});
+  assert.equal((await api(server.origin,"blocks",accounts[1].cookie)).players[0].publicId,ids[0]);
+  assert.equal((await api(server.origin,"friends",accounts[0].cookie)).friends.length,0);
+  await api(server.origin,"messages/"+ids[1],accounts[0].cookie,{text:"blocked",clientId:randomUUID()},403);
+  await api(server.origin,"friends/"+ids[1]+"/request",accounts[0].cookie,{},403);
+  await api(server.origin,"blocks",accounts[1].cookie,{target:ids[0],action:"unblock"});
+  await api(server.origin,"friends/"+ids[1]+"/request",accounts[0].cookie,{},204);
 });

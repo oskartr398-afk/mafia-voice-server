@@ -70,9 +70,11 @@
         let msg; try { msg = JSON.parse(event.data); } catch { return; }
         if (socket !== ws) return;
         social.socketEvent(msg);
-        supportPanel.socketEvent(msg);
+        supportPanel.socketEvent(msg);essential.socketEvent(msg);
+        if(msg.type==="room_removed"){closeRoomUtility();setNightCurtainVisible(false);resetMedia();room=null;essential.roomState(null);localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast(msg.reason||"تم إخراجك من الغرفة.");return;}
         if (msg.type === "room_state") { if($("incomingInviteDialog").open)$("incomingInviteDialog").close(); if(room?.id!==msg.room.id){clearRoomPasswords();roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if(msg.type==="room_invite")showIncomingInvite(msg);
+        if(msg.type==="blocks_changed"&&incomingInvite?.senderId===msg.peer)incomingDialog.close();
         if(msg.type==="room_invite_sent"){toast("تم إرسال الدعوة لصديقك.");$("inviteFriendsStatus").textContent="تم إرسال الدعوة.";}
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
@@ -81,7 +83,7 @@
           const field=$(msg.roomId?"roomJoinPassword":"roomCreatePassword");
           field.setAttribute("aria-invalid","true");field.focus();toast(msg.message);return;
         }
-        if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); showHubDestination("roomsPage"); } }
+        if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible&&!room.spectator); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); showHubDestination("roomsPage"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
             setNightCurtainVisible(false);
@@ -125,7 +127,7 @@
     updateArenaOnline(world.onlineCount);
     const rooms = world.publicRooms || [];
     $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
-      '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>غرفة عامة</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
+      '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>غرفة عامة</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · '+esc(({ar:'العربية',en:'English',tr:'Türkçe',fr:'Français',de:'Deutsch'})[item.language]||'العربية')+(item.matchBand!=null?' · مستوى '+(item.matchBand*20+1)+'–'+(item.matchBand*20+20):'')+' · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
     ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. ابدأ مباراة سريعة من ساحة اللعب.</div>';
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
@@ -416,7 +418,7 @@
     const me = room.players.find(p => p.id === playerId);
     const isHost = room.hostId === playerId;
     $("roomView").dataset.phase=room.phase;
-    gameFx.update(room);window.AquaCommunity?.summary(room);
+    gameFx.update(room);window.AquaCommunity?.summary(room);essential.roomState(room);
     if(room.phase==="lobby")roleRevealKey="";
     if(room.myRole&&room.phase!=="ended"){const key=room.id+"|"+room.myRole;if(key!==roleRevealKey){roleRevealKey=key;const card=$("roleCard");card.classList.remove("aq-role-reveal");void card.offsetWidth;card.classList.add("aq-role-reveal");}}
     const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", recap:room.nightReport?.kind==="ballot"?"نتيجة التصويت الحاسم":"شروق الشمس · نتائج الليلة", discussion:"النهار · النقاش", defense:"فرصة التبرير", day:room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول", ended:"انتهت اللعبة" };
@@ -433,7 +435,7 @@
     if(!roomProfileAllowed())social.closePlayerProfile("room");
     const grid = $("playersGrid");
     const markup=room.players.map(p=>{
-      const label=p.revealedRole?roleInfo[p.revealedRole]?.[1]:p.silenced?"مكتوم":room.speakerId===p.id?"دور الحديث":p.isMafia&&p.id!==playerId?roleInfo[p.teammateRole]?.[1]||"زميل المافيا":p.id===playerId?"أنت":p.isHost?"المضيف":p.connected?"متصل":"غير متصل";
+      const label=p.revealedRole?roleInfo[p.revealedRole]?.[1]:p.silenced?"مكتوم":room.speakerId===p.id?"دور الحديث":p.isMafia&&p.id!==playerId?roleInfo[p.teammateRole]?.[1]||"زميل المافيا":room.phase==="lobby"?(!p.connected?"غير متصل":p.ready?"جاهز":"بانتظار الجاهزية"):p.id===playerId?"أنت":p.isHost?"المضيف":p.connected?"متصل":"غير متصل";
       const tone=((Number(p.seat)||1)-1)%8, eligible=seatEligible(p), selected=(room.phase==="day"?room.myVoteTarget:room.myAction?.targetId)===p.id, concealed=room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&!p.isMafia;
       const extra=(["day","defense"].includes(room.phase)?'<span class="aq-seat-votes">✓ '+(room.voteCounts?.[p.id]||0)+'</span>':"")+(p.revealedRole?'<span class="aq-seat-role" data-role="'+esc(p.revealedRole)+'"><i></i><b>'+esc(roleInfo[p.revealedRole]?.[1]||"")+'</b></span>':"");
       const seatClasses=["player-card","tone-"+tone,!p.bot&&"aq-frame-"+safeStyle(p.frameStyle),!p.bot&&"aq-entry-"+safeStyle(p.entryStyle),p.id===playerId&&"me",p.bot&&"aq-bot-seat",!p.alive&&"dead",p.micOn&&"speaking",p.cameraOn&&"camera-live",p.id==="AQ-0B4A5585"&&"aq-royal-player",eligible&&"aq-seat-target",selected&&"aq-seat-selected",room.speakerId===p.id&&"aq-speaker",room.phase==="defense"&&room.defenseCandidates?.includes(p.id)&&"aq-defendant",concealed&&"aq-seat-concealed",roomProfileAllowed(p)&&"aq-profile-seat"].filter(Boolean).join(" ");
@@ -470,7 +472,8 @@
     $("inviteFriendsBtn").hidden=!canInvite;
     if(!canInvite&&$("inviteFriendsDialog").open)$("inviteFriendsDialog").close();
     $("botStartBtn").hidden=!(isHost && room.settings.private && room.phase==="lobby" && room.players.length>=2 && room.players.length<capacity && room.players.every(x=>x.connected&&!x.bot));
-    $("startBtn").disabled = room.players.filter(p => p.connected).length < 6;
+    $("startBtn").disabled = !mediaReady||room.players.length<6||room.players.some(p=>!p.connected||(!room.training&&!p.ready));
+    $("botStartBtn").disabled=!mediaReady||room.players.some(p=>!p.connected||!p.ready);
     const role = room.myRole;
     updatePhaseClock();
     $("roleCard").classList.toggle("hidden", !role);
@@ -492,10 +495,11 @@
     renderNightCurtain(room);
     if(!speak){holdingTalk=false;micOn=false;window.MafiaAudio?.mic(false);localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");refreshSenders();}
     $("pushToTalk").disabled = !speak;
-    $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","recap","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
+    $("chatInput").disabled = !mediaReady||(!room.spectator&&(!me || (!me.alive && room.phase!=="ended") || ["night","recap","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText));
     $("chatForm").querySelector("button").disabled=$("chatInput").disabled;
     $("roomChatStatus").hidden=!$("chatInput").disabled;
-    $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : "الصوت الجماعي";
+    $("voiceTitle").textContent = micOn ? "الميكروفون مفتوح" : room.spectator?"صوت المقصيين فقط":"الصوت الجماعي";
+    $("roomChatBtn").querySelector("b").textContent=room.spectator?"دردشة المقصيين":"الدردشة";
     $("voiceHint").textContent = !speak ? "الحكم أغلق الميكروفون في هذه المرحلة" : micOn ? "أنت تتحدث الآن — ارفع إصبعك للكتم" : "اضغط باستمرار للتحدث";
     $("voiceDot").classList.toggle("active", micOn);
     $("pushToTalk").classList.toggle("active", micOn);
@@ -503,8 +507,9 @@
     syncPeers();
     refreshRemoteAudio();
     $("eventLog").innerHTML = room.log.slice().reverse().map(e=>'<p>'+esc(e.text)+'<time>'+new Date(e.at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</time></p>').join("");
+    if(room.missedTurns>=2&&me?.alive&&room.phase!=="lobby"&&room.phase!=="ended")$("voiceHint").textContent+=" · فاتتك اختيارات، تابع دورك.";
     const chatList=$("chatMessages"), chatAtBottom=chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight<40;
-    const chatMarkup = room.chat.map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+(m.playerId==="AQ-0B4A5585"?" imperial-msg":"")+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
+    const chatMarkup = (room.spectator?room.spectatorChat||[]:room.chat).map(m=>'<div class="chat-line '+(m.playerId===playerId?'me':'')+(m.playerId==="AQ-0B4A5585"?" imperial-msg":"")+'"><b>'+esc(m.name)+'</b>'+esc(m.message)+'</div>').join("");
     if(chatList.innerHTML!==chatMarkup){chatList.innerHTML=chatMarkup;if(chatAtBottom)chatList.scrollTop=chatList.scrollHeight;}
     fitRoomTable();
   }
@@ -523,7 +528,7 @@
     $("roomLogPage").hidden=page!=="log";
     $("roomChatPage").hidden=!isChat;
     $("roomRolePage").hidden=!isRole;
-    $("roomUtilityTitle").textContent=isRole?($("roleName").textContent||"هويتك السرية"):isChat?"الدردشة":"سجل المدينة";
+    $("roomUtilityTitle").textContent=isRole?($("roleName").textContent||"هويتك السرية"):isChat?(room.spectator?"دردشة المقصيين":"الدردشة"):"سجل المدينة";
     if(!utilityDialog.open){
       if(typeof utilityDialog.showModal==="function")utilityDialog.showModal();
       else utilityDialog.setAttribute("open","");
@@ -605,7 +610,7 @@
     $("roomView").inert=!!visible;
   }
   function renderNightCurtain(state){
-    const waiting=state.phase==="night"&&!state.nightVisible;
+    const waiting=state.phase==="night"&&!state.nightVisible&&!state.spectator;
     setNightCurtainVisible(waiting);
     if(!waiting)return;
     closeRoomUtility();
@@ -639,10 +644,11 @@
   }
   function renderActions(me) {
     const area=$("actionArea");
+    if(room?.phase==="lobby"&&room.lobby){essential.lobby(area,room,me);return;}
     if(!room||room.phase==="lobby"){area.innerHTML=room?.training?'<p class="muted">المقاعد ممتلئة بلاعبين آليين. اضغط ابدأ اللعبة.</p>':'<p class="muted">تحتاجون 6 لاعبين على الأقل.</p>';return;}
     if(room.phase==="ended"){area.innerHTML='<div class="action-title">🏆 '+(room.winner==="town"?"فاز أهل المدينة!":"فازت المافيا!")+'</div>';return;}
     if(room.phase==="recap"){area.innerHTML='<div class="action-title">'+(room.nightReport?.kind==="ballot"?"⚖ الحكم يعلن نتيجة التصويت":"☀ الحكم يعلن نتائج الليلة")+'</div>';return;}
-    if(!me?.alive){area.innerHTML='<p class="muted">تم إقصاؤك. تابع اللعبة بصمت.</p>';return;}
+    if(!me?.alive){area.innerHTML='<p class="muted">تم إقصاؤك. يمكنك التحدث إلى المقصيين فقط.</p>';return;}
     if(room.phase==="defense"){area.innerHTML='<div class="aq-defense-banner"><strong>⚖ فرصة التبرير · 30 ثانية</strong><p>'+(room.canSpeak?"دورك الآن، تحدث للدفاع عن نفسك.":room.canDefendText?"أنت مسكّت: يمكنك الدفاع كتابةً في الدردشة.":"استمع إلى اللاعب صاحب أعلى الأصوات.")+'</p></div>';return;}
     if(room.phase==="discussion"){area.innerHTML='<div class="action-title">'+(me.silenced?"🔇 تم تسكيتك لهذا النهار":room.canSpeak?"🎙 دورك في الحديث":"استمع إلى صاحب دور الحديث")+'</div>';return;}
     const action=room.phase==="day"?"vote":room.myNightAction,acted=room.phase==="day"?room.myVoteCast:room.myAction;
@@ -654,7 +660,7 @@
     const defer=area.querySelector(".aq-defer");if(defer)defer.onclick=()=>{defer.disabled=true;send("night_action",{action:room.myNightAction,defer:true,round:room.round,phase:room.phase});};
   }
   function mediaAllowedHere(id){return Boolean(mediaReady&&room?.mediaIds?.includes(id));}
-  function mayHear(id){return mediaAllowedHere(id)&&(room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||["discussion","defense"].includes(room.phase)&&room.speakerId===id);}
+  function mayHear(id){return mediaAllowedHere(id)&&(room.spectator||room.phase==="lobby"||room.phase==="night"&&["intro","meeting"].includes(room.nightStep)||["discussion","defense"].includes(room.phase)&&room.speakerId===id);}
   function playMedia(el){if(el?.paused)try{el.play()?.catch(()=>{});}catch{}}
   function refreshRemoteAudio(){
     for(const audio of $("remoteAudio").querySelectorAll("audio")){
@@ -988,7 +994,7 @@
     const field=$("roomCreatePassword");if(!checkRoomPassword(field))return;
     const roomPassword=field.value.toUpperCase();
     myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
-    try { await ensureConnection(); send("create_room",{name:myName,roomPassword,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true}}); }
+    try { await ensureConnection(); send("create_room",{name:myName,roomPassword,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true,language:localStorage.getItem("aqLanguage")||"ar"}}); }
     catch(e){toast(e.message);}
   });
   $("trainingBtn").addEventListener("click",async()=>{
@@ -1052,7 +1058,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{const destination=room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());showHubDestination(destination);});
+  $("leaveBtn").addEventListener("click",()=>{const destination=room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;essential.roomState(null);localStorage.removeItem(roomKey());showHubDestination(destination);});
   $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
@@ -1067,7 +1073,7 @@
   });
   $("quickMatchBtn").addEventListener("click",async()=>{
     myName=myName||localStorage.getItem("mafiaAquaName")||"لاعب";
-    try{await ensureConnection();send("quick_match",{name:myName});}
+    try{await ensureConnection();send("quick_match",{name:myName,settings:essential.matchSettings()});}
     catch(error){toast("تعذر الاتصال بالعالم. حاول مرة أخرى.");}
   });
   let refreshTimer = null, refreshLabel = "";
@@ -1191,7 +1197,7 @@
     const oldSocket = ws; ws = null; connecting = null;
     if (oldSocket) oldSocket.close();
     resetMedia();
-    room = null;
+    room = null;essential.roomState(null);
     setNightCurtainVisible(false);
     $("remoteAudio").replaceChildren();
     $("connectionLabel").textContent = "غير متصل";
@@ -1201,7 +1207,7 @@
   }
   function updateProfile(profile, savedRoom) {
     profile = profile?.registered ? profile : null;
-    currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";
+    currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";essential.profile();
     if (profile) {
       if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
         localStorage.setItem("mafiaLegacyOwner", playerId);
@@ -1226,6 +1232,11 @@
     try { if(localStorage.getItem(roomKey()))toast("جاري استعادة مقعدك السابق…"); await ensureConnection(); send("world_list"); }
     catch { toast("تعذّر الاتصال بالغرف. حاول مجدداً."); }
   }
+  const essential=window.createAquaEssential({getProfile:()=>currentProfile,getRoom:()=>room,send,toast,navigate:(page,detail)=>{if(room)return toast("غادر الغرفة قبل الانتقال إلى القوائم.");showHubDestination(page,detail);},train:role=>{showRoomSetup("training");$("trainingRole").value=role;},roleInfo});
+  window.AquaEssential=essential;
+  let lastLobbyInteraction=Date.now();
+  for(const event of ["pointerdown","keydown"])document.addEventListener(event,()=>{lastLobbyInteraction=Date.now();},{passive:true});
+  setInterval(()=>{if(room?.phase==="lobby"&&mediaReady&&!document.hidden&&Date.now()-lastLobbyInteraction<120000)send("lobby_keepalive");},30000);
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
   const progression=window.createProgressionPanel({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast});
   setHubPage("hubHomePage");

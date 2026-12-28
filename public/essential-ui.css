@@ -1,0 +1,25 @@
+/* Compact, functional controls matching the game's dark aqua/gold palette. */
+.aq-essential-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.aq-essential-tools button,.aq-essential-dialog button,.aq-essential-room button{font:inherit;font-size:.85rem;padding:8px 11px;border:1px solid #527583;border-radius:9px;color:#d8f6fa;background:#112b38;cursor:pointer}
+.aq-essential-tools button:disabled,.aq-essential-dialog button:disabled,.aq-essential-room button:disabled{opacity:.45;cursor:not-allowed}
+.aq-essential-tools .aq-primary,.aq-essential-dialog .aq-primary,.aq-essential-room .aq-primary{color:#09222e;background:linear-gradient(150deg,#a9e6ed,#4da2b5);border-color:#9cdae5;font-weight:700}
+.aq-essential-dialog{box-sizing:border-box;direction:rtl;width:min(94vw,440px);max-height:82dvh;overflow:auto;background:#0c1822;color:#e7f5fb;border:1px solid #637b7c;border-radius:18px;padding:16px;box-shadow:0 20px 90px #000b}
+.aq-essential-dialog::backdrop{background:#020710bd;backdrop-filter:blur(3px)}
+.aq-essential-dialog header{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid #36505b;margin-bottom:14px}
+.aq-essential-dialog h2{font-size:1.16rem;margin:0;color:#efdaa2}
+.aq-essential-dialog p{font-size:.88rem;line-height:1.6;color:#b1ced8}
+.aq-essential-dialog label{display:grid;gap:5px;margin:10px 0;color:#cde8f0;font-size:.9rem}
+.aq-essential-dialog input,.aq-essential-dialog select{width:100%;box-sizing:border-box;background:#07131d;border:1px solid #385964;color:#e9f8fa;padding:10px;border-radius:9px;font:inherit}
+.aq-essential-dialog .aq-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:10px;border:1px solid #304754;border-radius:10px;background:#10212d}
+.aq-essential-dialog .aq-row small{display:block;font-size:.75rem;color:#a9c2cb;margin-top:4px}
+.aq-essential-dialog .aq-row button{flex-shrink:0}
+.aq-essential-dialog meter{display:block;width:100%;height:22px;margin:10px 0;accent-color:#68d8db}
+.aq-essential-bell{position:relative;flex-shrink:0!important;min-width:34px;width:34px;height:36px;padding:6px!important;border-radius:9px;color:#c3eff3;border:1px solid #4d7c88;background:#102735;display:grid;place-items:center}
+.aq-essential-bell svg{width:20px;height:20px}
+.aq-essential-bell i{position:absolute;top:-5px;left:-5px;background:#e95677;color:white;font-size:10px;padding:2px 4px;border-radius:20px;font-style:normal}
+.aq-essential-room{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;text-align:right}
+.aq-essential-room strong{font-size:.85rem;color:#efdaa2}
+.aq-essential-room button{padding:6px 9px;font-size:.8rem}
+.aq-essential-room small{font-size:.76rem;color:#b5d0da}
+.aq-essential-tools[hidden],.aq-essential-bell[hidden],.aq-essential-bell i[hidden]{display:none!important}
+.aq-essential-dialog [data-good="true"]{color:#92f2c5}.aq-essential-dialog [data-good="false"]{color:#fac0ac}

@@ -201,6 +201,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });
+  require("./player-services").install(api,{route,fail,limited,notify});
   api.use((_req, res) => res.sendStatus(404));
   api.use((err, _req, res, _next) => {
     if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });

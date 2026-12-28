@@ -226,6 +226,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if(window.AquaCity&&info.profile.city)window.AquaCity.visitor(body,avatar,info.profile.city);
     if(info.profile.family)body.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
     if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);body.append(report);}
+    if(window.AquaEssential&&source!=="room"){const block=royalNode("button","aq-visitor-demo","حظر اللاعب");block.type="button";block.onclick=()=>{closeRoyalProfile();window.AquaEssential.openBlocks(info.publicId);};body.append(block);}
     if(royal && tier.style==="legendary")body.append(royalNode("span","","المستوى "+level));
     const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
     demo.type="button";

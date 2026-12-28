@@ -7,6 +7,8 @@ const {cityProfile}=require("./city");
 
 module.exports = function installFriends(api, { route, fail, limited, publicId, notify }) {
   const pair = "first_id=least($1::text,$2::text) AND second_id=greatest($1::text,$2::text)";
+  const unblocked="NOT EXISTS(SELECT 1 FROM aqua_blocks b WHERE (b.owner_id=$1 AND b.target_id=$2) OR (b.owner_id=$2 AND b.target_id=$1))";
+  async function checkBlock(ids){const q=await pool.query("SELECT 1 WHERE "+unblocked,ids);if(!q.rowCount)fail(403,"التواصل مع هذا اللاعب غير متاح.");}
   function participants(req) {
     const me = req.session.profile.id;
     const peer = resolvePublicId(req.params.id);
@@ -15,7 +17,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     return [me, peer];
   }
   async function requireFriend(ids) {
-    const { rowCount } = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair + " AND accepted", ids);
+    const { rowCount } = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair + " AND accepted AND "+unblocked, ids);
     if (!rowCount) fail(403, "تفتح المحادثة بعد قبول طلب الصداقة.");
   }
   function changed(ids, type) { for (const id of ids) notify(id, { type, peer: ids.find(other => other !== id) }); }
@@ -46,7 +48,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const me = req.session.profile.id;
     const { rows } = await pool.query(`SELECT p.id,p.name,f.requested_by,f.accepted FROM aqua_friends f
       JOIN aqua_players p ON p.id=CASE WHEN f.first_id=$1 THEN f.second_id ELSE f.first_id END
-      WHERE f.first_id=$1 OR f.second_id=$1 ORDER BY p.name,p.id`, [me]);
+      WHERE (f.first_id=$1 OR f.second_id=$1) AND NOT EXISTS(SELECT 1 FROM aqua_blocks b WHERE (b.owner_id=$1 AND b.target_id=p.id) OR (b.owner_id=p.id AND b.target_id=$1)) ORDER BY p.name,p.id`, [me]);
     const result = { friends: [], incoming: [], outgoing: [] };
     for (const row of rows) {
       const group = row.accepted ? "friends" : row.requested_by === me ? "outgoing" : "incoming";
@@ -56,10 +58,10 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
   }));
   api.post("/friends/:id/request", route(async (req, res) => {
     const ids = participants(req);
-    limited("request:" + ids[0], 30, 600000);
+    limited("request:" + ids[0], 30, 600000);await checkBlock(ids);
     const result = await pool.query(`INSERT INTO aqua_friends(first_id,second_id,requested_by)
       SELECT least($1::text,$2::text), greatest($1::text,$2::text), $1
-      FROM aqua_players WHERE id=$2 AND login_name IS NOT NULL ON CONFLICT DO NOTHING`, ids);
+      FROM aqua_players WHERE id=$2 AND login_name IS NOT NULL AND ${unblocked} ON CONFLICT DO NOTHING`, ids);
     if (!result.rowCount) {
       const existing = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair, ids);
       if (!existing.rowCount) fail(404, "لم نعثر على هذا اللاعب.");
@@ -69,8 +71,9 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
   api.post("/friends/:id/:decision", route(async (req, res) => {
     const ids = participants(req);
     const decision = req.params.decision;
+    if(decision==="accept")await checkBlock(ids);
     const statements = {
-      accept: "UPDATE aqua_friends SET accepted=true WHERE " + pair + " AND NOT accepted AND requested_by=$2",
+      accept: "UPDATE aqua_friends SET accepted=true WHERE " + pair + " AND NOT accepted AND requested_by=$2 AND "+unblocked,
       decline: "DELETE FROM aqua_friends WHERE " + pair + " AND NOT accepted AND requested_by=$2",
       cancel: "DELETE FROM aqua_friends WHERE " + pair + " AND NOT accepted AND requested_by=$1"
     };
@@ -102,8 +105,8 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     await requireFriend(ids);
     limited("dm:" + ids[0], 60, 60000);
     const result = await pool.query(`INSERT INTO aqua_messages(sender_id,recipient_id,client_id,body)
-      VALUES ($1,$2,$3,$4) ON CONFLICT(sender_id,client_id) DO NOTHING RETURNING id`, [...ids, nonce, body]);
-    if (result.rowCount) changed(ids, "messages_changed");
+      SELECT $1,$2,$3::uuid,$4 WHERE ${unblocked} ON CONFLICT(sender_id,client_id) DO NOTHING RETURNING id`, [...ids, nonce, body]);
+    if (result.rowCount) {await require("./player-services").record(ids[1],"message",ids[0]);changed(ids, "messages_changed");}
     else {
       const same = await pool.query("SELECT id FROM aqua_messages WHERE sender_id=$1 AND recipient_id=$2 AND client_id=$3 AND body=$4", [...ids, nonce, body]);
       if (!same.rowCount) fail(409, "أعد إرسال الرسالة.");

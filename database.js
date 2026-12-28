@@ -108,6 +108,20 @@ async function initialize() {
         CHECK (first_id < second_id AND requested_by IN (first_id, second_id))
       );
       CREATE INDEX IF NOT EXISTS aqua_friend_second ON aqua_friends(second_id);
+      CREATE TABLE IF NOT EXISTS aqua_blocks (
+        owner_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        target_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(owner_id,target_id), CHECK(owner_id<>target_id)
+      );
+      CREATE TABLE IF NOT EXISTS aqua_notifications (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        kind text NOT NULL, peer_id text REFERENCES aqua_players(id) ON DELETE CASCADE,
+        created_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz
+      );
+      CREATE INDEX IF NOT EXISTS aqua_notifications_player ON aqua_notifications(player_id,id DESC);
+      CREATE INDEX IF NOT EXISTS aqua_notifications_time ON aqua_notifications(created_at);
       CREATE TABLE IF NOT EXISTS aqua_messages (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         sender_id text NOT NULL REFERENCES aqua_players(id),
@@ -330,6 +344,7 @@ async function recordAbandon(gameId,playerId){
 async function cleanup() {
   if (!pool) return;
   await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
+  await pool.query("DELETE FROM aqua_notifications WHERE created_at < now()-interval '30 days'");
 }
 
 module.exports = { pool, initialize, transaction, readRooms, saveRoom, recordAbandon, cleanup, ROOM_TTL };
