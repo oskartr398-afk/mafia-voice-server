@@ -70,9 +70,14 @@
         if (socket !== ws) return;
         social.socketEvent(msg);
         supportPanel.socketEvent(msg);
-        if (msg.type === "room_state") { if(room?.id!==msg.room.id){roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
+        if (msg.type === "room_state") { if(room?.id!==msg.room.id){clearRoomPasswords();roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
+        if (msg.type === "error" && String(msg.code||"").startsWith("ROOM_PASSWORD_")) {
+          if(msg.roomId){setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");showRoomSetup("join");$("roomCode").value=msg.roomId;}
+          const field=$(msg.roomId?"roomJoinPassword":"roomCreatePassword");
+          field.setAttribute("aria-invalid","true");field.focus();toast(msg.message);return;
+        }
         if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); showHubDestination("roomsPage"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
@@ -963,9 +968,30 @@
   }
   setInterval(updatePhaseClock,250);
   function esc(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  const validRoomPassword=value=>value.length===4&&/^[A-Za-z0-9]{4}$/.test(value);
+  function clearRoomPasswords(){
+    for(const id of ["roomCreatePassword","roomJoinPassword"]){
+      const field=$(id);field.value="";field.type="password";field.removeAttribute("aria-invalid");
+      const toggle=document.querySelector('[data-room-password-toggle="'+id+'"]');
+      toggle.textContent="إظهار";toggle.setAttribute("aria-pressed","false");
+    }
+  }
+  function checkRoomPassword(field, optional=false){
+    const value=field.value;
+    if((optional&&!value)||validRoomPassword(value))return true;
+    field.setAttribute("aria-invalid","true");field.focus();toast("كلمة مرور الغرفة: 4 حروف إنجليزية أو أرقام.");return false;
+  }
+  document.querySelectorAll("[data-room-password-toggle]").forEach(button=>{
+    const field=$(button.dataset.roomPasswordToggle);
+    button.onclick=()=>{const show=field.type==="password";field.type=show?"text":"password";button.textContent=show?"إخفاء":"إظهار";button.setAttribute("aria-pressed",String(show));};
+    field.addEventListener("input",()=>field.removeAttribute("aria-invalid"));
+    field.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();$(field.id==="roomCreatePassword"?"createBtn":"joinBtn").click();}});
+  });
   $("createBtn").addEventListener("click", async()=>{
+    const field=$("roomCreatePassword");if(!checkRoomPassword(field))return;
+    const roomPassword=field.value.toUpperCase();
     myName=$("playerName").value.trim()||"المضيف"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
-    try { await ensureConnection(); send("create_room",{name:myName,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true}}); }
+    try { await ensureConnection(); send("create_room",{name:myName,roomPassword,settings:{maxPlayers:Number($("maxPlayers").value)||6,private:true}}); }
     catch(e){toast(e.message);}
   });
   $("trainingBtn").addEventListener("click",async()=>{
@@ -986,12 +1012,14 @@
   };
   $("trainingRestart").onclick=()=>send("training_restart");
   $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
-  $("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("joinBtn").click();}});
+  $("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("roomJoinPassword").focus();}});
   $("joinBtn").addEventListener("click", async()=>{
     myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
     const code=$("roomCode").value.trim().toUpperCase();
     if(!code) return toast("اكتب رمز الغرفة أولاً.");
-    try { await ensureConnection(); send("join_room",{roomId:code,name:myName}); }
+    const field=$("roomJoinPassword");if(!checkRoomPassword(field,true))return;
+    const roomPassword=field.value.toUpperCase();
+    try { await ensureConnection(); send("join_room",{roomId:code,name:myName,roomPassword}); }
     catch(e){toast(e.message);}
   });
   $("copyCodeBtn").addEventListener("click",async()=>{
@@ -1099,7 +1127,7 @@
     window.scrollTo({top:0,behavior:"instant"});
   }
   $("openLobbyBtn").addEventListener("click",()=>showHubDestination("worldPlayPage"));
-  $("backDashboardBtn").addEventListener("click",()=>showHubDestination($("homeView").dataset.setupMode==="training"?"worldPlayPage":"roomsPage"));
+  $("backDashboardBtn").addEventListener("click",()=>{clearRoomPasswords();showHubDestination($("homeView").dataset.setupMode==="training"?"worldPlayPage":"roomsPage");});
   $("openPrivateRoomBtn").addEventListener("click",()=>showRoomSetup("create"));
   $("openJoinRoomBtn").addEventListener("click",()=>showRoomSetup("join"));
   $("openTrainingSetupBtn").addEventListener("click",()=>showRoomSetup("training"));

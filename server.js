@@ -26,6 +26,8 @@ const disconnectTimers = new WeakMap();
 const DISCONNECT_GRACE_MS = 90000;
 const matchStats=require("./match-stats");
 const pendingAbandons=new Set();
+const roomPassword = require("./room-password");
+const passwordAttempts = roomPassword.createLimiter();
 // Optional authenticated TURN relay. The server derives short-lived credentials
 // when TURN_SHARED_SECRET is set; the shared secret is never sent to clients.
 function iceServersFor(viewerId) {
@@ -187,7 +189,7 @@ function publicRoom(room, viewerId) {
 function publish(room) {
   watch.record(room);
   for (const ws of wss.clients) {
-    if (ws.readyState === WebSocket.OPEN && ws.roomId === room.id) {
+    if (ws.readyState === WebSocket.OPEN && ws.roomId === room.id && player(room, ws.playerId)) {
       send(ws, { type: "room_state", room: publicRoom(room, ws.playerId) });
     }
   }
@@ -277,7 +279,7 @@ function note(room, text) {
   room.log.push({ text, at: Date.now() });
   room.log = room.log.slice(-60);
 }
-function sendError(ws, message) { send(ws, { type: "error", message }); }
+function sendError(ws, message, details = {}) { send(ws, { type: "error", message, ...details }); }
 function moderatePlayer(id, flags) {
   moderationCache.set(id, flags);
   const blocked = flags.play_banned || flags.suspended;
@@ -610,7 +612,14 @@ function handle(ws, data) {
     ws.roomId=room.id;ws.playerId=pid;broadcast(room);return;
   }
   if (type === "create_room") {
-    const room = makeRoom(pid, data.settings || {});
+    const settings = data.settings || {};
+    const privateRoom = settings.private !== false;
+    const normalized = roomPassword.normalize(data.roomPassword);
+    if (privateRoom && !normalized) return sendError(ws, "كلمة مرور الغرفة: 4 حروف إنجليزية أو أرقام.", {code:"ROOM_PASSWORD_FORMAT"});
+    // Hash before creating the room; never place the password in public settings.
+    const guard = privateRoom ? roomPassword.seal(normalized) : null;
+    const room = makeRoom(pid, settings);
+    if (guard) room.passwordGuard = guard;
     ws.roomId = room.id; ws.playerId = pid; ws.worldPlayerId = pid; ws.worldName = name;
     room.players.push({ id: pid, name: name, ...cosmetics, seat: 1, alive: true, connected: true, ready: true, micOn: false, cameraOn: false, role: null });
     broadcast(room); return;
@@ -666,6 +675,15 @@ function handle(ws, data) {
     const wasOffline = !room.players.some(p => p.connected);
     if (existing) { cancelDisconnect(existing); existing.connected = true; existing.name = name; Object.assign(existing,cosmetics); }
     else {
+      if (room.settings.private && room.passwordGuard) {
+        const details = {roomId:room.id};
+        if (!roomPassword.normalize(data.roomPassword)) return sendError(ws, "أدخل كلمة مرور الغرفة من 4 خانات.", {...details,code:"ROOM_PASSWORD_REQUIRED"});
+        if (passwordAttempts.blocked(pid, room.id)) return sendError(ws, "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً.", {...details,code:"ROOM_PASSWORD_RATE_LIMIT"});
+        if (!roomPassword.matches(room.passwordGuard, data.roomPassword)) {
+          passwordAttempts.fail(pid, room.id);
+          return sendError(ws, "كلمة مرور الغرفة غير صحيحة.", {...details,code:"ROOM_PASSWORD_INVALID"});
+        }
+      }
       if (room.phase !== "lobby") return sendError(ws, "اللعبة بدأت بالفعل.");
       if (room.players.length >= room.settings.maxPlayers) return sendError(ws, "الغرفة ممتلئة.");
       const used = room.players.map(p => p.seat);
@@ -690,7 +708,8 @@ function handle(ws, data) {
       if (["night", "discussion", "defense", "day"].includes(room.phase)) checkWinner(room);
       broadcast(room);
     }
-    ws.roomId = null; ws.playerId = null; broadcastWorld(); return;
+    for (const other of wss.clients) if (other.roomId === room.id && other.playerId === pid) {other.roomId = null; other.playerId = null;}
+    broadcastWorld(); return;
   }
   if (type === "toggle_mic") { if (data.micOn && !canSpeak(room,p)) return sendError(ws, "الحكم: الميكروفون مغلق في هذه المرحلة."); p.micOn = Boolean(data.micOn); broadcast(room, false); return; }
   if (type === "toggle_camera") { if(data.cameraOn&&!canCamera(room,p))return sendError(ws,"الكاميرا محجوبة في هذه المرحلة."); p.cameraOn = Boolean(data.cameraOn); broadcast(room, false); return; }

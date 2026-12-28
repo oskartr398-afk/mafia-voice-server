@@ -231,12 +231,12 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   await api(server.origin, "admin/players/AQ-SVQPRO/moderate", owner.cookie, {action:"suspend"}, 403);
   const former = await connect(server.origin, other.cookie);
   t.after(()=>former.ws.terminate());
-  former.send("create_room",{settings:{maxPlayers:6}});
+  former.send("create_room",{roomPassword:"A1B2",settings:{maxPlayers:6}});
   await former.next(state(()=>true));
   await api(server.origin, targetAdmin, owner.cookie, {action:"ban_play"});
   const evicted=await former.next(m=>m.type==="play_moderation");
   assert.equal(evicted.blocked,true);
-  former.send("create_room",{settings:{maxPlayers:6}});
+  former.send("create_room",{roomPassword:"A1B2",settings:{maxPlayers:6}});
   await former.next(m=>m.type==="error");
   assert.equal((await api(server.origin,"me",other.cookie)).profile.play_banned,true);
   await api(server.origin, targetAdmin, owner.cookie, {action:"unban_play"});
@@ -248,11 +248,11 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin,"login",null,{name:"Omar1",password:"abc123"})).profile.id,other.profile.id);
 
   let sockets = await Promise.all(accounts.map(p => connect(server.origin, p.cookie)));
-  sockets[0].send("create_room", { settings: { maxPlayers: 6 } });
+  sockets[0].send("create_room", { roomPassword:"A1B2", settings: { maxPlayers: 6 } });
   const { room: created } = await sockets[0].next(state(r => r.phase === "lobby"));
   const roomId = created.id;
   for (const socket of sockets.slice(1)) {
-    socket.send("join_room", { roomId });
+    socket.send("join_room", { roomId, roomPassword:"a1b2" });
     await socket.next(state(r => r.id === roomId));
   }
   sockets[0].send("chat", { message: "أهلاً بالطاولة" });
@@ -376,9 +376,9 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   const accounts=[];for(let i=0;i<12;i++)accounts.push(await api(server.origin,"register",null,{name:"Player"+(i+10),password:"test-pass-123"}));
   const sockets=await Promise.all(accounts.map(p=>connect(server.origin,p.cookie)));
   t.after(()=>sockets.forEach(s=>s.ws.terminate()));
-  sockets[0].send("create_room",{settings:{maxPlayers:12}});
+  sockets[0].send("create_room",{roomPassword:"A1B2",settings:{maxPlayers:12}});
   const roomId=(await sockets[0].next(state(r=>r.phase==="lobby"))).room.id;
-  for(const socket of sockets.slice(1)){socket.send("join_room",{roomId});await socket.next(state(r=>r.id===roomId));}
+  for(const socket of sockets.slice(1)){socket.send("join_room",{roomId,roomPassword:"a1b2"});await socket.next(state(r=>r.id===roomId));}
   sockets[0].send("start_game");
   const start=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="night"))));
   const index=role=>start.findIndex(m=>m.room.myRole===role),id=i=>accounts[i].profile.id;
@@ -527,4 +527,45 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  await api(server.origin,"city/watch/"+bid,a.cookie,undefined,404);
  await api(server.origin,"city/watch/"+cid,a.cookie,undefined,403);
  assert.ok((await api(server.origin,"city/news",a.cookie)).event);
+});
+
+test("Private room passcode protects new joins and preserves authorized reconnects", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:30000}, async t=>{
+  const server=await isolatedDatabase(t);
+  const host=await api(server.origin,"register",null,{name:"RoomHost",password:"test-pass-123"});
+  const guest=await api(server.origin,"register",null,{name:"RoomGuest",password:"test-pass-123"});
+  const stranger=await api(server.origin,"register",null,{name:"RoomStranger",password:"test-pass-123"});
+  const a=await connect(server.origin,host.cookie),b=await connect(server.origin,guest.cookie),c=await connect(server.origin,stranger.cookie);
+  t.after(()=>[a,b,c].forEach(s=>s.ws.terminate()));
+  a.send("create_room",{settings:{maxPlayers:6}});
+  await a.next(m=>m.code==="ROOM_PASSWORD_FORMAT");
+  a.send("create_room",{settings:{maxPlayers:6},roomPassword:"١٢٣٤"});
+  await a.next(m=>m.code==="ROOM_PASSWORD_FORMAT");
+  a.send("create_room",{settings:{maxPlayers:6},roomPassword:"Q7X9"});
+  const created=await a.next(state(r=>r.phase==="lobby")),roomId=created.room.id;
+  assert.equal(created.room.settings.private,true);
+  assert.doesNotMatch(JSON.stringify(created),/Q7X9|passwordGuard|"hash"|"salt"/);
+  b.send("world_list");
+  assert.ok(!(await b.next(m=>m.type==="world_state")).world.publicRooms.some(r=>r.id===roomId));
+  b.send("join_room",{roomId});
+  await b.next(m=>m.code==="ROOM_PASSWORD_REQUIRED");
+  b.send("join_room",{roomId,roomPassword:"0000"});
+  await b.next(m=>m.code==="ROOM_PASSWORD_INVALID");
+  b.send("join_room",{roomId,roomPassword:"q7x9"});
+  const joined=await b.next(state(r=>r.id===roomId&&r.players.length===2));
+  assert.doesNotMatch(JSON.stringify(joined),/Q7X9|q7x9|passwordGuard|"hash"|"salt"/);
+  // A second authenticated connection can resume an existing seat without the secret.
+  const resumed=await connect(server.origin,guest.cookie);t.after(()=>resumed.ws.terminate());
+  resumed.send("join_room",{roomId});
+  await resumed.next(state(r=>r.id===roomId&&r.players.length===2));
+  resumed.send("leave_room");
+  await a.next(state(r=>r.id===roomId&&r.players.length===1));
+  b.send("join_room",{roomId});
+  await b.next(m=>m.code==="ROOM_PASSWORD_REQUIRED");
+  for(let i=0;i<5;i++){c.send("join_room",{roomId,roomPassword:"0000"});await c.next(m=>m.code==="ROOM_PASSWORD_INVALID");}
+  c.send("join_room",{roomId,roomPassword:"Q7X9"});
+  await c.next(m=>m.code==="ROOM_PASSWORD_RATE_LIMIT");
+  c.send("quick_match");
+  const publicRoom=await c.next(state(r=>!r.settings.private));
+  b.send("join_room",{roomId:publicRoom.room.id});
+  await b.next(state(r=>r.id===publicRoom.room.id&&r.players.length===2));
 });

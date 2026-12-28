@@ -31,12 +31,12 @@ test("each play and room destination has a single independent purpose",()=>{
 test("mode-specific setup and back buttons preserve the matching destination",()=>{
  const {el}=harness(),pages=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage"];
  const nav=pages.filter(p=>["hubHomePage","communityPage","globalChatPage","friendsPage"].includes(p)).map(p=>{const e=new Node();e.dataset.hubPage=p;e.classes.add("hub-nav-item");return e;});
- const visits=[],ctx={$:el,document:{querySelectorAll:()=>nav},window:{scrollTo(){},AquaCommunity:{visit:(...args)=>visits.push(["community",...args])}},renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit:(...args)=>visits.push(["progression",...args])},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
+ const visits=[],ctx={$:el,document:{querySelectorAll:()=>nav,querySelector:()=>new Node()},window:{scrollTo(){},AquaCommunity:{visit:(...args)=>visits.push(["community",...args])}},renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit:(...args)=>visits.push(["progression",...args])},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
  const src=app.slice(app.indexOf("  function setHubPage("),app.indexOf('  $("resumeRoomBtn").addEventListener'));
- vm.runInNewContext(src,ctx);
+ vm.runInNewContext(app.slice(app.indexOf("  function clearRoomPasswords("),app.indexOf("  function checkRoomPassword("))+src,ctx);
  el("openLobbyBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"worldPlayPage");
  el("openPrivateRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,false);assert.equal(el("setupJoinPanel").hidden,true);assert.equal(el("setupTrainingPanel").hidden,true);
- el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="hubHomePage").classes.has("active"),true);
+ el("roomCreatePassword").value="A1B2";el("backDashboardBtn").click();assert.equal(el("roomCreatePassword").value,"");assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="hubHomePage").classes.has("active"),true);
  el("openJoinRoomBtn").click();assert.equal(el("setupModeMark").dataset.aqIcon,"city");assert.equal(el("roomCapacityPanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);
  el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");
  el("openTrainingSetupBtn").click();assert.equal(el("setupModeMark").dataset.aqIcon,"target");assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupTrainingPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,true);
