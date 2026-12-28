@@ -511,6 +511,12 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  const comp=await api(server.origin,"city/competition",a.cookie);assert.equal(comp.joined,true);assert.ok(Array.isArray(comp.clans));
  const after=await api(server.origin,"city",a.cookie);assert.equal(after.coins,530);
  assert.equal((await api(server.origin,"city",a.cookie)).coins,530);
+ const newer=await api(server.origin,"city/buy",a.cookie,{sku:"steel-frame"});assert.equal(newer.coins,350);
+ await api(server.origin,"city/equip",a.cookie,{category:"frame",sku:"steel-frame"});
+ const ownedAfter=(await api(server.origin,"city/shop",a.cookie)).owned;
+ assert.ok(ownedAfter.includes("noir-title")&&ownedAfter.includes("steel-frame"));
+ assert.equal((await api(server.origin,"me",a.cookie)).profile.city.equipped.frame.id,"steel-frame");
+
  const ratings=await api(server.origin,"city/ratings",a.cookie);assert.ok(ratings.players.length);
  const rating=ratings.players.find(x=>x.id===bid);
  await api(server.origin,"city/rating",a.cookie,{gameId:rating.gameId,target:cid,kind:"respect"},409);

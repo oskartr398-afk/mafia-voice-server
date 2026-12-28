@@ -39,3 +39,24 @@ test("Aqua Pact has one home in Aqua City; ranking and profile only display thei
  assert.match(html,/class="aq-pact-back" data-hub-page="cityPage"/);
  assert.match(app,/target==="cityPage"\|\|target==="pactPage"\)\?"hubHomePage"/);
 });
+
+
+test("The premium store preserves legacy purchases and prices and includes original art for every SKU",()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const byId=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
+ for(const [id,price] of Object.entries({"noir-title":80,"raven-title":130,"aqua-frame":150,"ruby-frame":190,"imperial-frame":280,"aqua-entry":180,"crimson-entry":230,"council-entry":320}))assert.equal(byId[id].price,price,id);
+ assert.equal(ITEMS.length,11);
+ assert.equal(byId["steel-frame"].price,180);
+ assert.equal(byId["identity-title"].type,"title");
+ assert.equal(byId["council-title"].type,"title");
+ for(const item of ITEMS){
+  const file=path.join(__dirname,"../public/shop",item.id+".webp");
+  const b=fs.readFileSync(file);
+  assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");
+  assert.ok(b.length<100000);
+ }
+ const ui=fs.readFileSync(path.join(__dirname,"../public/city-ui.js"),"utf8");
+ assert.match(ui,/model\.items\.filter\(x=>x\.type===shopTab\)/);
+ assert.match(ui,/closeShopDialog\(\);mutate\("\/buy",\{sku:item\.id\}\)/);
+ assert.match(ui,/function frame\(host,id\)/);
+});

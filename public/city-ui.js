@@ -39,14 +39,24 @@ const words={
 const w=k=>t(...words[k]);
 const localItems={
  "noir-title":["سيد الظلال","Lord of Shadows","Gölgelerin Efendisi","Seigneur des Ombres","Herr der Schatten"],
- "raven-title":["عين الغراب","Raven Eye","Kuzgun Gözü","Œil du corbeau","Rabenauge"],
- "aqua-frame":["إطار الموجة","Wave Frame","Dalga Çerçevesi","Cadre vague","Wellenrahmen"],
- "ruby-frame":["إطار القرمز","Crimson Frame","Kızıl Çerçeve","Cadre pourpre","Purpurrahmen"],
- "imperial-frame":["إطار الإمبراطورية","Empire Frame","İmparatorluk Çerçevesi","Cadre impérial","Imperiumsrahmen"],
- "aqua-entry":["دخول نبض أكوا","Aqua Pulse Entrance","Aqua Nabız Girişi","Entrée pulsation Aqua","Aqua-Puls-Auftritt"],
- "crimson-entry":["دخول ظل قرمزي","Crimson Shadow Entrance","Kızıl Gölge Girişi","Entrée ombre pourpre","Purpur-Schatten-Auftritt"],
- "council-entry":["دخول مجلس الليل","Night Council Entrance","Gece Konseyi Girişi","Entrée conseil nocturne","Nachtrat-Auftritt"]
+ "raven-title":["عين الليل","Eye of the Night","Gecenin Gözü","Œil de la nuit","Auge der Nacht"],
+ "identity-title":["الهوية السرية","Secret Identity","Gizli Kimlik","Identité secrète","Geheime Identität"],
+ "council-title":["ختم المجلس","Council Seal","Konsey Mührü","Sceau du conseil","Ratssiegel"],
+ "aqua-frame":["طوق الحارس","Guardian Halo","Muhafız Halkası","Halo du gardien","Wächterring"],
+ "ruby-frame":["ختم القرمز","Crimson Seal","Kızıl Mühür","Sceau pourpre","Purpursiegel"],
+ "imperial-frame":["هيبة العرّاب","Godfather's Prestige","Baba'nın İhtişamı","Prestige du parrain","Patenprestige"],
+ "steel-frame":["درع أكوا","Aqua Shield","Aqua Kalkanı","Bouclier Aqua","Aqua-Schild"],
+ "aqua-entry":["دخول صدى الليل","Night Echo Entrance","Gece Yankısı Girişi","Entrée écho nocturne","Nachtecho-Auftritt"],
+ "crimson-entry":["دخول الموكب القرمزي","Crimson Procession","Kızıl Alay Girişi","Cortège pourpre","Purpur-Auftritt"],
+ "council-entry":["دخول مجلس الظلال","Shadow Council Entrance","Gölge Konseyi Girişi","Entrée du conseil des ombres","Schattenrat-Auftritt"]
 };
+const shopNames={
+ title:["خزنة أكوا","Aqua Vault","Aqua Kasası","Coffre Aqua","Aqua-Tresor"],
+ frame:["التحف السرية","Secret Collection","Gizli Koleksiyon","Collection secrète","Geheime Kollektion"],
+ entry:["نادي الظلال","Shadow Club","Gölge Kulübü","Club des ombres","Schattenclub"]
+};
+const frameIds=new Set(["aqua-frame","ruby-frame","imperial-frame","steel-frame"]);
+const asset=id=>Object.hasOwn(localItems,id)?"/shop/"+id+".webp":"";
 const localMissions={
  "day-play":["أكمل مباراتين","Complete two matches","İki maç tamamla","Terminer deux parties","Zwei Spiele beenden"],
  "day-win":["انتصر في مباراة","Win one match","Bir maç kazan","Gagner une partie","Ein Spiel gewinnen"],
@@ -63,7 +73,7 @@ const card=(title,sub)=>{const e=el("section",undefined,"aq-city-panel");e.appen
 const progress=(n,max)=>{const e=el("progress");e.max=max;e.value=Math.min(n,max);return e;};
 const number=(n,suffix)=>{const e=el("b",String(n)+(suffix?" "+suffix:""));e.dir="ltr";return e;};
 const fmtDate=d=>new Date(d.length===10?d+"T00:00:00+04:00":d).toLocaleDateString(lang()===0?"ar":document.documentElement.lang,{timeZone:"Asia/Dubai",month:"short",day:"numeric",year:"numeric"});
-let active=false,view="home",generation=0,writing=false,model=null,owner=null,competitionTab="clan",watchId=null,watchName="",watchTimer=null,giftSku=null,giftPeer=null;
+let active=false,view="home",generation=0,writing=false,model=null,owner=null,competitionTab="clan",watchId=null,watchName="",watchTimer=null,writeSerial=0,shopTab="title";
 function setStatus(text=""){status.textContent=text;}
 function wallet(coins){if(Number.isFinite(Number(coins))&&coins!==null){$("cityCoins").textContent=String(coins);$("cityProfileCoins").textContent=coins+" "+w("coins");}}
 function paintCityPact(){
@@ -72,19 +82,35 @@ function paintCityPact(){
  label.replaceChildren(document.createTextNode(t("المرحلة ","Tier ","Aşama ","Palier ","Stufe ")));
  const n=el("bdi",(stage===null?"—":stage)+" / 25");n.dir="ltr";label.append(n);meter.value=stage??0;
 }
+function art(id,cls="aq-shop-art"){
+ const img=el("img",undefined,cls);img.src=asset(id);img.alt="";img.decoding="async";img.onerror=()=>img.hidden=true;return img;
+}
+function frame(host,id){
+ if(!host)return;
+ const valid=frameIds.has(id)?id:"";host.dataset.cityFrame=valid;
+ const old=host.querySelector(":scope > .aq-city-frame-art");
+ if(!valid){old?.remove();return;}
+ if(old?.dataset.sku===valid)return;
+ old?.remove();const image=art(valid,"aq-city-frame-art");image.dataset.sku=valid;image.setAttribute("aria-hidden","true");host.append(image);
+}
+function titleBadge(host,item){
+ host.replaceChildren();if(!item)return;
+ if(asset(item.id))host.append(art(item.id,"aq-shop-title-emblem"));
+ host.append(el("span",labelItem(item)));
+}
 function profile(p){
- if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;document.querySelector(".elite-avatar").dataset.cityFrame="";document.querySelector(".aq-home-portrait").dataset.cityFrame="";return;}
- if(owner?.id!==p.id){generation++;writing=false;model=null;stopWatch();}
+ if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;frame(document.querySelector(".elite-avatar"),"");frame(document.querySelector(".aq-home-portrait"),"");return;}
+ if(owner?.id!==p.id){generation++;writing=false;writeSerial++;model=null;closeShopDialog();stopWatch();}
  owner=p;paintCityPact();if(!p.city)return;
  wallet(p.city.coins);
  const title=$("cityProfileTitle"),rep=$("cityProfileReputation");
- title.hidden=!p.city.equipped?.title;title.textContent=labelItem(p.city.equipped?.title);
- document.querySelector(".elite-avatar").dataset.cityFrame=p.city.equipped?.frame?.id||"";
- document.querySelector(".aq-home-portrait").dataset.cityFrame=p.city.equipped?.frame?.id||"";
+ title.hidden=!p.city.equipped?.title;titleBadge(title,p.city.equipped?.title);
+ frame(document.querySelector(".elite-avatar"),p.city.equipped?.frame?.id);
+ frame(document.querySelector(".aq-home-portrait"),p.city.equipped?.frame?.id);
  if(p.city.reputation){rep.hidden=false;rep.replaceChildren(reputation(p.city.reputation));}
 }
 function reputation(r){const row=el("div",undefined,"aq-city-rep-row");for(const [k,ic] of [["respect","shield"],["teamwork","families"]]){const b=el("span");b.append(icon(ic),el("small",w(k)),number(r?.[k]||0));row.append(b);}return row;}
-function visitor(body,avatar,city){const title=city.equipped?.title;if(title){const badge=el("span",labelItem(title),"aq-city-title-badge");body.append(badge);}avatar.dataset.cityFrame=city.equipped?.frame?.id||"";body.append(reputation(city.reputation));}
+function visitor(body,avatar,city){const title=city.equipped?.title;if(title){const badge=el("span",undefined,"aq-city-title-badge");titleBadge(badge,title);body.append(badge);}frame(avatar,city.equipped?.frame?.id);body.append(reputation(city.reputation));}
 async function request(path,body){
  const options=body===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
  const r=await fetch("/api/city"+path,options),data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.error||"تعذر الاتصال");return data;
@@ -92,7 +118,7 @@ async function request(path,body){
 const paths={home:"",missions:"",shop:"/shop",competition:"/competition",news:"/news",watch:"/watch",ratings:"/ratings"};
 function stopWatch(){clearInterval(watchTimer);watchTimer=null;watchId=null;watchName="";}
 function show(next){
- if(!Object.hasOwn(paths,next))next="home";view=next;model=null;generation++;writing=false;giftSku=giftPeer=null;stopWatch();
+ if(!Object.hasOwn(paths,next))next="home";view=next;model=null;generation++;writing=false;writeSerial++;shopTab="title";closeShopDialog();stopWatch();
  $("cityHeading").textContent=w(next);content.replaceChildren();setStatus(w("loading"));$("appDashboard").scrollTop=0;load();
 }
 async function load(){
@@ -100,12 +126,16 @@ async function load(){
  catch(e){if(active&&g===generation){setStatus(e.message);if(!model)content.replaceChildren(btn(w("retry"),load));}}
 }
 async function mutate(path,body){
- if(!active||writing)return;const g=generation,id=owner?.id;writing=true;render();setStatus(w("loading"));
- try{const d=await request(path,body);if(owner?.id!==id||!active||g!==generation)return;if(d.coins!==undefined)wallet(d.coins);giftSku=giftPeer=null;window.MafiaAudio?.cue("reward");await load();setStatus(w("done"));}
- catch(e){if(active&&g===generation)setStatus(e.message);}
- finally{if(owner?.id===id){writing=false;if(active&&model)render();}}
+ if(!active||writing)return;const g=generation,id=owner?.id,token=++writeSerial,initialView=view;writing=true;render();setStatus(w("loading"));
+ try{
+  const d=await request(path,body);if(owner?.id!==id||!active||g!==generation||token!==writeSerial)return;
+  if(d.coins!==undefined)wallet(d.coins);window.MafiaAudio?.cue("reward");await load();
+  if(token===writeSerial&&active&&view===initialView&&owner?.id===id)setStatus(w("done"));
+ }catch(e){if(active&&g===generation&&token===writeSerial)setStatus(e.message);}
+ finally{if(token===writeSerial){writing=false;if(active&&model)render();}}
 }
-function heading(){const e=el("div",undefined,"aq-city-section-heading");e.append(btn(w("refresh"),load,"aq-city-tiny"));return e;}
+function refreshButton(){const b=btn(w("refresh"),load,"aq-city-tiny");b.disabled=writing;return b;}
+function heading(){const e=el("div",undefined,"aq-city-section-heading");e.append(refreshButton());return e;}
 function renderHome(){
  const pact=btn(undefined,null,"aq-city-pact-feature");pact.dataset.hubPage="pactPage";
  const copy=el("span",undefined,"aq-city-pact-copy"),title=el("b",t("عهد أكوا","Aqua Pact","Aqua Paktı","Pacte Aqua","Aqua-Pakt"));
@@ -138,29 +168,65 @@ function renderMissions(){
  }
  content.append(note(t("المباريات المكتملة فقط. التدريب والانسحاب لا يمنحان نقاطاً أو عملة.","Only completed real matches. Practice and leaving earn nothing.","Yalnızca tamamlanan gerçek maçlar.","Parties réelles terminées uniquement.","Nur abgeschlossene echte Spiele.")));
 }
-function giftPicker(item,box){
- const panel=el("div",undefined,"aq-city-gift-panel");
- if(!model.peers.length){panel.append(note(t("أضف صديقاً أولاً.","Add a friend first.","Önce arkadaş ekle.","Ajoutez un ami.","Füge zuerst einen Freund hinzu.")));box.append(panel);return;}
- panel.append(el("b",t("اختر صديقاً لإهدائه","Choose a friend","Arkadaş seç","Choisir un ami","Freund auswählen")));
- for(const peer of model.peers){const b=btn(peer.name+" · "+peer.publicId,()=>{giftPeer=peer.publicId;render();},"aq-city-friend-choice");b.dataset.active=String(giftPeer===peer.publicId);panel.append(b);}
- const picked=model.peers.find(p=>p.publicId===giftPeer);
- const confirm=btn(t("إرسال الهدية","Send gift","Hediye gönder","Envoyer le cadeau","Geschenk senden")+" · "+item.price+" "+w("coins"),()=>mutate("/buy",{sku:item.id,giftTo:giftPeer}));confirm.disabled=writing||!picked||model.coins<item.price;
- panel.append(confirm,btn(t("إلغاء","Cancel","İptal","Annuler","Abbrechen"),()=>{giftSku=giftPeer=null;render();},"aq-city-tiny"));box.append(panel);
+// One section at a time, with a live preview and a themed purchase confirmation.
+let shopDialog=null;
+function closeShopDialog(){if(shopDialog?.open)shopDialog.close();shopDialog?.remove();shopDialog=null;}
+function openShopDialog(item,mode){
+ closeShopDialog();const dialog=el("dialog",undefined,"aq-shop-dialog");shopDialog=dialog;
+ dialog.setAttribute("aria-label",labelItem(item));const head=el("header"),heading=el("h3",labelItem(item)),close=btn("×",closeShopDialog,"aq-shop-close");close.setAttribute("aria-label",t("إغلاق","Close","Kapat","Fermer","Schließen"));head.append(heading,close);dialog.append(head);
+ const stage=el("div",undefined,"aq-shop-dialog-stage");stage.append(itemArt(item,true));dialog.append(stage);
+ if(mode==="gift"){
+  const label=el("p",t("اختر صديقاً لإهدائه","Choose a friend","Arkadaş seç","Choisir un ami","Freund auswählen"));dialog.append(label);
+  if(!model.peers.length)dialog.append(note(t("أضف صديقاً أولاً.","Add a friend first.","Önce arkadaş ekle.","Ajoutez un ami.","Füge zuerst einen Freund hinzu.")));
+  else{
+   let selected=null;const list=el("div",undefined,"aq-shop-peer-list");
+   const confirm=btn(t("إرسال الهدية","Send gift","Hediye gönder","Envoyer le cadeau","Geschenk senden")+" · "+item.price+" "+w("coins"),()=>{if(!selected)return;closeShopDialog();mutate("/buy",{sku:item.id,giftTo:selected});},"aq-shop-buy");
+   confirm.disabled=true;
+   for(const peer of model.peers){const b=btn(peer.name+" · "+peer.publicId,()=>{selected=peer.publicId;for(const node of list.children)node.dataset.active=String(node===b);confirm.disabled=writing||model.coins<item.price;},"aq-city-friend-choice");list.append(b);}
+   dialog.append(list,confirm);
+  }
+ }else if(mode==="buy"){
+  dialog.append(note(t("هل تريد شراء هذه المقتنيات؟","Buy this collectible?","Bu eşyayı satın al?","Acheter cet objet ?","Dieses Objekt kaufen?")));
+  const confirm=btn(w("buy")+" · "+item.price+" "+w("coins"),()=>{closeShopDialog();mutate("/buy",{sku:item.id});},"aq-shop-buy");confirm.disabled=writing||model.coins<item.price;dialog.append(confirm);
+ }else if(mode==="preview"&&item.type==="entry"){
+  dialog.append(btn(t("تشغيل المعاينة","Play preview","Önizlemeyi oynat","Jouer l'aperçu","Vorschau abspielen"),()=>window.rankFX?.preview({...owner,frame_style:owner?.frame_style||"classic",cityEquipped:{entry:item,frame:owner?.city?.equipped?.frame},previewHost:dialog}),"aq-shop-buy"));
+ }else if(mode==="preview"&&item.type==="title"){
+  const badge=el("div",undefined,"aq-city-title-badge");titleBadge(badge,item);dialog.append(badge);
+ }
+ dialog.addEventListener("close",()=>{if(shopDialog===dialog){shopDialog=null;dialog.remove();}});document.body.append(dialog);dialog.showModal();
+}
+function itemArt(item,preview=false){
+ const visual=el("div",undefined,"aq-shop-visual");visual.dataset.type=item.type;
+ if(item.type==="frame"){
+  const portrait=el("div",undefined,"aq-shop-avatar");portrait.textContent=owner?.name?.slice(0,1)||"M";
+  if(owner?.avatar||owner?.id==="AQ-0B4A5585"){const img=el("img",undefined,"aq-shop-avatar-photo");img.alt="";img.src=owner.avatar||"/svqpro-royal-cover-v2.png";img.onerror=()=>img.remove();portrait.append(img);}
+  visual.append(portrait,art(item.id,"aq-shop-frame-visual"));
+ }else visual.append(art(item.id));
+ return visual;
+}
+function product(item,featured){
+ const cat=item.type,owned=model.owned.includes(item.id),equipped=model.equipped?.[cat]?.id===item.id;
+ const e=el("article",undefined,"aq-shop-product");e.dataset.category=cat;e.dataset.featured=String(featured);e.style.setProperty("--shop-item",item.color);e.dataset.sku=item.id;
+ const copy=el("div",undefined,"aq-shop-copy"),title=el("h3",labelItem(item)),price=el("span",undefined,"aq-shop-price");
+ if(owned){price.textContent=equipped?t("مفعّل","Equipped","Etkin","Équipé","Ausgerüstet"):t("مملوك","Owned","Sahip","Possédé","Besitzt");price.dataset.owned="true";}else{const n=el("bdi",String(item.price));price.append(el("i",undefined,"aq-shop-coin"),n,el("small",w("coins")));}
+ copy.append(title,price);
+ const actions=el("div",undefined,"aq-shop-actions");
+ const main=btn(owned?(equipped?w("unequip"):w("equip")):w("buy"),()=>owned?mutate("/equip",{category:cat,sku:equipped?null:item.id}):openShopDialog(item,"buy"),"aq-shop-buy");
+ main.disabled=writing||(!owned&&model.coins<item.price);actions.append(main);
+ const preview=btn(undefined,()=>openShopDialog(item,"preview"),"aq-shop-tool");preview.append(icon("play"));preview.setAttribute("aria-label",t("معاينة","Preview","Önizleme","Aperçu","Vorschau"));preview.title=preview.getAttribute("aria-label");actions.append(preview);
+ const gift=btn(undefined,()=>openShopDialog(item,"gift"),"aq-shop-tool");gift.append(icon("gift"));gift.disabled=writing||model.coins<item.price;gift.setAttribute("aria-label",w("gift"));gift.title=w("gift");actions.append(gift);
+ copy.append(actions);e.append(itemArt(item),copy);return e;
 }
 function renderShop(){
- content.append(heading(w("shop")));
- content.append(note(t("عملة مكتسبة باللعب فقط: الفوز 15 أكوا، الخسارة المكتملة 8. جميع العناصر تجميلية.","Earn only by playing: win 15 Aqua, completed loss 8. Cosmetic items only.","Galibiyet 15, tamamlanan mağlubiyet 8 Aqua. Yalnızca kozmetik.","Victoire 15, défaite terminée 8 Aqua. Cosmétiques uniquement.","Sieg 15, beendete Niederlage 8 Aqua. Nur Kosmetik.")));
- for(const cat of ["title","frame","entry"]){
-  const panel=card(w(cat));for(const item of model.items.filter(x=>x.type===cat)){
-   const owned=model.owned.includes(item.id),equipped=model.equipped?.[cat]?.id===item.id;
-   const e=el("article",undefined,"aq-city-shop-item"),copy=el("div",undefined,"aq-city-item-copy"),actions=el("div",undefined,"aq-city-actions");
-   e.style.setProperty("--item-accent",item.color);copy.append(el("b",labelItem(item)),el("small",owned?(equipped?t("مفعّل","Equipped","Etkin","Équipé","Ausgerüstet"):t("مملوك","Owned","Sahip","Possédé","Besitzt")):item.price+" "+w("coins")));
-   const main=btn(owned?(equipped?w("unequip"):w("equip")):w("buy"),()=>owned?mutate("/equip",{category:cat,sku:equipped?null:item.id}):mutate("/buy",{sku:item.id}));main.disabled=writing||(!owned&&model.coins<item.price);actions.append(main);
-   const gift=btn(w("gift"),()=>{giftSku=giftSku===item.id?null:item.id;giftPeer=null;render();},"aq-city-tiny");gift.disabled=writing||model.coins<item.price;actions.append(gift);
-   if(cat==="entry"){const preview=btn(t("معاينة","Preview","Önizleme","Aperçu","Vorschau"),()=>window.rankFX?.preview({...owner,cityEquipped:{entry:item}}),"aq-city-tiny");actions.append(preview);}
-   e.append(icon(item.icon,"aq-city-item-icon"),copy,actions);panel.append(e);if(giftSku===item.id)giftPicker(item,panel);
-  }content.append(panel);
+ const nav=el("div",undefined,"aq-shop-tabs");nav.setAttribute("role","tablist");
+ for(const [cat,ic] of [["title","medal"],["frame","shield"],["entry","city"]]){
+  const b=btn(undefined,()=>{shopTab=cat;render();},"aq-shop-tab");b.setAttribute("role","tab");b.setAttribute("aria-selected",String(shopTab===cat));b.dataset.active=String(shopTab===cat);b.append(icon(ic),el("span",w(cat)));nav.append(b);
  }
+ content.append(nav);
+ const title=el("div",undefined,"aq-shop-section-title");title.append(el("h3",t(...shopNames[shopTab])),refreshButton());content.append(title);
+ const items=model.items.filter(x=>x.type===shopTab),grid=el("div",undefined,"aq-shop-grid");grid.dataset.category=shopTab;grid.setAttribute("role","tabpanel");
+ items.forEach((item,i)=>grid.append(product(item,shopTab!=="entry"&&i===0)));content.append(grid);
+ content.append(note(t("الفوز 15 أكوا · الخسارة المكتملة 8 · مقتنيات تجميلية فقط.","Win 15 Aqua · completed loss 8 · cosmetic items only.","Galibiyet 15 · tamamlanan mağlubiyet 8 · yalnızca kozmetik.","Victoire 15 · défaite terminée 8 · cosmétiques uniquement.","Sieg 15 · beendete Niederlage 8 · nur Kosmetik.")));
 }
 function rankRow(p,detail){const e=el("div",undefined,"aq-city-rank");e.dataset.self=String(!!p.self);e.append(el("strong","#"+p.rank),el("b",p.name),el("small",detail));return e;}
 function renderCompetition(){
@@ -219,8 +285,8 @@ function renderRatings(){
  if(!matches.size)content.append(note(w("none")));
 }
 function render(){if(!active||!model)return;content.replaceChildren();({home:renderHome,missions:renderMissions,shop:renderShop,competition:renderCompetition,news:renderNews,watch:renderWatch,ratings:renderRatings}[view]||renderHome)();}
-function visit(on,destination){active=!!on;generation++;stopWatch();if(!active){model=null;writing=false;return;}show(destination||"home");}
+function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){model=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden){if(watchId)refreshWatch();else if(!writing)load();}});
-window.AquaCity={visit,profile,visitor};
+window.AquaCity={visit,profile,visitor,frame,labelItem,asset};
 })();

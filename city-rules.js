@@ -2,13 +2,16 @@
 // All currency is earned in-game. No payment, random packs, or gameplay benefits.
 const ITEMS=Object.freeze([
  {id:"noir-title",type:"title",name:"سيد الظلال",icon:"fedora",color:"#d8bd8a",price:80},
- {id:"raven-title",type:"title",name:"عين الغراب",icon:"raven",color:"#9da9f8",price:130},
- {id:"aqua-frame",type:"frame",name:"إطار الموجة",icon:"shield",color:"#6de9ef",price:150},
- {id:"ruby-frame",type:"frame",name:"إطار القرمز",icon:"flame",color:"#ff7c91",price:190},
- {id:"imperial-frame",type:"frame",name:"إطار الإمبراطورية",icon:"laurel",color:"#f6d486",price:280},
- {id:"aqua-entry",type:"entry",name:"دخول نبض أكوا",icon:"lightning",color:"#63eafa",price:180},
- {id:"crimson-entry",type:"entry",name:"دخول ظل قرمزي",icon:"flame",color:"#fc7891",price:230},
- {id:"council-entry",type:"entry",name:"دخول مجلس الليل",icon:"wolf",color:"#b5a1ff",price:320}
+ {id:"raven-title",type:"title",name:"عين الليل",icon:"raven",color:"#9da9f8",price:130},
+ {id:"identity-title",type:"title",name:"الهوية السرية",icon:"fingerprint",color:"#db9e69",price:150},
+ {id:"council-title",type:"title",name:"ختم المجلس",icon:"laurel",color:"#f2d18a",price:190},
+ {id:"aqua-frame",type:"frame",name:"طوق الحارس",icon:"shield",color:"#6de9ef",price:150},
+ {id:"ruby-frame",type:"frame",name:"ختم القرمز",icon:"flame",color:"#ff7c91",price:190},
+ {id:"imperial-frame",type:"frame",name:"هيبة العرّاب",icon:"laurel",color:"#f6d486",price:280},
+ {id:"steel-frame",type:"frame",name:"درع أكوا",icon:"shield",color:"#80d7f4",price:180},
+ {id:"aqua-entry",type:"entry",name:"دخول صدى الليل",icon:"lightning",color:"#63eafa",price:180},
+ {id:"crimson-entry",type:"entry",name:"دخول الموكب القرمزي",icon:"flame",color:"#fc7891",price:230},
+ {id:"council-entry",type:"entry",name:"دخول مجلس الظلال",icon:"wolf",color:"#b5a1ff",price:320}
 ].map(Object.freeze));
 const itemById=id=>ITEMS.find(x=>x.id===id);
 const MISSIONS=Object.freeze([

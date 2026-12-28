@@ -158,8 +158,8 @@ function play(){
    crest.append(spark);
   }
  }
- caption.append(label,title,rank);if(card.dataset.cityEntry){const extra=document.createElement("small");extra.className="aq-city-entry-name";extra.textContent=cityEntry.name;caption.append(extra);}card.append(crest,caption);
- (p.previewHost || document.body).append(card);mount(portrait,tier,p.id);
+ caption.append(label,title,rank);if(card.dataset.cityEntry){const extra=document.createElement("small");extra.className="aq-city-entry-name";extra.textContent=window.AquaCity?.labelItem(cityEntry)||cityEntry.name;caption.append(extra);}card.append(crest,caption);
+ (p.previewHost || document.body).append(card);mount(portrait,tier,p.id);window.AquaCity?.frame(portrait,p.cityEquipped?.frame?.id);
  if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n,founder);
 }
@@ -173,7 +173,7 @@ window.rankFX={
   const online=r.players.filter(p=>!p.bot&&p.connected);
   for(const p of online){
    const seat=document.getElementById('video-'+p.id)?.closest('.player-card');
-   if(seat){mount(seat,p.frameStyle,p.id);seat.dataset.cityFrame=["aqua-frame","ruby-frame","imperial-frame"].includes(p.cityEquipped?.frame?.id)?p.cityEquipped.frame.id:"";}
+   if(seat){mount(seat,p.frameStyle,p.id);window.AquaCity?.frame(seat.querySelector(".avatar"),p.cityEquipped?.frame?.id);seat.dataset.cityFrame=["aqua-frame","ruby-frame","imperial-frame","steel-frame"].includes(p.cityEquipped?.frame?.id)?p.cityEquipped.frame.id:"";}
    if(r.phase==='lobby'&&!document.hidden&&(fresh?p.id===id:!present.has(p.id)))queue.push(p);
   }
   roomId=r.id;present=new Set(online.map(p=>p.id));play();
