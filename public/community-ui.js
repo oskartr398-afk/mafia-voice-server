@@ -12,7 +12,26 @@ function input(placeholder,max=25){const e=node("input");e.placeholder=placehold
 async function req(path,body){const r=await fetch("/api/"+path,body===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(d?.error||"تعذّر الاتصال."),{status:r.status});return d;}
 async function load(){const g=++generation;try{const d=await req("community");if(!active||g!==generation)return;data=d;render();status.textContent="";announcement(d.announcement);familyBadge(d.membership);}catch(e){if(active&&g===generation)status.textContent=e.message;}}
 async function mutate(path,body,message){if(busy)return;busy=true;status.textContent="جارٍ الحفظ…";try{await req(path,body);if(active){await load();status.textContent=message||"تم بنجاح.";window.MafiaAudio?.cue("reward");}}catch(e){if(active)status.textContent=e.message;}finally{busy=false;}}
-function choose(next){tab=next;document.querySelectorAll("[data-community-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.communityTab===tab);b.setAttribute("aria-pressed",String(b.dataset.communityTab===tab));});render();}
+const communityTitles={families:"العائلات",familyRank:"ترتيب العائلات",familyChat:"دردشة العائلة",season:"ترتيب اللاعبين",achievement:"الإنجازات",report:"إبلاغ عن لاعب",admin:"الإدارة"};
+function choose(next){
+ tab=Object.prototype.hasOwnProperty.call(communityTitles,next)?next:"families";
+ page.dataset.communityActive=tab;
+ $("communityProfileBack").hidden=!["achievement","report"].includes(tab);
+ $("communityHeading").textContent=communityTitles[tab];
+ const selected=tab==="familyChat"?"families":tab;
+ document.querySelectorAll("[data-community-tab]").forEach(b=>{const on=b.dataset.communityTab===selected;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));});
+ status.textContent="";render();
+}
+function familyRow(family,rank){
+ const row=node("article",undefined,"aq-family-list-row"+(rank?" aq-family-rank-row":""));
+ if(rank){row.dataset.rank=String(rank);row.append(node("strong","#"+rank,"aq-family-rank-no"));}
+ const emblem=node("span",family.emblem,"aq-family-mark");emblem.setAttribute("aria-hidden","true");
+ const copy=node("div",undefined,"aq-family-list-copy");
+ copy.append(node("b",family.name),node("small",family.members+" / 30 عضو"+(rank?" · "+family.points+" نقطة موسم":"")));
+ row.append(emblem,copy);
+ if(!rank&&!data.membership&&family.members<30)row.append(button("انضمام",()=>mutate("community/clans",{action:"join",clanId:family.id},"انضممت للعائلة.")));
+ return row;
+}
 function announcement(a){const box=$("aqAnnouncement");if(!a?.body){box.hidden=true;return;}box.querySelector("p").textContent=a.body;box.hidden=false;if(lastAnnouncement&&lastAnnouncement!==String(a.id))window.MafiaAudio?.cue("notice");lastAnnouncement=String(a.id);}
 function familyBadge(family){const badge=$("profileFamily");badge.hidden=!family;badge.textContent=family?family.emblem+" "+family.name:"";}
 async function refreshNotice(){if(document.hidden||$("appDashboard").classList.contains("hidden"))return;const epoch=++noticeEpoch;try{const d=await req("community/announcement");if(epoch!==noticeEpoch||$("appDashboard").classList.contains("hidden"))return;announcement(d.announcement);familyBadge(d.family);}catch{}}
@@ -49,6 +68,7 @@ async function refreshChat(v){
 function renderChat(){
  if(!data.membership){const c=card("دردشة العائلة","انضم إلى عائلة أو أنشئ واحدة أولاً.");c.append(button("عرض العائلات",()=>choose("families")));output.append(c);return;}
  const c=card(data.membership.emblem+" "+data.membership.name,"دردشة خاصة للأعضاء · الرسائل منذ انضمامك");
+ c.append(button("عرض العائلات",()=>choose("families"),"aq-community-refresh"));
  const list=node("div",undefined,"aq-family-chat");list.id="aqFamilyChatMessages";list.setAttribute("role","log");list.setAttribute("aria-live","polite");list.append(node("p","جارٍ تحميل الرسائل…"));
  const form=node("form",undefined,"aq-family-compose"),field=input("اكتب رسالة",300),send=button("إرسال",()=>{}),info=node("small","");send.type="submit";info.setAttribute("role","status");form.append(field,send);c.append(list,form,info);output.append(c);
  const v=chatView={clanId:data.membership.id,list,field,send,status:info,signature:null,lastId:null,reading:false,sending:false,revoked:false};
@@ -71,6 +91,7 @@ function render(){
  if(tab==="families"){
   if(data.membership){
    const m=data.membership,c=card(m.emblem+" "+m.name,m.members.length+" / 30 عضو · "+(m.owner?"قائد العائلة":"عضو العائلة"));
+   c.append(button("فتح دردشة العائلة",()=>choose("familyChat"),"aq-community-btn aq-family-chat-link"));
    for(const p of m.members){const row=node("div",undefined,"aq-community-row");row.append(node("span",(p.owner?"♛ ":"")+p.name),node("small",p.publicId));c.append(row);
     if(m.owner&&!p.self){const actions=node("div",undefined,"aq-family-actions");actions.append(button("نقل القيادة",()=>{if(confirm("نقل قيادة العائلة إلى "+p.name+"؟"))mutate("community/clans",{action:"transfer",target:p.publicId},"تم نقل القيادة.");}),button("إزالة العضو",()=>{if(confirm("إزالة "+p.name+" من العائلة؟"))mutate("community/clans",{action:"kick",target:p.publicId},"تمت إزالة العضو.");}));c.append(actions);}}
    if(m.owner){const settings=node("details",undefined,"aq-family-settings"),heading=node("summary","إعدادات العائلة"),name=input("اسم العائلة"),emblem=node("select");name.value=m.name;for(const mark of ["♠","♛","◆","♜"]){const o=node("option",mark);o.value=mark;emblem.append(o);}emblem.value=m.emblem;emblem.setAttribute("aria-label","شعار العائلة");settings.append(heading,name,emblem,button("حفظ التعديلات",()=>mutate("community/clans",{action:"edit",name:name.value,emblem:emblem.value},"تم حفظ العائلة.")));c.append(settings);}
@@ -79,14 +100,24 @@ function render(){
    const c=card("إنشاء عائلة","اختر اسم العائلة وشعارها. الحد الأقصى 30 لاعباً.");
    const name=input("اسم العائلة");const emblem=node("select");
    for(const mark of ["♠","♛","◆","♜"]){const o=node("option",mark);o.value=mark;emblem.append(o);}
-   emblem.setAttribute("aria-label","شعار العائلة");c.append(name,emblem,button("إنشاء العائلة",()=>mutate("community/clans",{action:"create",name:name.value,emblem:emblem.value},"تم إنشاء عائلتك.")));output.append(c);
+   emblem.setAttribute("aria-label","شعار العائلة");c.append(name,emblem,button("إنشاء العائلة",()=>mutate("community/clans",{action:"create",name:name.value,emblem:emblem.value},"تم إنشاء عائلتك.")));const create=node("details",undefined,"aq-community-card aq-family-creation");create.open=!data.clans.length;create.append(node("summary","إنشاء عائلة"),c);output.append(create);
   }
-  output.append(node("h3","ترتيب العائلات"));
-  if(!data.clans.length)output.append(card("لا توجد عائلات بعد","كن أول من يؤسس عائلته."));
-  for(const [i,c] of data.clans.entries()){const e=card((i+1)+". "+c.emblem+" "+c.name,c.members+" / 30 عضو · "+c.points+" نقطة موسم");if(!data.membership&&c.members<30)e.append(button("انضمام",()=>mutate("community/clans",{action:"join",clanId:c.id},"انضممت للعائلة.")));output.append(e);}
+  output.append(node("h3","دليل العائلات"));
+  const directory=node("div",undefined,"aq-family-list");output.append(directory);
+  if(!data.clans.length)directory.append(card("لا توجد عائلات بعد","كن أول من يؤسس عائلته."));
+  for(const family of [...data.clans].sort((a,b)=>a.name.localeCompare(b.name)))directory.append(familyRow(family));
+ }else if(tab==="familyRank"){
+  output.append(node("p","مراكز العائلات حسب نقاط الموسم","aq-progress-note"));
+  const ranking=node("div",undefined,"aq-family-list");output.append(ranking);
+  if(!data.clans.length)ranking.append(card("لا توجد عائلات بعد","كن أول من يؤسس عائلته."));
+  for(const [i,family] of data.clans.entries())ranking.append(familyRow(family,i+1));
  }else if(tab==="familyChat"){
   renderChat();
  }else if(tab==="season"){
+  const navigation=node("div",undefined,"aq-ranking-switch");
+  const current=node("span","الموسم الحالي");current.setAttribute("aria-current","page");
+  const overall=node("button","الترتيب العام");overall.type="button";overall.dataset.hubPage="progressionPage";overall.dataset.progressTarget="rank";
+  navigation.append(current,overall);output.append(navigation);
   const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
   output.append(card("الموسم الشهري","ينتهي "+date+" · الفوز 3 نقاط، الخسارة نقطة، التدريب والانسحاب صفر."));
   const mine=card("ترتيبك في الموسم",data.myRank?"#"+data.myRank:"لم تدخل الترتيب بعد.");mine.classList.add("aq-season-self");output.append(mine);
@@ -141,5 +172,5 @@ $("directReportSend").onclick=async()=>{
  if(reportBusy)return;reportBusy=true;$("directReportSend").disabled=true;
  try{await req("community/report",{target:reportTarget,reason:$("directReportReason").value,body:$("directReportBody").value});$("directReportStatus").textContent="تم إرسال البلاغ للإدارة.";window.MafiaAudio?.cue("notice");}catch(e){$("directReportStatus").textContent=e.message;}finally{reportBusy=false;$("directReportSend").disabled=false;}
 };
-window.AquaCommunity={openReport,visit(on){active=on;generation++;chatView=null;if(on){data=null;choose("families");load();}else refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;familyBadge(null);announcement(null);if(reportDialog.open)reportDialog.close();},summary};
+window.AquaCommunity={openReport,visit(on,destination){active=on;generation++;chatView=null;if(on){data=null;$("communityAdminTab").hidden=true;choose(destination||"families");load();}else refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;$("communityAdminTab").hidden=true;output.replaceChildren();familyBadge(null);announcement(null);if(reportDialog.open)reportDialog.close();},summary};
 })();

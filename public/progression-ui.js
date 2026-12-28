@@ -19,9 +19,14 @@
       const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||"تعذّر الاتصال بالسيرفر.");return result;
     }
     function choose(next){
-      tab=next;
+      tab=["rank","history","daily","style"].includes(next)?next:"rank";
+      page.dataset.progressActive=tab;
+      el("aqProgressHeading").textContent={rank:"ترتيب اللاعبين",history:"مبارياتي",daily:"المكافآت",style:"التخصيص"}[tab];
+      el("aqProgressCityNav").hidden=!["rank","style"].includes(tab);
+      el("aqOverallRankingSwitch").hidden=tab!=="rank";
       page.querySelectorAll("[data-progress-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.progressTab===tab)));
       page.querySelectorAll("[data-progress-panel]").forEach(p=>p.hidden=p.dataset.progressPanel!==tab);
+      page.querySelectorAll("[data-city-rank],[data-city-style]").forEach(b=>{const on=(tab==="rank"&&b.hasAttribute("data-city-rank"))||(tab==="style"&&b.hasAttribute("data-city-style"));if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     }
     function showProgress(progress){
       const hero=el("aqProgressSummary");
@@ -137,6 +142,6 @@
       const reward=e.target.closest("[data-claim-reward]");if(reward&&!reward.disabled)action(reward.dataset.claimReward);
     });
     setInterval(()=>{if(active&&!busy&&!document.hidden)load();},60000);
-    return {visit(next){if(next){active=true;load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;busy=false;for(const id of ["aqLeaderboard","aqHistory","aqRewardList","aqStyleMilestones"])el(id).replaceChildren();el("aqProgressSummary").hidden=true;status("");choose("rank");}};
+    return {visit(next,destination){if(next){active=true;choose(destination||"rank");load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;busy=false;for(const id of ["aqLeaderboard","aqHistory","aqRewardList","aqStyleMilestones"])el(id).replaceChildren();el("aqProgressSummary").hidden=true;status("");choose("rank");}};
   };
 })();

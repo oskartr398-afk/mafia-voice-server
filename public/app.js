@@ -72,7 +72,7 @@
         if (msg.type === "room_state") { if(room?.id!==msg.room.id){roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); showHubDestination("roomsPage"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
             setNightCurtainVisible(false);
@@ -112,7 +112,7 @@
     const rooms = world.publicRooms || [];
     $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
       '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>غرفة عامة</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
-    ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. اضغط «العب الآن مع العالم» لإنشاء أول غرفة.</div>';
+    ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. ابدأ مباراة سريعة من ساحة اللعب.</div>';
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
       '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble '+(item.playerId==="AQ-0B4A5585"?"imperial-msg":"")+'"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
@@ -990,7 +990,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{const destination=room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());showHubDestination(destination);});
   $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
@@ -1043,42 +1043,56 @@
     for(const audio of $("remoteAudio").querySelectorAll("audio")){audio.muted=remoteMuted||!mayHear(audio.id.slice(6));if(!audio.muted)audio.play().catch(()=>{});}
     toast(remoteMuted?"تم كتم أصوات اللاعبين":"تم تشغيل أصوات اللاعبين");
   });
-  function setHubPage(pageId){
+  function setHubPage(pageId,detail){
     renderProfile();
-    const allowed=["hubHomePage","profilePage","worldPlayPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage"];
+    const allowed=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
-      if(button.classList.contains("hub-nav-item"))button.classList.toggle("active",button.dataset.hubPage===target);
+      if(button.classList.contains("hub-nav-item")){
+        const main=target==="roomsPage"?"worldPlayPage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
+        const selected=button.dataset.hubPage===main;
+        button.classList.toggle("active",selected);
+        if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+      }
     });
     $("appDashboard").dataset.hubActive=target;
     social.visit(target === "friendsPage");
-    progression.visit(target==="progressionPage");window.AquaCommunity?.visit(target==="communityPage");
+    progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
+    if(target==="roomsPage"&&ws?.readyState===WebSocket.OPEN)send("world_list");
 
     window.scrollTo({top:0,behavior:"instant"});
   }
   $("appDashboard").addEventListener("click",event=>{
     const button=event.target.closest("[data-hub-page]");
-    if(button){setHubPage(button.dataset.hubPage);return;}
+    if(button){setHubPage(button.dataset.hubPage,button.dataset.communityTarget||button.dataset.progressTarget);return;}
   });
-  $("openLobbyBtn").addEventListener("click",()=>{
-    $("appDashboard").classList.add("hidden");
-    $("homeView").classList.remove("hidden");
-  });
-  $("backDashboardBtn").addEventListener("click",()=>{
+  function showHubDestination(pageId,detail){
+    $("welcomeView").classList.add("hidden");
     $("homeView").classList.add("hidden");
+    $("roomView").classList.add("hidden");
     $("appDashboard").classList.remove("hidden");
-    setHubPage("hubHomePage");
-  });
-  $("openPrivateRoomBtn").addEventListener("click",()=>{
+    setHubPage(pageId,detail);
+  }
+  function showRoomSetup(mode){
+    const kind=["create","join","training"].includes(mode)?mode:"create";
+    $("homeView").dataset.setupMode=kind;
+    $("setupHeading").textContent={create:"إنشاء غرفة خاصة",join:"دخول برمز الغرفة",training:"تدريب فردي"}[kind];
+    $("roomCapacityPanel").hidden=kind==="join";
+    $("setupCreatePanel").hidden=kind!=="create";
+    $("setupJoinPanel").hidden=kind!=="join";
+    $("setupTrainingPanel").hidden=kind!=="training";
     $("appDashboard").classList.add("hidden");
     $("homeView").classList.remove("hidden");
-  });
-  $("openTrainingSetupBtn").addEventListener("click",()=>{
-    $("openPrivateRoomBtn").click();
-    requestAnimationFrame(()=>document.querySelector(".aq-training-setup")?.scrollIntoView({block:"center"}));
-  });
+    $("homeView").scrollTop=0;
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  $("openLobbyBtn").addEventListener("click",()=>showHubDestination("worldPlayPage"));
+  $("backDashboardBtn").addEventListener("click",()=>showHubDestination($("homeView").dataset.setupMode==="training"?"worldPlayPage":"roomsPage"));
+  $("openPrivateRoomBtn").addEventListener("click",()=>showRoomSetup("create"));
+  $("openJoinRoomBtn").addEventListener("click",()=>showRoomSetup("join"));
+  $("openTrainingSetupBtn").addEventListener("click",()=>showRoomSetup("training"));
   $("resumeRoomBtn").addEventListener("click",async()=>{
     try {
       await ensureConnection();

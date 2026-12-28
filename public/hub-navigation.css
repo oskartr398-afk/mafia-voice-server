@@ -1,0 +1,77 @@
+/* Independent destinations: play, rooms, families, rankings, customization. */
+#appDashboard>.hub-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#appDashboard .aq-destination-hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:clamp(105px,19dvh,175px);padding:18px 16px;border:1px solid #b29460a0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 28px #01050a99,0 8px 20px #0003;background-color:#0b1420;background-size:cover;background-position:center}
+#appDashboard .aq-destination-hero h2{color:#f6dfaa;font-size:clamp(25px,7vw,38px);line-height:1.25;letter-spacing:0;margin:0;text-shadow:0 2px 12px #000;font-weight:800}
+#appDashboard .aq-city-hero{background-image:linear-gradient(0deg,#060a13f7,#0e182b40 80%),url('/cinema/city.webp')}
+#appDashboard .aq-progression-hero{background-image:linear-gradient(0deg,#0c0d17ee,#10192550 90%),url('/cinema/city.webp')}
+#appDashboard .aq-play-hero{background-image:linear-gradient(0deg,#080e18ef,#09142745 85%),url('/cinema/lobby.webp')}
+#appDashboard .aq-rooms-hero{background-image:linear-gradient(0deg,#080e18ee,#09142735 85%),url('/cinema/table.webp')}
+#appDashboard .aq-play-hero .world-online{flex:none;display:grid;grid-template-columns:auto auto;gap:2px 6px;align-items:center;min-width:64px;background:#071b2be8;border:1px solid #62d7eb65;border-radius:10px;padding:8px;text-align:center}
+#appDashboard .aq-play-hero .world-online small{grid-column:1/-1;color:#c7e9ec;font-size:10px}#appDashboard .aq-play-hero .world-online strong{font-size:23px;color:#b6f7ff}
+#appDashboard .aq-page-return{position:absolute;top:11px;inset-inline-start:11px;width:38px;min-height:38px;border:1px solid #b08a56;background:#101d28e8;color:#f4d598;border-radius:9px;font-size:26px;line-height:1}
+#appDashboard .aq-play-destinations{display:grid;gap:11px;padding:1px 0}
+#appDashboard .aq-play-card{display:flex;align-items:center;text-align:start;gap:12px;min-height:clamp(93px,15dvh,130px);width:100%;padding:16px 13px;border:1px solid #9a7a4d9e;border-radius:15px;background:#07131f;color:#f0d6a2;box-shadow:0 6px 20px #0005,inset 0 1px #ffffff0c;cursor:pointer;font:inherit}
+#appDashboard .aq-play-card>span{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:12px;border:1px solid #caac6c7a;color:#f5db9c;background:#08131edb;font-size:26px}
+#appDashboard .aq-play-card>div{flex:1;min-width:0;display:grid;gap:5px}
+#appDashboard .aq-play-card b{font-size:clamp(17px,5vw,23px);line-height:1.3;color:#f9e1ad}
+#appDashboard .aq-play-card small{color:#cedbe2;font-size:12px;line-height:1.5;font-weight:400;text-wrap:balance}
+#appDashboard .aq-play-card>i{font-style:normal;color:#d9c49b;font-size:25px}
+#appDashboard .aq-quick-card{border-color:#72d9edac;background:linear-gradient(90deg,#0d2d41fa 12%,#0c2435de 65%,#0c263c70),url('/cinema/city.webp') center/cover}
+#appDashboard .aq-quick-card>span{color:#c4faff;border-color:#7be5ed8a;background:#0c3647}#appDashboard .aq-quick-card b{color:#c8f7ff}
+#appDashboard .aq-rooms-card{background:linear-gradient(90deg,#101720f8,#111823dc 60%,#11182380),url('/cinema/table.webp') center/cover}
+#appDashboard .aq-training-card{background:linear-gradient(90deg,#17101af5,#1d1521df 67%,#1a172994),url('/cinema/training.webp') center/cover}
+#appDashboard .aq-room-destinations,#appDashboard .aq-profile-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#appDashboard .aq-room-destinations button,#appDashboard .aq-profile-destinations button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:58px;padding:10px 7px;border:1px solid #a98c5896;border-radius:12px;background:linear-gradient(145deg,#152630,#0a1321);color:#f6d99e;font:inherit;font-size:13px;line-height:1.4;min-width:0;cursor:pointer}
+#appDashboard .aq-room-destinations button span,#appDashboard .aq-profile-destinations button span{font-size:22px;color:#aedfed;line-height:1}
+#appDashboard .aq-room-directory{display:grid;gap:8px;border:1px solid #91774e8c;border-radius:14px;background:linear-gradient(145deg,#101d2a,#090f19);padding:12px}
+#appDashboard .aq-destination-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#appDashboard .aq-destination-toolbar h3{font-size:16px;margin:0;color:#f7d8a0;line-height:1.35}
+#appDashboard .aq-destination-toolbar button{padding:6px 11px;min-height:39px;color:#a5efff;background:#0c2535;border-radius:9px;border:1px solid #5ab8cf77;white-space:nowrap;font:inherit;font-size:12px}
+#roomsPage .world-rooms{margin:0;display:grid;gap:6px}
+#roomsPage .world-room-item{min-height:59px;min-width:0;border:1px solid #a98c5866;border-radius:10px;background:#0b1926;color:#ecdfc3}
+#roomsPage .world-room-item small{color:#b3c4cf}
+#roomsPage .world-empty{padding:18px 8px;font-size:13px;color:#b9cacf;line-height:1.6}
+#appDashboard .aq-city-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:1px solid #a6865054;background:#0a121d;padding:6px;border-radius:14px}
+#appDashboard .aq-city-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:66px;padding:6px 3px;border:1px solid #8d754b64;border-radius:9px;color:#d9cba9;background:linear-gradient(155deg,#192631,#0d1620);font:inherit;font-size:clamp(10px,3.05vw,13px);line-height:1.35;cursor:pointer;min-width:0;text-align:center}
+#appDashboard .aq-city-nav button span{font-size:22px;line-height:1;color:#d9bd7b}
+#appDashboard .aq-city-nav button.active,#progressionPage[data-progress-active="rank"] [data-city-rank],#progressionPage[data-progress-active="style"] [data-city-style]{border-color:#72dfff;background:linear-gradient(145deg,#15405a,#0c2636);color:#e0faff;box-shadow:inset 0 0 12px #36d7ff1e}
+#appDashboard .aq-city-nav button.active span,#progressionPage[data-progress-active="rank"] [data-city-rank] span,#progressionPage[data-progress-active="style"] [data-city-style] span{color:#a9efff}
+#communityPage,#progressionPage,#roomsPage,#worldPlayPage{min-width:0;gap:10px!important}
+#communityPage #communityStatus:empty,#progressionPage #aqProgressStatus:empty{display:none}
+#communityPage #communityContent{gap:10px}
+#communityPage .aq-family-list{display:grid;gap:7px}
+#communityPage .aq-community-card{border-color:#9e82576e;border-radius:13px;background:linear-gradient(145deg,#101e2b,#0a111a);padding:13px}
+#communityPage .aq-family-list-row{display:flex;gap:11px;align-items:center;min-width:0;padding:10px;border:1px solid #9c80516e;border-radius:12px;background:linear-gradient(135deg,#152432,#0b1420);min-height:65px;color:#f4dbab}
+#communityPage .aq-family-mark{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:1px solid #d2b5797a;border-radius:11px;background:#102533;color:#f2d79d;font-size:24px;line-height:1}
+#communityPage .aq-family-list-copy{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+#communityPage .aq-family-list-copy b{font-size:15px;line-height:1.4;color:#f8dfa9}
+#communityPage .aq-family-list-copy small{color:#b2c4cf;font-size:12px}
+#communityPage .aq-family-rank-no{min-width:34px;text-align:center;color:#a9e9f7;font-size:17px}
+#communityPage .aq-family-rank-row[data-rank="1"]{border-color:#e0b85da0;background:linear-gradient(120deg,#33291d,#142330)}
+#communityPage .aq-family-rank-row[data-rank="2"]{border-color:#b5dce1a0}#communityPage .aq-family-rank-row[data-rank="3"]{border-color:#c18d62a0}
+#communityPage .aq-family-list-row button{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:12px}
+#communityPage .aq-family-creation summary{padding:4px 0;color:#f4d79d;font-weight:700;cursor:pointer}
+#communityPage .aq-family-creation[open]>:not(summary){margin-top:9px}
+#communityPage .aq-family-creation>.aq-community-card{border:0;background:none;padding:0;box-shadow:none}
+#communityPage .aq-family-chat-link{border-color:#76d5ee9c;background:linear-gradient(#163c4e,#0c2334);color:#c4f7ff}
+#communityPage .aq-community-admin-link{align-self:flex-end}
+#communityPage .aq-community-card.aq-season-self{border-color:#79d3ed}
+#appDashboard .aq-ranking-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#appDashboard .aq-ranking-switch>button,#appDashboard .aq-ranking-switch>span{display:grid;place-items:center;min-height:40px;border:1px solid #a789575c;border-radius:9px;background:#0b1724;color:#c0d3df;padding:7px;font:inherit;font-size:13px}
+#appDashboard .aq-ranking-switch>span{color:#c8f7ff;border-color:#65d5ed9c;background:#123447}
+#progressionPage[data-progress-active="rank"] #aqProgressSummary,#progressionPage[data-progress-active="history"] #aqProgressSummary{display:none!important}
+#progressionPage [data-progress-panel][hidden],#progressionPage #aqProgressCityNav[hidden],#progressionPage #aqOverallRankingSwitch[hidden],#homeView [hidden]{display:none!important}
+#homeView>.entry-card{flex:0 0 auto!important;justify-content:flex-start!important;gap:12px!important}
+#homeView>#setupHeading{overflow-wrap:anywhere}
+#homeView .aq-setup-panel{display:grid;gap:10px;min-width:0}
+#homeView .aq-training-setup{padding:12px!important;background:linear-gradient(90deg,#101722f4,#101722d9),url('/cinema/training.webp') center/cover!important}
+#homeView .aq-setup-panel .join-row{display:flex;gap:8px}
+#homeView .aq-setup-panel #roomCode{flex:1;min-width:0}
+#homeView[data-setup-mode="join"]>.aq-setup-hero{min-height:145px!important}
+#homeView[data-setup-mode="join"]>.entry-card{padding:18px!important}
+#appDashboard button:focus-visible,#homeView button:focus-visible{outline:2px solid #87e8ff;outline-offset:2px}
+@media(max-width:340px){#appDashboard .aq-city-nav{grid-template-columns:repeat(2,minmax(0,1fr))}#appDashboard .aq-city-nav button{min-height:45px;flex-direction:row;font-size:12px}#appDashboard .aq-city-nav button span{font-size:18px}#appDashboard .aq-play-card>span{width:39px;height:39px;flex-basis:39px}}
+
+#communityPage[data-community-active="achievement"]>.aq-city-nav,#communityPage[data-community-active="report"]>.aq-city-nav{display:none!important}
+#homeView input[type="hidden"]{display:none!important}
+#progressionPage #previewArrival{width:100%;min-height:44px}
