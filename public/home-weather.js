@@ -1,21 +1,35 @@
-/* Home-only weather. No game timers, media tracks or room audio are modified. */
+/* Home weather and continuous pre-match menu music. No RTC tracks are modified. */
 (function () {
   "use strict";
   const home = document.getElementById("hubHomePage");
   const dashboard = document.getElementById("appDashboard");
   const intro = document.getElementById("cinemaIntro");
+  const room = document.getElementById("roomView");
+  const setup = document.getElementById("homeView");
+  const welcome = document.getElementById("welcomeView");
   const hero = home && home.querySelector(".dashboard-hero");
   const canvas = hero && hero.querySelector(".aq-home-weather canvas");
   if (!canvas || !dashboard) return;
   const ctx = canvas.getContext("2d");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const music = new Audio("/cinema/fx/noir-menu-v1.mp3");
+  const music = window.AquaMenuTrack || new Audio("/cinema/fx/noir-menu-v1.mp3");
   music.loop = true;
-  music.preload = "none";
+  if (!window.AquaMenuTrack) music.preload = "none";
   music.volume = 0.40;
   let running = false, frame = 0, previous = 0, width = 0, height = 0, drops = [], active = false, attempted = false;
-  const isVisible = () => !document.hidden && !dashboard.classList.contains("hidden") &&
-    !dashboard.hidden && !home.classList.contains("hidden") && !home.hidden && (!intro || intro.hidden);
+  const shown = el => !!el && !el.hidden && !el.classList.contains("hidden");
+  const isVisible = () => !document.hidden && shown(dashboard) && shown(home) && (!intro || intro.hidden);
+  let startRequested = false, wasInRoom = false, startPage = "";
+  const startButtons = new Set(["quickMatchBtn","startBtn","botStartBtn","trainingBtn","restartBtn","trainingRestart","nightCurtainTrainingRestart"]);
+  function menuEligible() {
+    const inRoom = shown(room);
+    if (wasInRoom && !inRoom) startRequested = false;
+    // Leaving a room or navigating away from a pending match permits the music again.
+    if (!inRoom && shown(dashboard) && dashboard.dataset.hubActive !== startPage) startRequested = false;
+    wasInRoom = inRoom;
+    return !document.hidden && (!intro || intro.hidden) && !startRequested &&
+      (inRoom ? room.dataset.phase === "lobby" : shown(dashboard) || shown(setup) || shown(welcome));
+  }
   const soundEnabled = () => localStorage.getItem("mafiaMusic") !== "off";
   const resetDrop = (d, initial) => {
     d.x = Math.random() * (width + 80);
@@ -76,12 +90,21 @@
   }
   function sync() {
     const visible = isVisible();
-    if (visible !== active) {active = visible; attempted = false;}
-    if (active && !reduced.matches) startWeather(); else stopWeather();
+    if (visible && !reduced.matches) startWeather(); else stopWeather();
+    // The intro owns the same track until it closes; never interrupt it here.
+    if (intro && !intro.hidden) return;
+    const eligible = menuEligible();
+    if (eligible !== active) {active = eligible; attempted = false;}
     trySound(false);
   }
   const observer = new MutationObserver(sync);
-  for (const el of [dashboard,home,intro]) if (el) observer.observe(el,{attributes:true,attributeFilter:["class","hidden","style"]});
+  for (const el of [dashboard,home,intro,room,setup,welcome]) if (el) observer.observe(el,{attributes:true,attributeFilter:["class","hidden","style","data-phase","data-hub-active"]});
+  document.addEventListener("click",event=>{
+    const button=event.target.closest?.("button");
+    if (!button || button.disabled || !startButtons.has(button.id)) return;
+    startRequested=true;startPage=dashboard.dataset.hubActive;active=false;attempted=false;
+    music.pause();try{music.currentTime=0;}catch{}
+  },{capture:true});
   document.addEventListener("visibilitychange",sync);
   document.addEventListener("change",() => queueMicrotask(sync));
   window.addEventListener("storage",sync);
@@ -89,8 +112,8 @@
   window.addEventListener("resize",resize,{passive:true});
   if (window.ResizeObserver) new ResizeObserver(resize).observe(hero);
   if (reduced.addEventListener) reduced.addEventListener("change",sync);
-  document.addEventListener("pointerup",() => {sync();trySound(true);},{passive:true});
-  document.addEventListener("keydown",() => {sync();trySound(true);});
+  document.addEventListener("pointerup",() => {sync();if (!intro || intro.hidden) trySound(true);},{passive:true});
+  document.addEventListener("keydown",() => {sync();if (!intro || intro.hidden) trySound(true);});
   window.addEventListener("pagehide",()=>{active=false;attempted=false;music.pause();stopWeather();});
   window.addEventListener("pageshow",sync);
   sync();

@@ -95,13 +95,7 @@ for(const id of ["musicPreference","cinemaMusic"])doc.getElementById(id)?.addEve
 syncPrefs();
 doc.addEventListener("pointerdown",unlock,{passive:true,capture:true});
 doc.addEventListener("keydown",unlock,{capture:true});
-doc.addEventListener("click",e=>{
- const el=e.target.closest?.("button,[role=button],summary,.player-card,label.elite-switch");
- if(!el||el.disabled||el.getAttribute("aria-disabled")==="true"||el.id==="pushToTalk")return;
- const type=el.id==="cameraBtn"?"camera":el.dataset.hubPage!==undefined||el.id==="cinemaSkip"?"transition":el.id==="elderRevealBtn"?"card":"click";
- cue(type);
-},{capture:true});
-doc.addEventListener("change",e=>{if(e.target.matches?.("select,input[type=checkbox]"))cue("confirm")});
+// Ordinary navigation, buttons and settings are silent. Game state cues remain active.
 doc.addEventListener("visibilitychange",()=>{if(doc.hidden)stop()});
 root.addEventListener("pagehide",stop);
 root.MafiaAudio={
