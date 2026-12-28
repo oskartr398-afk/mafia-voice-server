@@ -710,6 +710,8 @@ test("Mode eligibility and official two-leg roster, winner awards and private ch
  assert.equal(result.official.finished,true);assert.equal(result.official.winner,1);
  for(let i=3;i<6;i++){const d=await api(server.origin,"official",users[i].cookie);assert.equal(d.award.title,"Aqua Champion");assert.ok(Date.parse(d.award.expiresAt)>Date.now()+6*86400000);}
  assert.equal((await api(server.origin,"official",users[0].cookie)).award,null);
+ assert.equal((await api(server.origin,"players/"+ids[3],users[0].cookie)).profile.tournamentAward.title,"Aqua Champion");
+ assert.ok(!("tournamentAward" in (await api(server.origin,"players/"+ids[0],users[3].cookie)).profile));
  sockets[3].send("leave_room");sockets[3].send("join_champions",{tournamentId:id});
  const lounge=(await sockets[3].next(state(r=>r.championLounge))).room;
  sockets[0].send("join_room",{roomId:lounge.id});await sockets[0].next(m=>m.type==="error");

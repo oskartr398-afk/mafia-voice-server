@@ -31,7 +31,7 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  }
  const page=(id,title,back)=>{
   const p=node("section",null,"hub-page hidden aq-official-page");p.id=id;
-  const head=node("header",null,"aq-official-heading");head.append(button("رجوع",()=>navigate(back)),node("h2",title));p.append(head);
+  const head=node("header",null,"aq-official-heading");head.append(button("رجوع",()=>navigate(back)),node("h2",title),button("تحديث",()=>load()));p.append(head);
   const content=node("div",null,"aq-official-content");p.append(content);$("appDashboard").append(p);return content;
  };
  const publicContent=page("officialPage","البطولة الرسمية","worldPlayPage"),adminContent=page("tournamentAdminPage","إدارة البطولة","profilePage");

@@ -31,3 +31,5 @@
 .aq-mode-night-event{border:1px solid #9274b6;border-radius:9px;padding:9px;color:#e2c5ff!important;background:#241a3a;font-size:.82rem!important;line-height:1.4}.aq-mode-night-event[hidden]{display:none!important}
 
 #appDashboard #arenaQuick .aq-arena-art{height:clamp(120px,21dvh,200px);object-fit:cover}.aq-champion-seat-title{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.62rem;color:#ffe1a0;text-shadow:0 1px 5px #14100c}
+
+.aq-official-heading h2{flex:1;min-width:0;font-size:clamp(1rem,4vw,1.4rem)}.aq-official-heading .aq-mode-button{white-space:nowrap}
