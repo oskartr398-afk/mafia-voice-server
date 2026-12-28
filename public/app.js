@@ -55,6 +55,7 @@
       ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
       ws.onclose = event => {
         if (socket !== ws) return;
+        updateArenaOnline(null);
         if (event.code === 4001) { social.resetSession(); toast(event.reason==="Account suspended"?"تم إيقاف حسابك بواسطة الإدارة.":"انتهت الجلسة. سجّل الدخول مجدداً."); return; }
         mediaReady=false; mediaEpoch++; holdingTalk=false; micOn=false; window.MafiaAudio?.mic(false); localMicStream?.getAudioTracks().forEach(t=>t.enabled=false); pauseCamera(); clearPeers(); if(room)render();
         clearInterval(pingTimer); $("serverPing").textContent="PING -- ms"; $("hubPing").textContent="-- ms";
@@ -106,9 +107,14 @@
   function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
   let remoteMuted=false;
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
+  function updateArenaOnline(count) {
+    const live = Number.isSafeInteger(count) && count >= 0;
+    $("arenaOnline").dataset.live = String(live);
+    $("worldOnlineCount").textContent = live ? String(count) : "—";
+  }
   function renderWorld(world) {
     if (!world) return;
-    $("worldOnlineCount").textContent = String(world.onlineCount || 0);
+    updateArenaOnline(world.onlineCount);
     const rooms = world.publicRooms || [];
     $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
       '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>غرفة عامة</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
@@ -1061,7 +1067,8 @@
     social.visit(target === "friendsPage");
     progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
-    if(target==="roomsPage"&&ws?.readyState===WebSocket.OPEN)send("world_list");
+    if((target==="roomsPage"||target==="worldPlayPage")&&ws?.readyState===WebSocket.OPEN)send("world_list");
+    if(target==="worldPlayPage") $("appDashboard").scrollTop=0;
 
     window.scrollTo({top:0,behavior:"instant"});
   }

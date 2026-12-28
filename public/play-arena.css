@@ -1,0 +1,223 @@
+/* Play arena — layered cinematic artwork with live, accessible controls. */
+#appDashboard #worldPlayPage:not(.hidden) {
+  gap: 8px !important;
+  isolation: isolate;
+  padding: 0;
+  min-width: 0;
+}
+#appDashboard #worldPlayPage .aq-arena-hero {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(308px, 54dvh, 550px);
+  padding: clamp(17px, 3.2dvh, 35px) 8px clamp(10px, 2dvh, 20px);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0 0 20px 20px;
+  background:
+    linear-gradient(180deg, #030a1477 0%, transparent 38%, #030d1570 80%, #07131a 100%),
+    url('/cinema/play-arena.webp') center 53% / cover no-repeat,
+    #081823;
+}
+#appDashboard #worldPlayPage .aq-arena-heading {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: start;
+  gap: 11px;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+#appDashboard #worldPlayPage .aq-arena-heading h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  margin: 0;
+  color: #f8dfab;
+  font-size: clamp(24px, 8vw, 44px);
+  line-height: 1.2;
+  font-weight: 850;
+  text-shadow: 0 2px 16px #000c;
+}
+#appDashboard #worldPlayPage .aq-arena-heading h2::before,
+#appDashboard #worldPlayPage .aq-arena-heading h2::after {
+  content: "";
+  flex: 0 1 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e6c081);
+}
+#appDashboard #worldPlayPage .aq-arena-heading h2::after { transform: scaleX(-1); }
+#appDashboard #worldPlayPage .aq-arena-online {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 25px;
+  padding: 4px 14px!important;
+  border: 1px solid #82d8e477!important;
+  border-radius: 999px!important;
+  background: #071a24e6!important;
+  color: #e9f7fa;
+  box-shadow: 0 3px 10px #0005;
+}
+#appDashboard #worldPlayPage .aq-arena-online strong {
+  font-weight: 750;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #e9f7fa;
+  font-variant-numeric: tabular-nums;
+}
+#appDashboard #worldPlayPage .aq-arena-online small { color: #e9f7fa; font-size: 12px; font-weight: 550; line-height: 1.3; white-space: nowrap; }
+#appDashboard #worldPlayPage .aq-arena-online i { width: 8px; height: 8px; flex: 0 0 8px; background: #eb6576; box-shadow: 0 0 10px #ed637477; }
+#appDashboard #worldPlayPage .aq-arena-online[data-live="true"] i { background: #29ed9e; box-shadow: 0 0 10px #2cf5a8b5; }
+
+/* The entire circular match control is one native button, including its CTA. */
+#appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(180px, min(67vw, 32dvh), 340px);
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0!important;
+  max-width: 89%;
+  margin: 22px auto 0!important;
+  padding: 12% 6%!important;
+  gap: 6px;
+  overflow: hidden;
+  border-radius: 50%!important;
+  border: 2px solid #72d9e59c!important;
+  color: #d4f9ff!important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #29e5ff54, transparent 38%),
+    linear-gradient(180deg, #09202d66, #051720ef 46%, #031117 100%),
+    url('/cinema/city.webp') center / cover no-repeat!important;
+  box-shadow: inset 0 0 22px #32d6f13b, 0 0 0 4px #08a8c91f, 0 0 24px #039dc85e, 0 15px 35px #000b!important;
+  text-shadow: 0 2px 8px #000;
+  cursor: pointer;
+  animation: none!important;
+  transition: transform .16s ease, filter .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#appDashboard #worldPlayPage .aq-arena-match::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: conic-gradient(from -6deg, #93ffff 0deg 9deg, #1c9cb6 10deg 37deg, #0a6278 38deg 85deg, #4cdeec 86deg 99deg, #105967 100deg 164deg, #35d9ed 165deg 184deg, #0b6070 185deg 233deg, #a4faff 234deg 242deg, #0b6d81 243deg 290deg, #2cd3e9 291deg 310deg, #083a50 311deg 345deg, #42eefe 346deg 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+#appDashboard #worldPlayPage .aq-arena-match::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #74e7fa99 0deg 1deg, transparent 1deg 3deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  opacity: .7;
+  pointer-events: none;
+}
+#appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match strong {
+  color: #d7f9ff;
+  font-size: clamp(19px, 6.8vw, 34px);
+  font-weight: 850;
+  line-height: 1.2;
+  max-width: 90%;
+  text-wrap: balance;
+}
+#appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match > small {
+  color: #bed3dc!important;
+  font-size: clamp(11px, 3.4vw, 17px);
+  font-weight: 400;
+  line-height: 1.35;
+  max-width: 87%;
+  text-wrap: balance;
+}
+#appDashboard #worldPlayPage .aq-arena-cta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: min(83%, 240px);
+  min-height: 38px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid #37eafa;
+  background: linear-gradient(180deg, #103c49, #08232c);
+  color: #e3fbff;
+  box-shadow: inset 0 0 10px #1ee1ff30, 0 0 14px #25d8f655;
+}
+#appDashboard #worldPlayPage .aq-arena-cta b { font-size: clamp(13px, 4.4vw, 22px); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+#appDashboard #worldPlayPage .aq-arena-cta i { font-size: 26px; font-weight: 600; color: #f4d495; font-style: normal; line-height: .8; }
+#appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match:active { transform: scale(.975); filter: brightness(1.16); }
+#appDashboard #worldPlayPage .aq-arena-destinations {
+  display: grid;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 0;
+}
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card {
+  min-height: clamp(70px, 10.7dvh, 115px);
+  padding: 9px 12px;
+  gap: 11px;
+  border: 1px solid #79c2cf80!important;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px #0005!important;
+  background-color: #081822;
+  text-align: start;
+}
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-rooms-card {
+  background: linear-gradient(270deg, #071820 30%, #071820a9 55%, #06101c58 100%), url('/cinema/lounge.webp') left center / 66% auto no-repeat, #071820!important;
+}
+#appDashboard #worldPlayPage .aq-arena-destinations #openTrainingSetupBtn {
+  background: linear-gradient(270deg, #071820 30%, #071820a9 55%, #06101c58 100%), url('/cinema/training.webp') left center / 66% auto no-repeat, #071820!important;
+  color: #f5dda8!important;
+}
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-destinations .aq-rooms-card {
+  background: linear-gradient(90deg, #071820 30%, #071820a9 55%, #06101c58 100%), url('/cinema/lounge.webp') right center / 66% auto no-repeat, #071820!important;
+}
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-destinations #openTrainingSetupBtn {
+  background: linear-gradient(90deg, #071820 30%, #071820a9 55%, #06101c58 100%), url('/cinema/training.webp') right center / 66% auto no-repeat, #071820!important;
+}
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card > span {
+  width: 43px; height: 43px; flex: 0 0 43px; border-radius: 11px; color: #f4d493; background: #08151ce6; border-color: #d2b27387; font-size: 24px;
+}
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card b { font-size: clamp(16px, 5.4vw, 25px); color: #f7dca2; font-weight: 790; }
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card small { font-size: clamp(11px, 3.3vw, 15px); color: #c2cfd5; line-height: 1.3; font-weight: 400; }
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card > i { color: #f6d694; font-size: 25px; }
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-destinations .aq-play-card > i,
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-cta > i { transform: scaleX(-1); }
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-resume-card { min-height: 50px; }
+#appDashboard #worldPlayPage .aq-arena-destinations .aq-resume-card.hidden { display: none!important; }
+@media (max-height: 690px) {
+  #appDashboard #worldPlayPage .aq-arena-hero { min-height: 300px; padding-top: 13px; padding-bottom: 9px; }
+  #appDashboard #worldPlayPage .aq-arena-heading { gap: 6px; }
+  #appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match { margin-top: 12px!important; }
+  #appDashboard #worldPlayPage .aq-arena-destinations { gap: 6px; }
+}
+@media (min-width: 761px) {
+  #appDashboard #worldPlayPage .aq-arena-hero { min-height: 480px; background-position: center 45%; }
+  #appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match { width: min(32dvh, 340px); min-width: 235px; padding: 30px!important; }
+  #appDashboard #worldPlayPage .aq-arena-destinations { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #appDashboard #worldPlayPage .aq-resume-card { grid-column: 1/-1; }
+}
+@media (prefers-reduced-motion: reduce) { #appDashboard #worldPlayPage #quickMatchBtn.aq-arena-match { transition: none; } }
