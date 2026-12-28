@@ -1,5 +1,12 @@
 /* Independent destinations: play, rooms, families, rankings, customization. */
-#appDashboard>.hub-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#appDashboard>.hub-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#appDashboard>.hub-nav>.hub-nav-item{min-width:0}
+#appDashboard>.hub-nav>.hub-nav-item>b{max-width:100%;text-align:center;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){
+  #appDashboard>.hub-nav{gap:3px;padding:4px}
+  #appDashboard>.hub-nav>.hub-nav-item{min-height:54px;padding:3px 1px;gap:3px}
+  #appDashboard>.hub-nav>.hub-nav-item>b{font-size:clamp(9px,2.65vw,11px)}
+}
 #hubHomePage>.hub-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 #appDashboard .aq-resume-card.hidden{display:none!important}
 #appDashboard .aq-resume-card{min-height:64px;background:linear-gradient(120deg,#123141,#0a1824);border-color:#6bc4d890}

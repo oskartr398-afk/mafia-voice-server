@@ -251,7 +251,6 @@
     $("eliteProfile").classList.toggle("imperial",isOwner);
     $("profilePage").classList.toggle("founder-diamond",isOwner);
     $("profileName").classList.toggle("founder-name",isOwner);
-    $("homePlayerName").classList.toggle("founder-name",isOwner);
     $("eliteProfile").querySelector(".elite-kicker").textContent=isOwner?"FOUNDER #0001":"MAFIA DOSSIER";
     ownerProfileBadgeText.textContent=isOwner?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP";
   }
@@ -363,7 +362,6 @@
     const progress=progressionRules.progressFor(xp),level=progress.level;
     $("eliteRank").dataset.rank=progress.style;
     document.querySelector(".elite-avatar").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
-    document.querySelector(".aq-home-portrait").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
     window.rankFX.rankLabel($("eliteRank"),currentProfile?.id,progress.style,progress.rank);
     $("eliteProgress").style.width = progress.percent + "%";
     $("eliteWins").textContent = wins;
@@ -380,16 +378,6 @@
     $("profileAvatarFallback").hidden = Boolean(photo);
     if (photo) $("profileAvatar").src = photo;
     else $("profileAvatar").removeAttribute("src");
-    $("homePlayerName").textContent = currentProfile?.name || "لاعب";
-    $("homePlayerId").textContent = currentProfile?.publicId || playerId;
-    $("homePlayerLevel").textContent = level;
-    $("homePlayerName").classList.toggle("aq-home-owner",currentProfile?.registered===true && currentProfile.id==="AQ-0B4A5585" && currentProfile.publicId==="AQ-SVQPRO");
-    const homePhoto = photo || (currentProfile?.id === "AQ-0B4A5585" ? "/svqpro-royal-cover-v2.png" : "");
-    $("homeAvatar").hidden = !homePhoto;
-    $("homeAvatarFallback").hidden = Boolean(homePhoto);
-    if (homePhoto) $("homeAvatar").src = homePhoto;
-    else $("homeAvatar").removeAttribute("src");
-    $("homeAvatarFallback").textContent = (currentProfile?.name || "♟").slice(0, 1).toUpperCase();
   }
   $("eliteCopy").onclick = async () => {
     const publicId = currentProfile?.publicId || playerId;
@@ -1086,7 +1074,7 @@
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
       if(button.classList.contains("hub-nav-item")){
-        const main=(target==="cityPage"||target==="pactPage")?"hubHomePage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
+        const main=target==="pactPage"?"cityPage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
         const selected=button.dataset.hubPage===main;
         button.classList.toggle("active",selected);
         if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
