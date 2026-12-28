@@ -14,6 +14,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   let authBusy = false;
   let sessionVersion = 0;
   let lastResult = null;
+  let directoryTab = "friends";
   const rows = new Map();
 
   async function request(path, body) {
@@ -82,7 +83,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     closeRoyalProfile();
     searchVersion++; directoryVersion++; threadVersion++;
     rows.clear(); thread = null; lastResult = null; firstMessage = null; pendingMessage = null;
-    for (const id of ["friendResult","friendRequests","friendList","directMessages"]) el(id).replaceChildren();
+    for (const id of ["friendResult","friendRequests","friendOutgoing","friendList","directMessages"]) el(id).replaceChildren();
+    setDirectoryCounts({friends:[],incoming:[],outgoing:[]});setDirectoryTab("friends");
     el("friendId").value = ""; el("directText").value = ""; status();
   }
   function resetSession() {
@@ -257,11 +259,38 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if (!royalDialog.open) royalDialog.showModal();
     window.rankFX.frame(avatar,avatar.dataset.frameStyle,info.id);
   }
+  function setDirectoryTab(tab, focus=false) {
+    directoryTab = tab === "requests" ? "requests" : "friends";
+    for (const button of el("socialDirectory").querySelectorAll("[data-friend-tab]")) {
+      const selected = button.dataset.friendTab === directoryTab;
+      button.setAttribute("aria-selected",String(selected));
+      button.classList.toggle("active",selected);
+      button.tabIndex = selected ? 0 : -1;
+      if (selected && focus) button.focus();
+    }
+    el("friendsListPane").hidden = directoryTab !== "friends";
+    el("friendsRequestsPane").hidden = directoryTab !== "requests";
+  }
+  function setDirectoryCounts(data) {
+    el("friendsCount").textContent = data.friends.length;
+    el("friendRequestsCount").textContent = data.incoming.length + data.outgoing.length;
+    el("friendIncomingCount").textContent = data.incoming.length;
+    el("friendOutgoingCount").textContent = data.outgoing.length;
+  }
+  for (const tab of el("socialDirectory").querySelectorAll("[data-friend-tab]")) {
+    tab.addEventListener("click",()=>setDirectoryTab(tab.dataset.friendTab));
+    tab.addEventListener("keydown",event=>{
+      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? "friends" : event.key === "End" ? "requests" : directoryTab === "friends" ? "requests" : "friends";
+      setDirectoryTab(next,true);
+    });
+  }
   function friendRow(person, relation) {
     rows.set(person.id, person);
-    const row = document.createElement("div"); row.className = "friend-row";
-    const info = document.createElement("div");
-    const name = document.createElement("strong"); name.textContent = person.name;name.classList.toggle("founder-name",person.id==="AQ-0B4A5585");
+    const row = document.createElement("div"); row.className = "friend-row aq-friend-card";row.dataset.relation=relation;
+    const info = document.createElement("div");info.className="aq-friend-info";
+    const name = document.createElement("strong"); name.textContent = person.name;name.dir="auto";name.classList.toggle("founder-name",person.id==="AQ-0B4A5585");
     const code = document.createElement("small"); code.dir = "ltr"; code.textContent = person.publicId || person.id;
     info.append(name, code);
     const buttons = document.createElement("div"); buttons.className = "friend-actions";
@@ -269,7 +298,13 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     for (const [type, label] of options) {
       const button = document.createElement("button"); button.type = "button";
       button.dataset.socialAction = type; button.dataset.peer = person.id;
-      button.textContent = label; buttons.append(button);
+      button.className = "aq-friend-action";
+      button.setAttribute("aria-label",label);button.title=label;
+      if (type === "playerProfile" || type === "chat") {
+        const icon=document.createElement("span");icon.dataset.aqIcon=type==="playerProfile"?"citizen":"chat";icon.setAttribute("aria-hidden","true");
+        const text=document.createElement("small");text.textContent=type==="playerProfile"?"ملف":"محادثة";button.append(icon,text);
+      } else button.textContent=label;
+      buttons.append(button);
     }
     const portrait = document.createElement("span"); portrait.className = "aq-friend-avatar";
     portrait.textContent = (person.name || "?").slice(0, 1).toUpperCase();
@@ -282,8 +317,9 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const version = ++directoryVersion;
     const data = await request("friends");
     if (version !== directoryVersion || !active || !profile?.registered) return;
-    const requests = [...data.incoming.map(p => friendRow(p, "incoming")), ...data.outgoing.map(p => friendRow(p, "outgoing"))];
-    el("friendRequests").replaceChildren(...(requests.length ? requests : [note("لا توجد طلبات معلّقة.")]));
+    setDirectoryCounts(data);
+    el("friendRequests").replaceChildren(...(data.incoming.length ? data.incoming.map(p => friendRow(p, "incoming")) : [note("لا توجد طلبات واردة.")]));
+    el("friendOutgoing").replaceChildren(...(data.outgoing.length ? data.outgoing.map(p => friendRow(p, "outgoing")) : [note("لا توجد طلبات صادرة.")]));
     el("friendList").replaceChildren(...(data.friends.length ? data.friends.map(p => friendRow(p, "friend")) : [note("ابحث عن صاحبك بمعرّفه لتضيفه هنا.")]));
     if (lastResult) {
       const id = lastResult.id;
