@@ -41,7 +41,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     limited("avatar-read:"+req.session.profile.id,240,60000);
     const {rows}=await pool.query("SELECT avatar_jpeg FROM aqua_players WHERE id=$1 AND login_name IS NOT NULL",[id]);
     const avatar=rows[0]?.avatar_jpeg;
-    if(!avatar)return res.sendStatus(204);
+    if(!avatar){if(publicIdFor(id)==="AQ-SVQPRO")return res.redirect(302,"/svqpro-royal-cover-v2.png");return res.sendStatus(204);}
     res.set("Cache-Control","private, max-age=60");
     res.type("jpeg").send(Buffer.from(avatar.slice("data:image/jpeg;base64,".length),"base64"));
   }));

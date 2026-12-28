@@ -90,17 +90,44 @@
         card.append(emblem,details,actions);milestones.append(card);
       }
     }
+    function worldAvatar(p){
+      const portrait=text("span","","aq-season-avatar");
+      portrait.append(text("span",(p?.name||"—").slice(0,1).toUpperCase(),"aq-season-avatar-fallback"));
+      if(p?.publicId){const img=text("img","");img.alt="";img.loading="lazy";img.decoding="async";img.src="/api/players/"+encodeURIComponent(p.publicId)+"/avatar";img.addEventListener("error",()=>{img.hidden=true;});portrait.append(img);}
+      return portrait;
+    }
+    function worldRanking(result,rank){
+      const leaders=result.leaderboard||[],profile=getProfile(),mine=result.myPlacement||leaders.find(p=>p.self);
+      const banner=text("header","","aq-season-hero aq-world-hero"),copy=text("div","","aq-season-hero-copy");
+      copy.append(text("h2","الترتيب العالمي"),text("p","حسب عدد الانتصارات"));
+      const globe=text("span","","aq-world-globe");globe.setAttribute("aria-hidden","true");banner.append(copy,globe);rank.append(banner);
+      const personal=text("article","","aq-season-personal aq-world-personal");
+      const info=text("div","","aq-season-personal-copy");
+      info.append(text("strong",mine?.name||profile?.name||"مركزك العالمي","aq-season-tier-name"),text("span",mine?"مركزك العالمي #"+mine.rank:"غير مدرج في الترتيب","aq-season-position"));
+      personal.append(worldAvatar(mine||profile),info,text("b","مستوى "+(mine?.level??rules.levelOf(profile?.xp)),"aq-world-level"));rank.append(personal);
+      const podium=text("section","","aq-season-podium");podium.setAttribute("aria-label","أفضل ثلاثة لاعبين عالمياً");
+      for(const n of [2,1,3]){
+        const p=leaders.find(r=>r.rank===n),tile=text("article","","aq-season-podium-tile");tile.dataset.rank=String(n);
+        const medal=text("div","","aq-season-medallion");if(n===1){const crown=text("span","♛","aq-season-crown");crown.setAttribute("aria-hidden","true");medal.append(crown);}medal.append(worldAvatar(p));
+        const plate=text("div","","aq-season-podium-plate");plate.append(text("b",p?.name||"—"),text("small",p?number(p.wins)+" انتصار":"شاغر"));if(p)plate.append(text("small","المستوى "+(p.level??rules.levelOf(p.xp))));
+        tile.append(medal,plate,text("div",String(n),"aq-season-podium-base"));podium.append(tile);
+      }
+      rank.append(podium,text("p","الترتيب العالمي حسب الانتصارات، وعند التعادل حسب نقاط الخبرة XP.","aq-season-rules"));
+      const table=text("section","","aq-season-rankings aq-world-ranking");table.setAttribute("aria-label","الترتيب العالمي");
+      const head=text("div","","aq-season-table-head");head.append(text("span","#"),text("span","اللاعب"),text("span","المستوى"),text("span","الفوز"));table.append(head);
+      if(!leaders.length)table.append(text("p","لا يوجد لاعبون مؤهلون بعد.","aq-season-empty"));
+      for(const r of leaders){
+        const row=text("article","","aq-season-row"+(r.self?" aq-season-row-self":""));row.dataset.rank=String(r.rank);
+        const details=text("div","","aq-season-player");details.append(worldAvatar(r));const name=text("div","","aq-season-player-copy");name.append(text("b",r.name),text("small",rules.rankName(r.level??rules.levelOf(r.xp))+(r.self?" · أنت":"")));details.append(name);
+        row.append(text("strong",String(r.rank),"aq-season-rank-number"),details,text("span",String(r.level??rules.levelOf(r.xp))),text("strong",number(r.wins),"aq-season-row-points"));table.append(row);
+      }
+      rank.append(table);
+    }
     function render(result){
       data=result;
       const rank=el("aqLeaderboard"),history=el("aqHistory");
       rank.replaceChildren();history.replaceChildren();
-      for(const r of result.leaderboard||[]){
-        const row=text("div","","aq-progress-row"+(r.self?" self":""));
-        const no=text("strong","#"+r.rank,"aq-rank-number");const details=text("div","","aq-progress-detail"),level=r.level??rules.levelOf(r.xp);
-        details.append(text("b",r.name,r.publicId==="AQ-SVQPRO"?"founder-name":""),text("small",rules.rankName(level)+" · مستوى "+level));
-        row.append(no,details,text("strong",r.wins+" فوز","aq-win-count"));rank.append(row);
-      }
-      if(!rank.children.length)rank.append(text("p","لا يوجد لاعبون مؤهلون بعد.","aq-progress-note"));
+      worldRanking(result,rank);
       for(const r of result.history||[]){
         const row=text("div","","aq-progress-row");
         const detail=text("div","","aq-progress-detail");

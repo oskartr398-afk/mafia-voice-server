@@ -111,6 +111,73 @@ function renderChat(){
  };
  refreshChat(v);
 }
+// These are presentation helpers only: ranks, points, tier thresholds and rewards are server authoritative.
+function seasonAvatar(player){
+ const portrait=node("span",undefined,"aq-season-avatar");
+ portrait.append(node("span",(player?.name||"—").slice(0,1).toUpperCase(),"aq-season-avatar-fallback"));
+ if(player?.publicId){
+  const img=node("img");img.alt="";img.loading="lazy";img.decoding="async";
+  img.src="/api/players/"+encodeURIComponent(player.publicId)+"/avatar";
+  img.addEventListener("error",()=>{img.hidden=true;});portrait.append(img);
+ }
+ return portrait;
+}
+function seasonRender(){
+ const navigation=node("div",undefined,"aq-ranking-switch aq-season-switch");
+ const current=node("span","ترتيب الموسم");current.setAttribute("aria-current","page");
+ const overall=node("button","الترتيب العام");overall.type="button";overall.dataset.hubPage="progressionPage";overall.dataset.progressTarget="rank";
+ navigation.append(current,overall);output.append(navigation);
+ const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
+ const hero=node("header",undefined,"aq-season-hero");
+ const heroCopy=node("div",undefined,"aq-season-hero-copy");heroCopy.append(node("h2","الموسم الشهري"),node("p","ينتهي "+date));
+ const trophy=node("span",undefined,"aq-season-art aq-season-trophy");trophy.setAttribute("aria-hidden","true");
+ hero.append(heroCopy,trophy);output.append(hero);
+ const tier=data.myTier,points=tier?.points??0;
+ const mine=node("article",undefined,"aq-season-personal");
+ mine.dataset.tier=tier?.id||"bronze";
+ const crest=node("span",undefined,"aq-season-art aq-season-crest");crest.setAttribute("aria-hidden","true");
+ const info=node("div",undefined,"aq-season-personal-copy");
+ info.append(node("strong",tier?.name||"ترتيبك في الموسم","aq-season-tier-name"),node("span",data.myRank?"المركز #"+data.myRank:"لم تدخل الترتيب بعد.","aq-season-position"));
+ const meterLabel=node("div",undefined,"aq-season-meter-label");
+ meterLabel.append(node("b",points+" نقطة"),node("small",tier?.next?(points+" / "+tier.next.min):tier?"الرتبة الأعلى":"0 / 15"));info.append(meterLabel);
+ const bar=node("progress");bar.max=100;bar.value=tier?.percent??0;bar.setAttribute("aria-label","تقدم رتبة الموسم");info.append(bar);
+ info.append(node("small",tier?.next?"متبقي "+tier.remaining+" نقطة إلى "+tier.next.name:tier?"وصلت إلى أعلى رتبة في الموسم.":"العب مباراة حقيقية لتدخل الترتيب.","aq-season-next"));
+ mine.append(info,crest);output.append(mine);
+ const leaders=Array.isArray(data.leaders)?data.leaders:[];
+ const podium=node("section",undefined,"aq-season-podium");podium.setAttribute("aria-label","أفضل ثلاثة لاعبين في الموسم");
+ for(const rank of [2,1,3]){
+  const p=leaders.find(x=>x.rank===rank);
+  const tile=node("article",undefined,"aq-season-podium-tile");tile.dataset.rank=String(rank);
+  const medallion=node("div",undefined,"aq-season-medallion");
+  if(rank===1){const crown=node("span","♛","aq-season-crown");crown.setAttribute("aria-hidden","true");medallion.append(crown);}
+  medallion.append(seasonAvatar(p));tile.append(medallion);
+  const plate=node("div",undefined,"aq-season-podium-plate");
+  plate.append(node("b",p?.name||"—"),node("small",p?p.points+" نقطة":"شاغر"));
+  tile.append(plate,node("div",String(rank),"aq-season-podium-base"));podium.append(tile);
+ }
+ output.append(podium);
+ const prizes=node("section",undefined,"aq-season-prizes");prizes.setAttribute("aria-label","جوائز الموسم");
+ for(const [i,xp] of [800,500,300].entries()){
+  const item=node("div",undefined,"aq-season-prize");item.dataset.rank=String(i+1);
+  const icon=node("span",undefined,"aq-season-art aq-season-trophy");icon.setAttribute("aria-hidden","true");
+  const copy=node("div",undefined,"aq-season-prize-copy");copy.append(node("small",["المركز الأول","المركز الثاني","المركز الثالث"][i]),node("b",xp+" XP"));item.append(icon,copy);prizes.append(item);
+ }
+ output.append(prizes);
+ if(data.seasonReward){const a=data.seasonReward,c=card("مكافأة الموسم السابق · المركز "+a.rank,a.xp+" XP");const b=button(a.claimed?"تم استلامها":"استلام المكافأة",()=>mutate("community/podium",{},"تم استلام جائزة الموسم."));b.disabled=a.claimed;c.append(b);output.append(c);}
+ const rankings=node("section",undefined,"aq-season-rankings");rankings.setAttribute("aria-label","ترتيب الموسم");
+ const heading=node("div",undefined,"aq-season-table-head");heading.append(node("span","#"),node("span","اللاعب"),node("span","النقاط"));rankings.append(heading);
+ if(!leaders.length)rankings.append(node("p","لم تبدأ المنافسة بعد. العب مباراة حقيقية لتدخل الترتيب.","aq-season-empty"));
+ for(const p of leaders){
+  const row=node("article",undefined,"aq-season-row"+(p.self?" aq-season-row-self":""));row.dataset.rank=String(p.rank);
+  const no=node("strong",String(p.rank),"aq-season-rank-number");
+  const person=node("div",undefined,"aq-season-player");person.append(seasonAvatar(p));
+  const name=node("div",undefined,"aq-season-player-copy");name.append(node("b",p.name),node("small",p.wins+" انتصار"+(p.self?" · أنت":"")));person.append(name);
+  const points=node("strong",p.points+" نقطة","aq-season-row-points");row.append(no,person,points);rankings.append(row);
+ }
+ output.append(rankings);
+ const rules=node("details",undefined,"aq-season-rules");
+ rules.append(node("summary","قواعد الموسم والجوائز"),node("p","الفوز 3 نقاط، الخسارة نقطة، التدريب والانسحاب صفر. تُستلم الجوائز بعد نهاية الموسم."),button("↻ تحديث الترتيب",load,"aq-community-refresh"));output.append(rules);
+}
 function render(){
  chatView=null;
  output.replaceChildren();if(!data){output.append(node("p","جارٍ تحميل البيانات…"));return;}
@@ -141,20 +208,7 @@ function render(){
  }else if(tab==="familyChat"){
   renderChat();
  }else if(tab==="season"){
-  const navigation=node("div",undefined,"aq-ranking-switch");
-  const current=node("span","ترتيب الموسم");current.setAttribute("aria-current","page");
-  const overall=node("button","الترتيب العام");overall.type="button";overall.dataset.hubPage="progressionPage";overall.dataset.progressTarget="rank";
-  navigation.append(current,overall);output.append(navigation);
-  const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
-  output.append(card("الموسم الشهري","ينتهي "+date+" · الفوز 3 نقاط، الخسارة نقطة، التدريب والانسحاب صفر."));
-  const tier=data.myTier;
-  const mine=card(tier?tier.name:"ترتيبك في الموسم",data.myRank?"المركز #"+data.myRank+" · "+tier?.points+" نقطة":"لم تدخل الترتيب بعد.");mine.classList.add("aq-season-self","aq-season-tier");
-  if(tier){mine.dataset.tier=tier.id;const bar=node("progress");bar.max=100;bar.value=tier.percent;bar.setAttribute("aria-label","تقدم رتبة الموسم");mine.append(bar,node("small",tier.next?"متبقي "+tier.remaining+" نقطة إلى "+tier.next.name:"وصلت إلى أعلى رتبة في الموسم."));}
-  output.append(mine);
-  output.append(card("جوائز الموسم","المركز الأول 800 XP · الثاني 500 XP · الثالث 300 XP. تُستلم بعد نهاية الموسم."));
-  if(data.seasonReward){const a=data.seasonReward,c=card("مكافأة الموسم السابق · المركز "+a.rank,a.xp+" XP");const b=button(a.claimed?"تم استلامها":"استلام المكافأة",()=>mutate("community/podium",{},"تم استلام جائزة الموسم."));b.disabled=a.claimed;c.append(b);output.append(c);}
-  if(!data.leaders.length)output.append(card("لم تبدأ المنافسة بعد","العب مباراة حقيقية لتدخل الترتيب."));
-  for(const p of data.leaders){const c=card("#"+p.rank+"  "+p.name+(p.self?" · أنت":""),p.wins+" انتصار · "+p.points+" نقطة"+(p.tier?" · "+p.tier.name:""));output.append(c);}
+  seasonRender();
  }else if(tab==="achievement"){
   for(const a of data.achievements){const c=card("✦ "+a.name,a.progress+" / "+a.required+" · "+a.xp+" XP");
    const bar=node("progress");bar.max=a.required;bar.value=Math.min(a.progress,a.required);bar.setAttribute("aria-label",a.name);c.append(bar);

@@ -24,9 +24,11 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
   api.get("/progression",route(async(req,res)=>{
     const id=req.session.profile.id;limited("progression:"+id,30,60000);
     const [leaderboard,history,me]=await Promise.all([
-      database.query(`SELECT id,name,wins,losses,xp FROM aqua_players
-        WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned
-        ORDER BY wins DESC,xp DESC,id ASC LIMIT 100`),
+      database.query(`WITH ranked AS (
+        SELECT id,name,wins,losses,xp,row_number() OVER (ORDER BY wins DESC,xp DESC,id ASC)::int AS rank
+        FROM aqua_players WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned
+      ), top_players AS (SELECT * FROM ranked ORDER BY rank LIMIT 100)
+      SELECT * FROM top_players UNION ALL SELECT * FROM ranked WHERE id=$1 AND rank>100 ORDER BY rank`,[id]),
       database.query(`SELECT game_id::text AS game_id,won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned,EXISTS(SELECT 1 FROM aqua_match_archive a WHERE a.game_id=aqua_results.game_id) AS archived FROM aqua_results
         WHERE player_id=$1 ORDER BY finished_at DESC NULLS LAST,game_id DESC LIMIT 50`,[id]),
       database.query(`SELECT p.xp, CASE WHEN p.daily_reward_date >= ${day}-1 THEN greatest(p.daily_reward_streak,1) ELSE 0 END AS daily_streak,
@@ -38,7 +40,8 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
     if(!me.rows.length)fail(401,"سجّل الدخول من جديد.");
     const p=me.rows[0],progress=progressFor(p.xp);
     const rewards=Object.fromEntries(Object.entries(REWARDS).map(([key,r])=>[key,rewardState(p,key,r)]));
-    res.json({leaderboard:leaderboard.rows.map((r,i)=>({rank:i+1,publicId:publicIdFor(r.id),name:r.name,wins:r.wins,losses:r.losses,xp:r.xp,level:levelOf(r.xp),frameStyle:cosmeticsFor(r).frameStyle,self:r.id===id})),
+    const placements=leaderboard.rows.map((r,i)=>({rank:r.rank??i+1,publicId:publicIdFor(r.id),name:r.name,wins:r.wins,losses:r.losses,xp:r.xp,level:levelOf(r.xp),frameStyle:cosmeticsFor(r).frameStyle,self:r.id===id}));
+    res.json({leaderboard:placements.filter(r=>r.rank<=100),myPlacement:placements.find(r=>r.self)||null,
       history:history.rows,rewards,daily:rewards.daily,level:progress.level,maxLevel:MAX_LEVEL,progress,cosmetics:cosmeticsFor(p),styleLevels:STYLE_LEVELS});
   }));
   api.get("/progression/history/:id",route(async(req,res)=>{

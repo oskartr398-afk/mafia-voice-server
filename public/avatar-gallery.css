@@ -1,0 +1,23 @@
+.aq-avatar-gallery{box-sizing:border-box;width:min(94vw,460px);max-height:86dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #c2a36b;border-radius:18px;background:linear-gradient(145deg,#152633,#09121b 60%,#21131b);color:#e9f6fb;padding:13px;direction:rtl;box-shadow:0 0 34px #000a}
+.aq-avatar-gallery::backdrop{background:#02060bd9;backdrop-filter:blur(4px)}
+.aq-avatar-gallery-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.aq-avatar-gallery-head h2{margin:0;font-size:21px;color:#f8dca0}
+.aq-avatar-close,.aq-avatar-tab,.aq-avatar-save,.aq-avatar-upload{border:1px solid #8ba5af80;border-radius:10px;background:#10222e;color:#d8edf4;font:inherit;padding:9px 11px;min-height:40px}
+.aq-avatar-close{font-size:12px;color:#c5dce5}
+.aq-avatar-intro{font-size:12px;line-height:1.6;color:#a9c0cd;margin:7px 0}
+.aq-avatar-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.aq-avatar-tab[aria-pressed="true"]{border-color:#f3c27a;background:linear-gradient(145deg,#3a201e,#1d2630);color:#ffe0ab;font-weight:700;box-shadow:inset 0 0 12px #e8b65b22}
+.aq-avatar-gallery[data-group="1"] .aq-avatar-tab[aria-pressed="true"]{border-color:#75dce9;background:linear-gradient(145deg,#103343,#0b2431);color:#c5f6ff}
+.aq-avatar-preset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.aq-avatar-choice{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border-radius:12px;border:2px solid #637b826e;overflow:hidden;background:#07121b;box-sizing:border-box;cursor:pointer}
+.aq-avatar-preset-art{position:absolute;inset:0;background-image:url('/profile-avatars.webp');background-size:300% 400%;background-repeat:no-repeat}
+.aq-avatar-choice[aria-pressed="true"]{border-color:#ffe0a6;box-shadow:0 0 12px #fbd58b80}
+.aq-avatar-check{display:none;position:absolute;bottom:5px;right:5px;border-radius:50%;width:23px;height:23px;background:#f2cf83;color:#17202a;font-size:15px;font-weight:800;place-items:center;box-shadow:0 0 8px #000}
+.aq-avatar-choice[aria-pressed="true"] .aq-avatar-check{display:grid}
+.aq-avatar-footer{display:grid;gap:7px;margin-top:8px}
+.aq-avatar-save{font-weight:800;color:#161c21;background:linear-gradient(180deg,#fce2a4,#c49448);border-color:#f5d395}
+.aq-avatar-upload{color:#c8f6ff;background:#0e3245;border-color:#65a6b8}
+.aq-avatar-gallery button:disabled{opacity:.6;cursor:not-allowed}
+.aq-avatar-gallery button:focus-visible{outline:2px solid #7be3ee;outline-offset:2px}
+.aq-avatar-status{color:#f3d9a3;font-size:12px;min-height:0;margin:5px 0}
+.aq-avatar-status:empty{display:none}

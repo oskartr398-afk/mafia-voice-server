@@ -197,7 +197,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const validPhoto=typeof photo==="string"&&photo.startsWith("data:image/jpeg;base64,");
     if(royal||validPhoto){
       const image=royalNode("img","aq-royal-visitor-avatar");
-      image.src=royal?"/svqpro-royal-cover-v2.png":photo;
+      image.src=validPhoto?photo:"/svqpro-royal-cover-v2.png";
       image.alt="الصورة الشخصية";image.decoding="async";
       image.onerror=()=>image.remove();avatar.append(image);
     }

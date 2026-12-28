@@ -79,3 +79,14 @@ test("legacy customization requests cannot choose another style, even an unlocke
   await assert.rejects(()=>h.call("/cosmetics",{frame:"classic",card:"classic",entry:"classic"}),e=>e.status===403);
   assert.deepEqual((await h.call("/cosmetics",{frame:"crimson",card:"crimson",entry:"crimson"})).cosmetics,{frameStyle:"crimson",cardStyle:"crimson",entryStyle:"crimson"});
 });
+test("global placement remains accurate even outside the top 100",async()=>{
+ const h=harness({query:async(sql,args)=>{
+   if(sql.includes("LIMIT 100")){assert.deepEqual(args,["AQ-00000001"]);return {rows:[
+    {id:"AQ-00000002",name:"Leader",wins:900,losses:4,xp:10000,rank:1},
+    {id:"AQ-00000001",name:"MyPlayer",wins:1,losses:0,xp:50,rank:117}
+   ]};}
+   if(sql.includes("LIMIT 50"))return {rows:[]};
+   return {rows:[{xp:50,weekly_games:0,monthly_games:0}]};
+ }});
+ const result=await h.call("");assert.equal(result.leaderboard.length,1);assert.equal(result.leaderboard[0].rank,1);assert.equal(result.myPlacement.rank,117);assert.equal(result.myPlacement.self,true);
+});

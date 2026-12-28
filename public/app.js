@@ -390,7 +390,33 @@
     catch { toast(publicId); }
   };
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
-  $("profilePhoto").onchange=()=>{const f=$("profilePhoto").files[0],account=playerId;if(!f||!f.type.startsWith("image/")||!currentProfile?.registered)return;const url=URL.createObjectURL(f),img=new Image();img.onload=async()=>{try{if(account!==playerId)return;const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);const avatar=cv.toDataURL("image/jpeg",.8);const response=await fetch("/api/profile/avatar",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar})});if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||"تعذّر حفظ الصورة.");if(account!==playerId)return;localStorage.setItem(photoKey(),avatar);currentProfile={...currentProfile,avatar};renderProfile();toast("تم حفظ الصورة الشخصية");}catch(e){toast(e.message||"تعذّر حفظ الصورة.");}finally{URL.revokeObjectURL(url);}};img.onerror=()=>{URL.revokeObjectURL(url);toast("الصورة غير صالحة.");};img.src=url;};
+  let avatarSaving=false;
+  async function saveProfileAvatar(avatar,account){
+    if(avatarSaving)throw new Error("انتظر اكتمال حفظ الصورة الحالية.");
+    if(account!==playerId||!currentProfile?.registered)throw new Error("سجّل الدخول من جديد.");
+    avatarSaving=true;
+    try{
+      const response=await fetch("/api/profile/avatar",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar})});
+      if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||"تعذّر حفظ الصورة.");
+      if(account!==playerId)return;
+      try{localStorage.setItem(photoKey(),avatar);}catch(_){}
+      currentProfile={...currentProfile,avatar};renderProfile();toast("تم حفظ الصورة الشخصية");
+    }finally{avatarSaving=false;}
+  }
+  $("profilePhoto").onchange=()=>{
+    const input=$("profilePhoto"),f=input.files[0],account=playerId;input.value="";
+    if(!f||!f.type.startsWith("image/")||!currentProfile?.registered)return;
+    const url=URL.createObjectURL(f),img=new Image();
+    img.onload=async()=>{try{
+      if(account!==playerId)return;
+      const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);
+      cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);
+      await saveProfileAvatar(cv.toDataURL("image/jpeg",.8),account);
+    }catch(e){toast(e.message||"تعذّر حفظ الصورة.");}finally{URL.revokeObjectURL(url);}};
+    img.onerror=()=>{URL.revokeObjectURL(url);toast("الصورة غير صالحة.");};img.src=url;
+  };
+  const avatarGallery=window.createAquaAvatarGallery?.({getProfile:()=>currentProfile,saveAvatar:saveProfileAvatar,pickFile:()=>$("profilePhoto").click(),toast});
+  $("profileAvatarPicker").onclick=()=>avatarGallery?avatarGallery.open():$("profilePhoto").click();
   renderProfile();
   function syncRankArrivals(grid){
     const crowned=[];
@@ -439,7 +465,7 @@
       const tone=((Number(p.seat)||1)-1)%8, eligible=seatEligible(p), selected=(room.phase==="day"?room.myVoteTarget:room.myAction?.targetId)===p.id, concealed=room.phase==="night"&&["intro","meeting"].includes(room.nightStep)&&!p.isMafia;
       const extra=(["day","defense"].includes(room.phase)?'<span class="aq-seat-votes">✓ '+(room.voteCounts?.[p.id]||0)+'</span>':"")+(p.revealedRole?'<span class="aq-seat-role" data-role="'+esc(p.revealedRole)+'"><i></i><b>'+esc(roleInfo[p.revealedRole]?.[1]||"")+'</b></span>':"");
       const seatClasses=["player-card","tone-"+tone,!p.bot&&"aq-frame-"+safeStyle(p.frameStyle),!p.bot&&"aq-entry-"+safeStyle(p.entryStyle),p.id===playerId&&"me",p.bot&&"aq-bot-seat",!p.alive&&"dead",p.micOn&&"speaking",p.cameraOn&&"camera-live",p.id==="AQ-0B4A5585"&&"aq-royal-player",eligible&&"aq-seat-target",selected&&"aq-seat-selected",room.speakerId===p.id&&"aq-speaker",room.phase==="defense"&&room.defenseCandidates?.includes(p.id)&&"aq-defendant",concealed&&"aq-seat-concealed",roomProfileAllowed(p)&&"aq-profile-seat"].filter(Boolean).join(" ");
-      return '<div class="'+seatClasses+'" data-player="'+p.id+'" '+((eligible||roomProfileAllowed(p))?'role="button" tabindex="0"':'')+'><span class="aq-seat-number">'+p.seat+'</span><div class="aq-seat-extra">'+extra+'</div><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar"><span class="aq-seat-initial">'+esc(p.name.slice(0,1).toUpperCase())+'</span>'+(!p.bot?'<img class="aq-seat-photo" alt="" loading="lazy" src="'+(p.id==="AQ-0B4A5585"?"/svqpro-royal-cover-v2.png":"/api/players/"+encodeURIComponent(p.id)+"/avatar")+'">':"")+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+esc(p.micOn?"🎙 يتحدث الآن":label)+'</small></div>';
+      return '<div class="'+seatClasses+'" data-player="'+p.id+'" '+((eligible||roomProfileAllowed(p))?'role="button" tabindex="0"':'')+'><span class="aq-seat-number">'+p.seat+'</span><div class="aq-seat-extra">'+extra+'</div><span class="status '+(!p.connected?'off':'')+'"></span><div class="avatar"><span class="aq-seat-initial">'+esc(p.name.slice(0,1).toUpperCase())+'</span>'+(!p.bot?'<img class="aq-seat-photo" alt="" loading="lazy" src="'+("/api/players/"+encodeURIComponent(p.id)+"/avatar")+'">':"")+'</div><video class="remote-video '+(p.cameraOn?'visible':'')+'" id="video-'+p.id+'" autoplay playsinline muted></video><b>'+esc(p.name)+'</b><small>'+esc(p.micOn?"🎙 يتحدث الآن":label)+'</small></div>';
     }).join("");
     if(grid.dataset.markup !== markup){
       const template=document.createElement("template"); template.innerHTML=markup;

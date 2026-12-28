@@ -1,0 +1,84 @@
+/* The ranking views use real player data and modest, responsive metallic art. */
+#communityPage[data-community-active="season"] #communityContent,#progressionPage[data-progress-active="rank"] #aqLeaderboard{display:grid;gap:8px;min-width:0}
+#communityPage .aq-season-switch>span,#progressionPage[data-progress-active="rank"] .aq-ranking-switch>span{border-color:#7ceeff!important;color:#e5fcff!important;background:linear-gradient(145deg,#10323e,#0d5464)!important;box-shadow:inset 0 0 14px #65daf34b;font-weight:700}
+.aq-season-hero{display:flex;align-items:center;justify-content:space-between;min-height:114px;gap:8px;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;background:linear-gradient(270deg,#08131be6 35%,#0b1b26a6),url('/cinema/city.webp') center/cover}
+.aq-season-hero-copy{z-index:1;flex:1;min-width:0;padding:10px 8px 10px 0;display:grid;gap:6px}
+.aq-season-hero h2{font-size:clamp(21px,5.8vw,32px);line-height:1.25;color:#f5d59a;margin:0;letter-spacing:0;text-shadow:0 2px 12px #010308}
+.aq-season-hero p{color:#d3e2e8;font-size:clamp(11px,3.25vw,15px);margin:0;line-height:1.4}
+.aq-season-art{display:block;flex-shrink:0;background-image:url('/season-art.webp');background-repeat:no-repeat;background-size:200% 100%;aspect-ratio:1;mix-blend-mode:normal}
+.aq-season-trophy{background-position:left center}
+.aq-season-crest{background-position:right center}
+.aq-season-hero>.aq-season-art{width:clamp(101px,34%,157px);mask-image:radial-gradient(ellipse at center,#000 65%,transparent 76%);-webkit-mask-image:radial-gradient(ellipse at center,#000 65%,transparent 76%)}
+.aq-world-hero .aq-world-globe{display:block;flex-shrink:0;aspect-ratio:1;width:clamp(103px,34%,156px);background:url('/world-rank-art.webp') center/cover;mask-image:radial-gradient(ellipse at center,#000 63%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse at center,#000 63%,transparent 78%)}
+.aq-world-hero{background:linear-gradient(270deg,#08131be8 25%,#0b1c26a0),url('/cinema/city.webp') center/cover}
+.aq-season-personal{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid #b38757b0;border-radius:13px;background:linear-gradient(125deg,#10232e,#0a1119 85%);padding:10px;box-shadow:inset 0 0 20px #e5bb7512;color:#e9f6fa}
+.aq-season-personal .aq-season-crest{width:clamp(66px,23%,108px);mask-image:radial-gradient(ellipse at center,#000 63%,transparent 77%);-webkit-mask-image:radial-gradient(ellipse at center,#000 63%,transparent 77%)}
+.aq-season-personal-copy{min-width:0;flex:1;display:grid;gap:4px}
+.aq-season-tier-name{font-size:clamp(18px,5vw,24px);line-height:1.2;color:#f1cf98}
+.aq-season-position{font-size:12px;font-weight:600;color:#e8f6fc}
+.aq-season-meter-label{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px}
+.aq-season-meter-label b{color:#f3dcab;font-size:15px}
+.aq-season-meter-label small{color:#c6d5dc;direction:ltr;font-variant-numeric:tabular-nums}
+.aq-season-personal progress{width:100%;height:8px;appearance:none;-webkit-appearance:none;display:block;border:1px solid #768a91;border-radius:8px;background:#34434c;overflow:hidden}
+.aq-season-personal progress::-webkit-progress-bar{background:#34434c}
+.aq-season-personal progress::-webkit-progress-value{background:linear-gradient(90deg,#2dcabc,#a2fff1);border-radius:6px;box-shadow:0 0 8px #57e2dd}
+.aq-season-personal progress::-moz-progress-bar{background:linear-gradient(90deg,#2dcabc,#a2fff1);border-radius:6px}
+.aq-season-next{color:#afc9d3;font-size:11px;line-height:1.4}
+.aq-season-personal[data-tier="silver"]{border-color:#b6cad6}.aq-season-personal[data-tier="silver"] .aq-season-crest{filter:grayscale(1) brightness(1.28)}
+.aq-season-personal[data-tier="gold"]{border-color:#ddc079}.aq-season-personal[data-tier="gold"] .aq-season-crest{filter:hue-rotate(13deg) saturate(1.45) brightness(1.25)}
+.aq-season-personal[data-tier="platinum"]{border-color:#7adbd2}.aq-season-personal[data-tier="platinum"] .aq-season-crest{filter:hue-rotate(131deg) saturate(.8) brightness(1.22)}
+.aq-season-personal[data-tier="diamond"]{border-color:#8bdbff}.aq-season-personal[data-tier="diamond"] .aq-season-crest{filter:hue-rotate(166deg) brightness(1.25)}
+.aq-season-personal[data-tier="legend"]{border-color:#e7abec}.aq-season-personal[data-tier="legend"] .aq-season-crest{filter:hue-rotate(245deg) brightness(1.3)}
+/* Three dimensional podium has no embedded names or accounts. */
+.aq-season-podium{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr) minmax(0,1fr);align-items:end;gap:5px;min-width:0;direction:ltr;padding:14px 4px 6px;border-radius:14px;background:radial-gradient(ellipse at 50% 85%,#267c8730,transparent 72%),linear-gradient(180deg,#07151d,#09131b 82%,#174e5626);overflow:hidden}
+.aq-season-podium-tile{--metal:#b7c7d1;--shade:#3c4c5a;--light:#e7f9ff;display:flex;flex-direction:column;align-items:center;min-width:0;direction:rtl;padding-top:8px;isolation:isolate}
+.aq-season-podium-tile[data-rank="1"]{--metal:#d9ae56;--shade:#5b3d16;--light:#ffedab;padding-top:0}
+.aq-season-podium-tile[data-rank="3"]{--metal:#bd885e;--shade:#5a2f1d;--light:#ffca9b}
+.aq-season-medallion{position:relative;display:grid;place-items:center;width:84%;margin-bottom:-5px;aspect-ratio:1;isolation:isolate}
+.aq-season-medallion:before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 7deg,var(--metal) 0deg 10deg,transparent 10deg 19deg,var(--shade) 19deg 24deg,transparent 24deg 29deg);opacity:.88;z-index:-1;mask-image:radial-gradient(transparent 0 61%,#000 62% 70%,transparent 71%);-webkit-mask-image:radial-gradient(transparent 0 61%,#000 62% 70%,transparent 71%)}
+.aq-season-avatar{position:relative;display:grid;place-items:center;flex-shrink:0;width:36px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 42% 15%,#31576a,#111d28 70%);border:1px solid #b99760;color:#e8cf96;font-size:15px;font-weight:700}
+.aq-season-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.aq-season-avatar img[hidden]{display:none!important}
+.aq-season-medallion .aq-season-avatar{width:87%;border:2px solid var(--light);box-shadow:0 0 0 2px var(--shade),0 0 13px color-mix(in srgb,var(--metal) 45%,transparent);font-size:clamp(25px,8vw,43px)}
+.aq-season-crown{position:absolute;z-index:3;top:-20px;left:50%;transform:translateX(-50%);color:#f8dc83;font-size:32px;line-height:1;text-shadow:0 0 12px #fbe1a0}
+.aq-season-podium-plate{width:92%;min-width:0;box-sizing:border-box;display:grid;justify-items:center;gap:4px;padding:7px 4px 8px;border:1px solid var(--metal);background:linear-gradient(180deg,#111a1e,#0a0f14);border-radius:7px 7px 2px 2px;box-shadow:inset 0 0 13px color-mix(in srgb,var(--metal) 12%,transparent);text-align:center}
+.aq-season-podium-plate b{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,3.6vw,16px);color:var(--light)}
+.aq-season-podium-plate small{font-size:clamp(10px,3vw,13px);color:#e4e9ed}
+.aq-season-podium-base{width:100%;height:32px;display:grid;place-items:center;background:linear-gradient(90deg,var(--shade),var(--metal) 16%,var(--shade) 40%,var(--shade) 60%,var(--metal) 85%,var(--shade));border:1px solid var(--metal);border-radius:50% 50% 12px 12px/8px 8px 5px 5px;box-shadow:inset 0 4px 0 #ffffff24,0 5px 10px #000a;font-size:21px;font-weight:800;color:var(--light);text-shadow:0 2px 3px #000}
+.aq-season-podium-tile[data-rank="1"] .aq-season-podium-base{height:43px;font-size:26px}
+.aq-season-prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 3px;gap:0;border:1px solid #a88553b0;border-radius:12px;background:linear-gradient(125deg,#13212b,#0a121b);min-width:0}
+.aq-season-prize{display:flex;align-items:center;justify-content:center;gap:3px;padding:1px 3px;color:#f2d190;min-width:0}
+.aq-season-prize:not(:last-child){border-inline-end:1px solid #a88a5233}
+.aq-season-prize .aq-season-trophy{width:clamp(25px,7.7vw,39px);mask-image:radial-gradient(#000 60%,transparent 76%);-webkit-mask-image:radial-gradient(#000 60%,transparent 76%)}
+.aq-season-prize-copy{min-width:0;display:grid;gap:3px;text-align:center}
+.aq-season-prize-copy small{font-size:clamp(9px,2.55vw,12px);white-space:nowrap}
+.aq-season-prize-copy b{direction:ltr;font-size:clamp(12px,3.15vw,15px);white-space:nowrap}
+.aq-season-prize[data-rank="2"]{color:#c5e1ef}.aq-season-prize[data-rank="2"] .aq-season-trophy{filter:grayscale(1) brightness(1.2)}
+.aq-season-prize[data-rank="3"]{color:#e7ac80}.aq-season-prize[data-rank="3"] .aq-season-trophy{filter:hue-rotate(-19deg) saturate(.9)}
+.aq-season-rankings{display:grid;gap:5px;min-width:0}
+.aq-season-table-head,.aq-season-row{display:grid;grid-template-columns:33px minmax(0,1fr) minmax(58px,auto);align-items:center;gap:7px;padding:6px 10px;min-width:0;border-radius:10px}
+.aq-season-table-head{font-size:11px;color:#a9c3ce;background:#0d1a24}
+.aq-season-row{border:1px solid #50636d80;background:linear-gradient(130deg,#101d27,#0b151d);min-height:46px;color:#e9f0f4}
+.aq-season-row-self{border-color:#61ceda;background:linear-gradient(100deg,#112a34,#143b45)}
+.aq-season-rank-number{text-align:center;color:#a7bfcc;font-size:16px}
+.aq-season-row[data-rank="1"] .aq-season-rank-number{color:#ffdd81}
+.aq-season-row[data-rank="2"] .aq-season-rank-number{color:#c6e1f3}
+.aq-season-row[data-rank="3"] .aq-season-rank-number{color:#e4a979}
+.aq-season-player{display:flex;gap:6px;align-items:center;min-width:0}
+.aq-season-player .aq-season-avatar{width:30px}
+.aq-season-player-copy{display:grid;min-width:0;gap:2px}
+.aq-season-player-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e9f4f8}
+.aq-season-player-copy small{font-size:10px;color:#a9bcc5;white-space:nowrap}
+.aq-season-row-points{color:#f4d18d;white-space:nowrap;text-align:end;font-size:13px}
+.aq-season-empty{color:#afc9d3;font-size:12px;padding:10px;text-align:center}
+.aq-season-rules{border:1px solid #576d7566;padding:9px 11px;border-radius:10px;color:#b7ccd5;background:#0b1721;font-size:12px}
+.aq-season-rules summary{cursor:pointer;color:#ded4b8}.aq-season-rules p{margin:7px 0;line-height:1.6}
+.aq-world-personal .aq-season-avatar{width:clamp(56px,23%,82px);border:2px solid #e6c27c;box-shadow:0 0 12px #eabd5866;font-size:28px}
+.aq-world-personal .aq-season-personal-copy{gap:6px}
+.aq-world-level{color:#edcf98;border:1px solid #b18b53;border-radius:9px;padding:7px 8px;white-space:nowrap;font-size:12px}
+.aq-world-ranking .aq-season-row,.aq-world-ranking .aq-season-table-head{grid-template-columns:27px minmax(0,1fr) minmax(30px,auto) minmax(43px,auto);gap:5px;padding:7px}
+.aq-world-ranking .aq-season-row>span{text-align:center;color:#bfd1dc;font-size:12px}
+.aq-world-ranking .aq-season-row-points{text-align:end;font-variant-numeric:tabular-nums}
+#progressionPage[data-progress-active="rank"] [data-progress-panel="rank"]>.aq-progress-note{display:none}
+@media(max-width:345px){.aq-season-hero{min-height:100px}.aq-season-personal{padding:8px;gap:6px}.aq-season-prize{gap:1px;padding:1px}.aq-season-prize .aq-season-trophy{width:23px}.aq-season-podium{gap:3px;padding-inline:1px}.aq-season-player .aq-season-avatar{width:25px}.aq-season-player-copy b{font-size:12px}.aq-world-level{font-size:11px;padding:5px}}
+.aq-season-personal progress{direction:ltr}
