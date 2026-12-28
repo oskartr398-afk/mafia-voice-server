@@ -116,7 +116,6 @@ function rolesFor(count) {
   if(count>=7)roles.push("mafia");
   if(count>=10)roles.push("silencer");
   if(count>=13)roles.push("mafia");
-  if(count>=16)roles.push("mafia");
   if(count===12&&JOKER_ENABLED)roles.push("joker");
   while(roles.length<count)roles.push("citizen");
   return roles;
@@ -341,6 +340,12 @@ function schedulePhase(room, remainingMs) {
 
   room.remainingMs = null;
   room.phaseEndsAt = Date.now() + delay;
+  if(room.phase==="recap"&&Number.isInteger(room.nightRecapCursor)){
+    room.nightRecapDurationMs ??= delay;
+    room.nightReport.timelineDurationMs=room.nightRecapDurationMs;
+    scheduleNightRecap(room);
+    return;
+  }
   room.phaseTimer = setTimeout(() => {
     if (room.phase === "night") advanceNight(room);
     else if (room.phase === "recap") finishNightRecap(room);
@@ -351,6 +356,30 @@ function schedulePhase(room, remainingMs) {
   }, delay);
   if (room.phaseTimer.unref) room.phaseTimer.unref();
   if(room.players.some(p=>p.bot))scheduleBots(room);
+}
+// Keep one authoritative deadline for the whole report. Each victim remains
+// alive until their own seat reveal and announcement have both finished.
+function scheduleNightRecap(room){
+  const report=room.nightReport,deadline=room.phaseEndsAt,round=room.round;
+  const duration=room.nightRecapDurationMs;
+  const dueAt=index=>{
+    const elapsed=report.steps.slice(0,index+1).reduce((sum,step)=>sum+step.durationMs,0);
+    return deadline-Math.round((report.durationMs-elapsed)*duration/report.durationMs);
+  };
+  const tick=()=>{
+    if(room.phase!=="recap"||room.phaseEndsAt!==deadline||room.round!==round)return;
+    let changed=false;
+    while(room.nightRecapCursor<report.steps.length&&Date.now()>=dueAt(room.nightRecapCursor)){
+      applyNightRecapStep(room,report.steps[room.nightRecapCursor]);
+      room.nightRecapCursor++;changed=true;
+    }
+    if(room.nightRecapCursor>=report.steps.length){finishNightRecap(room);broadcast(room);return;}
+    room.phaseTimer=setTimeout(tick,Math.max(0,dueAt(room.nightRecapCursor)-Date.now()));
+    room.phaseTimer.unref?.();
+    if(changed)broadcast(room);
+  };
+  room.phaseTimer=setTimeout(tick,Math.max(0,dueAt(room.nightRecapCursor)-Date.now()));
+  room.phaseTimer.unref?.();
 }
 function botPick(list){return list.length?list[crypto.randomInt(list.length)]:null;}
 function scheduleBots(room) {
@@ -445,7 +474,7 @@ function startGame(room) {
   room.gameId = crypto.randomUUID();
   room.roster = participants.some(p=>p.bot)?[]:participants.map(p => ({ id: p.id, side: isMafia(p) ? "mafia" : "town" }));
   room.matchStats=matchStats.init(participants);room.matchSummary=null;
-  room.round = 1; room.winner = null; room.nightReport=null; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[];room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
+  room.round = 1; room.winner = null; room.nightReport=null;delete room.nightRecapCursor;delete room.nightRecapVictims;delete room.nightRecapDurationMs; room.phase = "night"; room.nightStep="intro"; room.jokerUsed=false;room.shotsUsed={};room.elderRevealed=null;room.blockedId=null;room.silencedId=null; room.speakerId=null; room.speakers=[];room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
   note(room, "الحكم الإلكتروني: تم توزيع الأدوار سراً. لا يمكن للمضيف تجاوز المراحل.");
   note(room, "بدأت اللعبة. حلّ الليل على المدينة..."); schedulePhase(room);
 }
@@ -485,7 +514,6 @@ function resolveNight(room) {
   const mafiaVictim=!shotVictims.length&&mafiaTarget&&!saved?player(room,mafiaTarget):null;
   const victims=shotVictims.length?shotVictims:mafiaVictim?[mafiaVictim]:[];
   if(room.matchStats)matchStats.night(room,actions,(saved||mafiaVictim)?mafiaTarget:null,doctorTarget,shotVictims.length?citizenShot:null);
-  for(const victim of victims){victim.alive=false;victim.micOn=false;victim.cameraOn=false;}
   room.nightReport=buildNightReport(room.round,{
     mafia:mafiaVictim?"mafia_success":saved?"mafia_protected":mafiaTarget?"mafia_overridden":ranked.length>1?"mafia_tie":"mafia_none",
     mafiaSeat:player(room,mafiaTarget)?.seat,
@@ -494,8 +522,9 @@ function resolveNight(room) {
     shotSeat:shotTarget?.seat,
     victims:victims.map(p=>p.seat)
   });
-  const result=room.nightReport.steps.map(step=>step.text).join(" ");
-  note(room,result);
+  room.nightRecapCursor=0;
+  room.nightRecapVictims=victims.map(p=>({id:p.id,seat:p.seat}));
+  room.nightRecapDurationMs=null;
   room.silencedId=actions.find(([pid,a])=>player(room,pid).role==="silencer"&&a.type==="silence")?.[1].targetId||null;
   room.actions={};room.votes={};room.nightStep=null;
   room.players.forEach(p=>{p.micOn=false;p.cameraOn=false;});
@@ -505,8 +534,18 @@ function resolveNight(room) {
   room.refereeNotice="الحكم يعلن نتائج الليلة.";
   schedulePhase(room);
 }
+function applyNightRecapStep(room,step){
+  if(step.key==="elimination"){
+    const pending=room.nightRecapVictims.find(v=>v.seat===step.seat);
+    const victim=pending?player(room,pending.id):null;
+    if(victim?.alive){victim.alive=false;victim.micOn=false;victim.cameraOn=false;}
+  }
+  note(room,step.text);
+}
 function finishNightRecap(room){
+  clearPhaseTimer(room);
   room.nightReport=null;
+  delete room.nightRecapCursor;delete room.nightRecapVictims;delete room.nightRecapDurationMs;
   if(checkWinner(room))return;
   room.phase="discussion";room.refereeNotice="انتهى إعلان نتائج الليلة.";
   room.speakers=alive(room).sort((a,b)=>a.seat-b.seat).map(p=>p.id);
@@ -772,7 +811,7 @@ function handle(ws, data) {
     if(!room.training)room.players=room.players.filter(x=>!x.bot);
     room.players.forEach(x => { x.role = null; x.alive = true; });
     room.gameId = null; room.roster = [];room.matchStats=null;room.matchSummary=null; room.remainingMs = null;
-    room.phase = "lobby"; room.round = 0; room.nightReport=null; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
+    room.phase = "lobby"; room.round = 0; room.nightReport=null;delete room.nightRecapCursor;delete room.nightRecapVictims;delete room.nightRecapDurationMs; room.winner = null; room.refereeNotice=""; room.investigations={};room.shotsUsed={};room.elderRevealed=null;room.nightStep=null;room.silencedId=null;room.speakerId=null;room.ballotStage=1;room.voteCandidates=null;room.defenseCandidates=[];room.defenseQueue=[];room.defenseCounts={};room.nextBallotStage=null; resetRound(room);
     note(room, "تمت إعادة الغرفة إلى الردهة."); broadcast(room); return;
   }
   if (type === "rtc_signal") {

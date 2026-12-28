@@ -123,7 +123,8 @@ window.createMafiaGameFx=function(){
  function recapFrame(){
    if(!recapRoom||!visible())return;
    const report=recapRoom.nightReport;if(!report?.steps?.length)return;
-   const elapsed=Math.max(0,report.durationMs-Math.max(0,recapRoom.phaseEndsAt-Date.now()));
+   const timeline=report.timelineDurationMs||report.durationMs;
+   const elapsed=Math.max(0,report.durationMs-Math.max(0,recapRoom.phaseEndsAt-Date.now())*report.durationMs/timeline);
    let cursor=0,index=0;
    for(;index<report.steps.length-1&&elapsed>=cursor+report.steps[index].durationMs;index++)cursor+=report.steps[index].durationMs;
    const step=report.steps[index],within=elapsed-cursor,ready=within>=(step.spinMs||0);
@@ -161,7 +162,8 @@ window.createMafiaGameFx=function(){
      show("day","أشرقت الشمس","الجولة "+room.round,"☀");playFx("day",.25);speech.push("day");
    }
    // Only authoritative, newly public eliminations are announced, never predicted targets.
-   const eliminated=old?room.players.filter(p=>!p.alive&&!old.dead.has(p.id)):[];
+   // The recap already announced these victims before the server marked them out.
+   const eliminated=old&&old.phase!=="recap"?room.players.filter(p=>!p.alive&&!old.dead.has(p.id)):[];
    if(eliminated.length){playFx("stamp",.35);for(const p of eliminated)speech.push(p.seat>=1&&p.seat<=12?"out"+p.seat:"elimination");}
    if(room.phase==="discussion"&&room.speakerId&&(!old||old.speaker!==room.speakerId||old.phase!=="discussion")){
      const p=room.players.find(p=>p.id===room.speakerId);

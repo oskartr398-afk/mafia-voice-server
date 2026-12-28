@@ -27,8 +27,8 @@ test("solo training fills every seat with a unique named bot and balanced roles"
   const list=roles(n);
   assert.equal(list.length,n);
   assert.equal(list.filter(r=>r==="silencer").length,n>=10?1:0);
-  assert.equal(list.filter(r=>r==="mafia").length,n>=16?3:n>=13?2:n>=7?1:0);
-  assert.equal(list.filter(r=>["mafia","silencer","sniper"].includes(r)).length,n===6?1:n<=9?2:n<=12?3:n<=15?4:5);
+  assert.equal(list.filter(r=>r==="mafia").length,n>=13?2:n>=7?1:0);
+  assert.equal(list.filter(r=>["mafia","silencer","sniper"].includes(r)).length,n===6?1:n<=9?2:n<=12?3:4);
   for(const role of ["doctor","elder","citizen_sniper","sniper"])assert.equal(list.filter(r=>r===role).length,1);
  }
  assert.equal(create("human","Test",{maxPlayers:6},"silencer").settings.maxPlayers,10);

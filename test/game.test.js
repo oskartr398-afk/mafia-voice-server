@@ -406,6 +406,10 @@ test("Twelve-player roles: rescue, silencing, one-shot citizen sniper, elder and
   sockets[doctor].send("night_action",{action:"protect",targetId:id(citizens[1])});
   await sockets[citizenSniper].next(state(r=>r.nightStep==="citizen_shot"));
   sockets[citizenSniper].send("night_action",{action:"citizen_shot",targetId:id(sniper)});
+  const recap=(await sockets[doctor].next(state(r=>r.phase==="recap"))).room;
+  assert.equal(recap.players.find(p=>p.id===id(sniper)).alive,true);
+  assert.equal(recap.players.find(p=>p.id===id(sniper)).revealedRole,undefined);
+  assert.equal(recap.canSpeak,false);
   const discussion=await Promise.all(sockets.map(s=>s.next(state(r=>r.phase==="discussion"))));
   assert.equal(discussion[citizenSniper].room.shotUsed,true);
   assert.equal(discussion[doctor].room.players.find(p=>p.id===id(citizens[1])).alive,true);

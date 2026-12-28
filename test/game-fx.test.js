@@ -52,13 +52,13 @@ test("night recap rotates all seats, locks to each authoritative victim, and ann
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../public/game-fx.js"),"utf8"),ctx);
  const fx=window.createMafiaGameFx(),flush=()=>new Promise(resolve=>setImmediate(resolve));
  const steps=[{key:"shot_miss",text:"أخطأ القناص",seat:5,spinMs:0,durationMs:3000},{key:"elimination",text:"تم إقصاء المقعد رقم اثنين",seat:2,spinMs:1800,durationMs:5000},{key:"elimination",text:"تم إقصاء المقعد رقم خمسة",seat:5,spinMs:1800,durationMs:5000}];
- const state={id:"NIGHT1",round:1,phase:"recap",phaseEndsAt:23000,nightReport:{round:1,steps,durationMs:13000},players:seats.map((s,i)=>({id:String(i+1),seat:i+1,alive:![2,5].includes(i+1)}))};
+ const state={id:"NIGHT1",round:1,phase:"recap",phaseEndsAt:23000,nightReport:{round:1,steps,durationMs:13000},players:seats.map((s,i)=>({id:String(i+1),seat:i+1,alive:true}))};
  fx.update(state);await flush();assert.deepEqual(spoken,["أخطأ القناص"]);
  fx.update(state);await flush();assert.equal(spoken.length,1);
  now=13100;interval();assert.equal(grid.dataset.recapMode,"spin");assert.equal(seats.filter(s=>s.dataset.aqRecapLight==="scan").length,1);
  now=14900;interval();await flush();assert.equal(grid.dataset.recapMode,"locked");assert.equal(seats[1].dataset.aqRecapLight,"hit");assert(played.some(p=>p.name.endsWith("referee-out-v3.mp3")&&p.offset===4));
- now=18100;interval();assert.equal(grid.dataset.recapMode,"spin");
+ now=18100;fx.update({...state,players:state.players.map(p=>p.seat===2?{...p,alive:false}:p)});await flush();interval();assert.equal(grid.dataset.recapMode,"spin");
  now=19900;interval();await flush();assert.equal(seats[4].dataset.aqRecapLight,"hit");assert(played.some(p=>p.name.endsWith("referee-out-v3.mp3")&&p.offset===16));
  fx.tick(state,2);await flush();assert.equal(played.filter(p=>p.name.endsWith("stamp.mp3")).length,2);
- fx.update({...state,phase:"discussion",nightReport:null,speakerId:"1"});await flush();assert.equal(grid.dataset.recapMode,undefined);assert(!seats.some(s=>s.dataset.aqRecapLight));assert.equal(elements.get("aqNightRecapLine").hidden,true);
+ fx.update({...state,phase:"discussion",nightReport:null,speakerId:"1",players:state.players.map(p=>[2,5].includes(p.seat)?{...p,alive:false}:p)});await flush();assert.equal(played.filter(p=>p.name.endsWith("referee-out-v3.mp3")).length,2);assert.equal(played.filter(p=>p.name.endsWith("stamp.mp3")).length,2);assert.equal(grid.dataset.recapMode,undefined);assert(!seats.some(s=>s.dataset.aqRecapLight));assert.equal(elements.get("aqNightRecapLine").hidden,true);
 });
