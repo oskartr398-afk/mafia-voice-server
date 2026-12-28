@@ -164,6 +164,13 @@ async function initialize() {
       CREATE INDEX IF NOT EXISTS aqua_clan_chat_recent ON aqua_clan_messages(clan_id,id DESC);
       CREATE TABLE IF NOT EXISTS aqua_closed_seasons (season date PRIMARY KEY, closed_at timestamptz NOT NULL DEFAULT now());
       CREATE TABLE IF NOT EXISTS aqua_season_podium (season date NOT NULL REFERENCES aqua_closed_seasons(season) ON DELETE CASCADE, rank integer NOT NULL CHECK(rank BETWEEN 1 AND 3), player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, points integer NOT NULL, wins integer NOT NULL, PRIMARY KEY(season,rank), UNIQUE(season,player_id));
+      CREATE TABLE IF NOT EXISTS aqua_pact_claims (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        season date NOT NULL CHECK(EXTRACT(DAY FROM season)=1),
+        tier integer NOT NULL CHECK(tier BETWEEN 1 AND 25),
+        claimed_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(player_id,season,tier)
+      );
       CREATE TABLE IF NOT EXISTS aqua_achievement_claims (player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, achievement text NOT NULL, claimed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(player_id,achievement));
       CREATE TABLE IF NOT EXISTS aqua_reports (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reporter_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, target_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, reason text NOT NULL, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), closed_at timestamptz);
       CREATE UNIQUE INDEX IF NOT EXISTS aqua_open_report ON aqua_reports(reporter_id,target_id) WHERE closed_at IS NULL;

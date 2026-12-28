@@ -1,0 +1,81 @@
+/* AQUA PACT / monthly reward dossier. Independent of lifetime ranking. */
+:root{--pact-bg:#091823;--pact-line:#3a6472;--pact-gold:#eed3a0;--pact-accent:#6edaf0}
+[data-pact-mark="5"]{--pact-accent:#e2aa70;--pact-glow:#b66b3c55}
+[data-pact-mark="10"]{--pact-accent:#6eeeff;--pact-glow:#28d3f366}
+[data-pact-mark="15"]{--pact-accent:#ff7d97;--pact-glow:#e52b6955}
+[data-pact-mark="20"]{--pact-accent:#b5a7ff;--pact-glow:#8f70ee66}
+[data-pact-mark="25"]{--pact-accent:#ffda83;--pact-glow:#ffce7766}
+#appDashboard #pactPage:not(.hidden){gap:9px!important;min-width:0;padding-bottom:5px}
+#appDashboard .aq-ranking-switch.aq-pact-switch{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#appDashboard .aq-pact-switch>button,#appDashboard .aq-pact-switch>span{min-height:42px!important;padding:7px 4px!important;font-size:clamp(10px,3.2vw,13px)!important;line-height:1.3;text-align:center}
+#appDashboard .aq-pact-switch>button[data-hub-page="pactPage"]{border-color:#d8b77b;background:linear-gradient(145deg,#2c2b24,#13232c);color:#ffe5b2;font-weight:750}
+#pactPage .aq-pact-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:72px;padding:11px 13px;border-radius:14px;border:1px solid #947a4c;background:linear-gradient(90deg,#07151bcf,#070d16eb),url('/cinema/city.webp') center/cover}
+#pactPage .aq-pact-header>div{flex:1;min-width:0;text-align:start}
+#pactPage .aq-pact-wordmark{color:#a8dfea;font:700 10px/1.3 system-ui,sans-serif;letter-spacing:2.1px;display:block}
+#pactPage .aq-pact-header h2{color:#f6deab;font-size:clamp(21px,6vw,32px);line-height:1.15;margin:4px 0 0;font-weight:850}
+#pactPage .aq-pact-back{min-height:40px;width:38px;border:1px solid #b89b65;background:#091923;color:#f0d8a7;border-radius:10px;font-size:29px;line-height:1}
+#pactPage .aq-pact-header-icon{display:grid;place-items:center;color:#f2d093;font-size:35px;filter:drop-shadow(0 0 9px #e8bf6944)}
+#pactPage .aq-pact-status{margin:0;min-height:0;text-align:center;color:#b6eff7;font-size:12px;line-height:1.5}
+#pactPage .aq-pact-status:empty{display:none}
+#pactPage .aq-pact-content{display:grid;gap:9px;min-width:0}
+#pactPage .aq-pact-hero{display:grid;gap:12px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #d1ad6bba;border-radius:16px;padding:14px;background:radial-gradient(ellipse at 15% 15%,#37778c44,transparent 60%),linear-gradient(125deg,#09151dde,#0b1520f0),url('/cinema/office.webp') center/cover;box-shadow:inset 0 0 25px #02070d9c,0 6px 18px #0004}
+#pactPage .aq-pact-hero-top{display:flex;gap:15px;align-items:center}
+#pactPage .aq-pact-level{display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 91px;min-height:104px;padding:8px;border:1px solid #6fe0ef9e;border-radius:16px;background:radial-gradient(ellipse,#174757,#07151e 80%);box-shadow:0 0 18px #36cfe744,inset 0 0 10px #74e6ff2e}
+#pactPage .aq-pact-level strong{font:800 43px/1 system-ui,sans-serif;letter-spacing:-2px;color:#d4f9ff;font-variant-numeric:tabular-nums;text-shadow:0 0 15px #5be0ff55}
+#pactPage .aq-pact-level small{font-size:10px;color:#bce3e9;font-weight:600}
+#pactPage .aq-pact-hero-info{display:grid;gap:8px;min-width:0;flex:1;text-align:start}
+#pactPage .aq-pact-hero-info h3{font-size:clamp(19px,5.5vw,27px);font-weight:850;color:#f5dda7;margin:0;line-height:1.2}
+#pactPage .aq-pact-hero-info small{font-size:11px;color:#bed3db;line-height:1.4}
+#pactPage .aq-pact-hero-info b{font-size:14px;color:#a9eff7}
+.aq-pact-track,.aq-pact-mini-track{display:block;position:relative;height:8px;overflow:hidden;background:#030a12c4;border:1px solid #39748683;border-radius:99px}
+.aq-pact-track>i,.aq-pact-mini-track>i{display:block;height:100%;min-width:0;border-radius:inherit;background:linear-gradient(90deg,#248aa9,#7df8f2);box-shadow:0 0 8px #45e8ff9f;transition:width .2s ease}
+#pactPage .aq-pact-caption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;color:#c3d9e2;font-size:11px;line-height:1.4}
+#pactPage .aq-pact-claim-all{width:100%;padding:10px 12px;min-height:43px;border:1px solid #78e7f2;border-radius:10px;color:#051521;background:linear-gradient(180deg,#b0f7ff,#55c4d9 48%,#27849b);font:inherit;font-weight:800;font-size:14px;box-shadow:0 0 14px #29d4ee30;cursor:pointer}
+#pactPage .aq-pact-claim-all:disabled{background:#102630;color:#a8cad3;border-color:#426775;box-shadow:none;opacity:1;cursor:default}
+#pactPage .aq-pact-rules{display:flex;align-items:center;gap:8px;border:1px solid #477e8b6e;border-radius:10px;padding:9px 11px;background:#0c2029;color:#b9d2db;font-size:11px;line-height:1.5}
+#pactPage .aq-pact-rules [data-aq-icon]{flex:none;color:#77dbe9;font-size:18px}
+#pactPage .aq-pact-chapter{display:grid;gap:8px;min-width:0;padding:10px 8px;border-radius:13px;border:1px solid #41717b80;background:linear-gradient(145deg,#122330,#09131c);box-shadow:0 4px 16px #0003}
+#pactPage .aq-pact-chapter-heading{display:flex;align-items:center;gap:9px;color:var(--pact-accent);padding:0 2px}
+#pactPage .aq-pact-chapter-heading>div{display:grid;flex:1;min-width:0;text-align:start;gap:2px}
+#pactPage .aq-pact-chapter-heading b{font-size:15px;line-height:1.2;font-weight:800}
+#pactPage .aq-pact-chapter-heading small{color:#b8cbd4;font-size:10px;line-height:1.35}
+#pactPage .aq-pact-chapter-heading>strong{font:800 23px/1 system-ui,sans-serif;color:var(--pact-accent);opacity:.8;letter-spacing:-.5px}
+#pactPage .aq-pact-chapter-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;border:1px solid var(--pact-accent);color:var(--pact-accent);background:#08151e;box-shadow:inset 0 0 11px var(--pact-glow);font-size:23px}
+#pactPage .aq-pact-reward-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
+#pactPage .aq-pact-tier{position:relative;display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:102px;padding:5px 2px;border:1px solid #36505a;border-radius:9px;background:linear-gradient(180deg,#132638,#091720);color:#a1b7c4;font:inherit;text-align:center;box-shadow:none;cursor:pointer}
+#pactPage .aq-pact-tier-number{font:750 12px/1.2 system-ui,sans-serif;color:#a5c5d1;font-variant-numeric:tabular-nums}
+#pactPage .aq-pact-tier-icon{font-size:21px;color:#8db7c5;height:25px;display:grid;place-items:center}
+#pactPage .aq-pact-tier>b{font-size:10px;line-height:1.3;font-weight:800;color:#c9deea;white-space:nowrap}
+#pactPage .aq-pact-tier>small{font-size:9px;line-height:1.15;font-weight:700;color:#9cbbc7;max-width:100%;overflow-wrap:anywhere}
+#pactPage .aq-pact-tier[data-state="ready"]{border-color:#64e7ec;background:linear-gradient(180deg,#16465b,#0b2631);color:#dbfcff;box-shadow:inset 0 0 12px #35d9ff25}
+#pactPage .aq-pact-tier[data-state="ready"] .aq-pact-tier-icon,#pactPage .aq-pact-tier[data-state="ready"] small{color:#88fcfa}
+#pactPage .aq-pact-tier[data-state="claimed"]{background:linear-gradient(180deg,#124038,#0c2525);border-color:#479f8c}
+#pactPage .aq-pact-tier[data-state="claimed"] small{color:#9eeee0}
+#pactPage .aq-pact-tier[data-special="true"]{border-color:var(--pact-accent);background:radial-gradient(ellipse at 50% 20%,var(--pact-glow),#0c1923 70%);box-shadow:inset 0 0 10px var(--pact-glow)}
+#pactPage .aq-pact-tier[data-special="true"] .aq-pact-tier-icon,#pactPage .aq-pact-tier[data-special="true"] .aq-pact-tier-number{color:var(--pact-accent)}
+#pactPage .aq-pact-tier:disabled{opacity:1;cursor:default}
+#pactPage .aq-pact-tier:disabled[data-state="locked"] .aq-pact-tier-icon{opacity:.72}
+#pactPage .aq-pact-tier:focus-visible,#pactPage .aq-pact-claim-all:focus-visible,.aq-pact-own:focus-visible{outline:2px solid #acfaff;outline-offset:2px}
+#pactPage .aq-pact-collection{display:grid;gap:8px;padding:12px;border:1px solid #d3ad6966;border-radius:13px;background:#0b1922}
+#pactPage .aq-pact-collection h3{margin:0;font-size:15px;color:#f1d7a0}
+#pactPage .aq-pact-collection>div{display:flex;flex-wrap:wrap;gap:6px}
+#pactPage .aq-pact-collectible{display:flex;gap:6px;align-items:center;padding:7px;border:1px solid var(--pact-accent);border-radius:9px;color:var(--pact-accent);background:#0b151c}
+#pactPage .aq-pact-collectible small{font-size:10px}
+#pactPage .aq-pact-note{color:#9fbac7;font-size:11px;line-height:1.6;margin:2px 4px 8px;text-align:center}
+.aq-pact-profile{display:flex!important;align-items:center;gap:11px;width:100%;min-width:0;text-align:start;padding:11px 13px!important;min-height:64px;border:1px solid var(--pact-accent,#71cbd9)!important;border-radius:13px!important;background:linear-gradient(135deg,var(--pact-glow,#1a687b44),#071923 66%)!important;color:#e5f4f8;font:inherit;box-shadow:inset 0 0 16px #162b3b45!important}
+.aq-pact-profile-icon{display:grid!important;place-items:center;flex:0 0 39px;width:39px;height:39px;color:var(--pact-accent);background:#0a1922;border:1px solid var(--pact-accent);border-radius:10px;font-size:24px}
+.aq-pact-profile-copy{display:grid;gap:4px;min-width:0;flex:1}
+.aq-pact-profile-copy b{color:#f4dba6;font-weight:800;font-size:15px;line-height:1.2}
+.aq-pact-profile-copy small{font-size:11px;line-height:1.25;color:#c4e2e8}
+.aq-pact-profile-copy .aq-pact-mini-track{height:5px;max-width:260px}
+.aq-pact-profile-copy #pactProfileMark,.aq-pact-visitor-mark{color:var(--pact-accent);font-weight:750}
+.aq-pact-arrow{font-size:25px;color:#f1d2a0;font-style:normal}
+.aq-pact-visitor{align-self:stretch;margin:4px 0;max-width:100%;min-height:58px;box-sizing:border-box}
+#eliteProfile[data-pact-mark="15"],.aq-royal-visitor-body[data-pact-mark="15"]{box-shadow:inset 0 0 35px #d135655c,0 0 16px #b62e4a42!important}
+#eliteProfile[data-pact-mark="20"] .elite-avatar,.aq-royal-visitor-body[data-pact-mark="20"] .aq-player-portrait{outline:2px solid #b5a7ff;outline-offset:3px;filter:drop-shadow(0 0 8px #9e83ff66)}
+#eliteProfile[data-pact-mark="25"],.aq-royal-visitor-body[data-pact-mark="25"]{border-color:#f6d68e!important;box-shadow:0 0 23px #eac35e54,inset 0 0 25px #46d8e633!important}
+#eliteProfile[data-pact-mark="25"] .elite-avatar,.aq-royal-visitor-body[data-pact-mark="25"] .aq-player-portrait{outline:2px solid #fbe49d;outline-offset:3px;animation:aqPactLegend 3s ease-in-out infinite}
+@keyframes aqPactLegend{0%,100%{filter:drop-shadow(0 0 4px #62e9f680)}50%{filter:drop-shadow(0 0 14px #ffdc80b3)}}
+html[dir="ltr"] .aq-pact-arrow,html[dir="ltr"] #pactPage .aq-pact-back{transform:scaleX(-1)}
+@media(max-width:345px){#pactPage .aq-pact-reward-row{gap:3px}#pactPage .aq-pact-tier{padding-inline:1px}#pactPage .aq-pact-tier>b{font-size:9px}#pactPage .aq-pact-tier>small{font-size:8px}#pactPage .aq-pact-chapter{padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.aq-pact-track>i,.aq-pact-mini-track>i{transition:none}#eliteProfile[data-pact-mark="25"] .elite-avatar,.aq-royal-visitor-body[data-pact-mark="25"] .aq-player-portrait{animation:none}}

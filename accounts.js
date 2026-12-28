@@ -4,6 +4,7 @@ const express = require("express");
 const { pool, transaction } = require("./database");
 const { canUseName, resolvePublicId, withPublicId } = require("./identity");
 const { cosmeticsFor, progressFor } = require("./public/progression-rules");
+const {pactProfile,installPact}=require("./pact");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -126,12 +127,18 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
   function enforceReservedName(name, req) {
     if (!canUseName(name, req.session?.profile.id)) fail(409, "هذا الاسم محجوز لحساب آخر. اختر اسماً مختلفاً.");
   }
-  function signed(req, res, result) {
+  async function signed(req, res, result) {
     if (req.session) revoke(req.session.hash);
     res.cookie(cookieName, result.token, { ...options(req), maxAge: ttl });
-    res.json(profileResult(result.profile));
+    const data=profileResult(result.profile);
+    if(data.profile)data.profile.pact=await pactProfile(pool,data.profile.id);
+    res.json(data);
   }
-  api.get("/me", (req, res) => res.json(profileResult(req.session?.profile.registered ? req.session.profile : null)));
+  api.get("/me", route(async(req,res)=>{
+    const result=profileResult(req.session?.profile.registered ? req.session.profile : null);
+    if(result.profile)result.profile.pact=await pactProfile(pool,result.profile.id);
+    res.json(result);
+  }));
   // Legacy clients receive an explicit refusal. Existing guest data stays intact
   // and an old guest session may be converted to a registered account via /register.
   api.post("/guest", (_req, res) => res.status(403).json({ error: "الدخول كضيف غير متاح. أنشئ حساباً أو سجّل الدخول." }));
@@ -158,7 +165,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
       if (!rows.length) fail(409, "تغيّر الحساب. افتح صفحة الدخول مجدداً.");
       return issueSession(client, rows[0], req.session?.hash);
     });
-    signed(req, res, result);
+    await signed(req, res, result);
   }));
   api.post("/login", route(async (req, res) => {
     limited("login:" + req.ip, 40, 600000);
@@ -172,7 +179,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     if (!(await verifyPassword(password, record?.password_hash))) fail(401, "اسم الحساب أو كلمة المرور غير صحيحة.");
     if (record.suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
     const { password_hash, ...profile } = record;
-    signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
+    await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول بحسابك أولاً." }));
   api.post("/profile/avatar", route(async(req,res)=>{
@@ -188,6 +195,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
   }));
   require("./progression").installProgression(api, { route, fail, limited, notify });
   require("./community").install(api,{route,fail,limited,notify});
+  installPact(api,{route,fail,limited,notify});
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

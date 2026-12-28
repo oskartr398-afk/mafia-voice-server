@@ -167,7 +167,11 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
   const dossier=await api(server.origin,"players/"+bid,a.cookie);
   assert.equal(dossier.name,"Sara1");
-  assert.deepEqual(dossier.profile,{xp:0,wins:0,losses:0,royalVip:false,avatar:null,frameStyle:"classic",family:null});
+  const {pact:dossierPact,...oldDossier}=dossier.profile;
+  assert.deepEqual(oldDossier,{xp:0,wins:0,losses:0,royalVip:false,avatar:null,frameStyle:"classic",family:null});
+  assert.equal(dossierPact.tier,0);
+  assert.equal(dossierPact.maxTier,25);
+  assert.equal((await api(server.origin,"me",a.cookie)).profile.pact.tier,0);
   assert.ok(!("password_hash" in dossier)&&!("login_name" in dossier)&&!("role" in dossier));
   await api(server.origin,"players/"+bid,null,undefined,401);
   await api(server.origin,"profile/avatar",a.cookie,{avatar:"<script>"},400);
@@ -322,7 +326,16 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
     assert.equal(profile.xp, i === mafia ? 15 : 50);
     assert.equal(profile.wins, i === mafia ? 0 : 1);
     assert.equal(profile.losses, i === mafia ? 1 : 0);
+    assert.equal(profile.pact.tier,1);
+    assert.equal(profile.pact.points,i===mafia?10:15);
   }
+  const pact=await api(server.origin,"pact",a.cookie);
+  assert.equal(pact.rewards.length,25);
+  assert.equal(pact.tier,1);
+  const claimed=await api(server.origin,"pact/claim",a.cookie,{season:pact.season,tier:1});
+  assert.equal(claimed.reward,25);
+  await api(server.origin,"pact/claim",a.cookie,{season:pact.season,tier:1},409);
+  assert.equal((await api(server.origin,"me",a.cookie)).profile.xp,(mafia===0?15:50)+25);
   await api(server.origin, "logout", b.cookie, {}, 204);
   assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
 });
