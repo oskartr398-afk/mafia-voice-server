@@ -467,16 +467,21 @@ function resolveNight(room) {
   const mafiaTarget=ranked.length && (!ranked[1]||ranked[0][1]!==ranked[1][1]) ? ranked[0][0] : null;
   const doctorTarget=actions.find(([pid,a])=>player(room,pid).role==="doctor"&&a.type==="protect")?.[1].targetId;
   const citizenShot=actions.find(([pid,a])=>player(room,pid).role==="citizen_sniper"&&a.type==="citizen_shot");
-  if(room.matchStats)matchStats.night(room,actions,mafiaTarget,doctorTarget,citizenShot);
+  // One elimination slot per night. The single-use town sniper shot has
+  // priority; otherwise resolve the Mafia attack.
+  const shooter=citizenShot?player(room,citizenShot[0]):null;
+  const shotTarget=citizenShot?player(room,citizenShot[1].targetId):null;
+  const shotVictim=citizenShotVictims(shooter,shotTarget)[0]||null;
+  const saved=!!mafiaTarget&&mafiaTarget===doctorTarget;
+  const mafiaVictim=!shotVictim&&mafiaTarget&&!saved?player(room,mafiaTarget):null;
+  const victim=shotVictim||mafiaVictim;
+  if(room.matchStats)matchStats.night(room,actions,(saved||mafiaVictim)?mafiaTarget:null,doctorTarget,shotVictim?citizenShot:null);
   const outcomes=[];
-  if(mafiaTarget&&mafiaTarget===doctorTarget)outcomes.push("نجح الطبيب في إنقاذ ضحية المافيا.");
-  else if(mafiaTarget){const victim=player(room,mafiaTarget);victim.alive=false;victim.micOn=false;outcomes.push("مع شروق الشمس، خرج "+victim.name+" من اللعبة بسبب ضربة المافيا.");}
-  else if(ranked.length>1)outcomes.push("لم تتفق المافيا على هدف.");
-  if(citizenShot){
-    const shooter=player(room,citizenShot[0]),target=player(room,citizenShot[1].targetId),victims=citizenShotVictims(shooter,target);
-    for(const victim of victims){victim.alive=false;victim.micOn=false;victim.cameraOn=false;}
-    if(victims.length)outcomes.push(isMafia(target)?"أصاب قناص الصالحين أحد أفراد المافيا، فأُقصي "+target.name+" من اللعبة.":"أخطأ قناص الصالحين هدفه، فأُقصي "+shooter.name+" و"+target.name+" من اللعبة.");
-  }
+  if(saved)outcomes.push("نجح الطبيب في إنقاذ ضحية المافيا.");
+  else if(!mafiaTarget&&ranked.length>1)outcomes.push("لم تتفق المافيا على هدف.");
+  if(victim){victim.alive=false;victim.micOn=false;victim.cameraOn=false;}
+  if(shotVictim)outcomes.push(isMafia(shotTarget)?"أصاب قناص الصالحين أحد أفراد المافيا، فأُقصي "+shotVictim.name+" من اللعبة.":"أخطأ قناص الصالحين هدفه، فأُقصي "+shooter.name+" وحده من اللعبة.");
+  else if(mafiaVictim)outcomes.push("مع شروق الشمس، خرج "+mafiaVictim.name+" من اللعبة بسبب ضربة المافيا.");
   const result=outcomes.join(" ")||"مرّ الليل دون إقصاء أي لاعب.";
   note(room,result);
   room.silencedId=actions.find(([pid,a])=>player(room,pid).role==="silencer"&&a.type==="silence")?.[1].targetId||null;
@@ -521,7 +526,7 @@ function advanceDefense(room){
 }
 function finishBallot(room,target,count,message){
   if(room.matchStats)matchStats.ballot(room,target,countVotes(room),true);
-  if(target?.alive){target.alive=false;target.micOn=false;room.refereeNotice="تم إخراج "+target.name+" من المدينة ("+count+" صوت).";}
+  if(target?.alive){target.alive=false;target.micOn=false;target.cameraOn=false;room.refereeNotice="تم إخراج "+target.name+" من المدينة ("+count+" صوت).";}
   else room.refereeNotice=message||"لم يُطرد أحد.";
   note(room,room.refereeNotice);
   room.defenseCandidates=[];room.defenseQueue=[];room.voteCandidates=null;room.defenseCounts={};room.nextBallotStage=null;

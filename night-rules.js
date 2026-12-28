@@ -11,9 +11,9 @@ function nightActors(room,stage=room.nightStep){
   if(stage==="citizen_shot")return eligible.filter(p=>p.role==="citizen_sniper"&&!room.shotsUsed?.[p.id]);
   return [];
 }
-// A mistaken town shot eliminates both the shooter and the target.
+// A mistaken town shot eliminates only the shooter: each night has one elimination slot.
 function citizenShotVictims(shooter,target){
   if(shooter?.role!=="citizen_sniper"||!target)return [];
-  return isMafia(target)?[target]:[shooter,target];
+  return isMafia(target)?[target]:[shooter];
 }
 module.exports={isMafia,nightActors,citizenShotVictims};
