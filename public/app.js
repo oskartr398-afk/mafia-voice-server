@@ -72,9 +72,10 @@
         if (msg.type === "room_state") { if(room?.id!==msg.room.id){roleRevealKey="";resetMedia();closeRoomUtility();social.closePlayerProfile("room");} room = msg.room; mediaReady=true; reconnectDelay=1000; localStorage.setItem(roomKey(),room.id); showRoom(); render(); }
         if (msg.type === "world_state") { renderWorld(msg.world); if (refreshTimer) finishWorldRefresh(true); }
         if (msg.type === "pong") { const ms=Math.max(0,Math.round(performance.now()-Number(msg.clientSentAt||0))); $("serverPing").textContent="PING "+ms+" ms"; $("hubPing").textContent=ms+" ms"; $("hubPing").classList.toggle("ping-good",ms<100); $("hubPing").classList.toggle("ping-high",ms>=180); }
-        if (msg.type === "error") { $("nightCurtain").hidden=true; if(room&&room.phase==="night"&&!room.nightVisible)$("nightCurtain").hidden=false; if (String(msg.message).includes("الغرفة غير موجودة")) { resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
+        if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;localStorage.removeItem(roomKey());$("roomCode").value="";$("roomView").classList.add("hidden");$("welcomeView").classList.add("hidden");$("appDashboard").classList.add("hidden");$("homeView").classList.remove("hidden");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); $("appDashboard").classList.add("hidden"); $("homeView").classList.remove("hidden"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
+            setNightCurtainVisible(false);
             resetMedia();
             room=null;localStorage.removeItem(roomKey());
             $("remoteAudio").replaceChildren();$("roomCode").value="";
@@ -481,9 +482,7 @@
     renderActions(me);
     const speak=canSpeak();
     updateCameraUI();
-    const curtain=$("nightCurtain");curtain.hidden=room.phase!=="night"||room.nightVisible;if(!curtain.hidden)closeRoomUtility();
-    $("nightCurtainText").textContent=room.nightIntro?"يتم تعريف المافيا على بعضها":"المدينة نائمة · انتظر دورك";
-    $("nightCurtainRole").textContent=roleInfo[room.myRole]?.[1]||"";
+    renderNightCurtain(room);
     if(!speak){holdingTalk=false;micOn=false;window.MafiaAudio?.mic(false);localMicStream?.getAudioTracks().forEach(t=>t.enabled=false);$("pushToTalk").classList.remove("pressed");refreshSenders();}
     $("pushToTalk").disabled = !speak;
     $("chatInput").disabled = !me || (!me.alive && room.phase!=="ended") || ["night","day"].includes(room.phase) || room.phase==="discussion"&&!room.canSpeak || room.phase==="defense"&&!room.canDefendText;
@@ -594,7 +593,25 @@
   $("playersGrid").addEventListener("load",e=>{if(e.target.classList?.contains("aq-seat-photo"))e.target.classList.add("loaded");},true);
   $("playersGrid").addEventListener("click",e=>{const seat=e.target.closest("[data-player]");if(seat)tapRoomSeat(seat.dataset.player);});
   $("playersGrid").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const seat=e.target.closest("[data-player]");if(seat){e.preventDefault();tapRoomSeat(seat.dataset.player);}}});
-  $("nightCurtainLeave").onclick=()=>$("leaveBtn").click();
+  function setNightCurtainVisible(visible){
+    $("nightCurtain").hidden=!visible;
+    $("roomView").inert=!!visible;
+  }
+  function renderNightCurtain(state){
+    const waiting=state.phase==="night"&&!state.nightVisible;
+    setNightCurtainVisible(waiting);
+    if(!waiting)return;
+    closeRoomUtility();
+    const title=state.nightIntro?"يتم تعريف المافيا على بعضها":"المدينة نائمة · انتظر دورك";
+    const content=$("nightCurtainText");
+    if(content.dataset.aqNightText!==title){content.dataset.aqNightText=title;content.textContent=title;}
+    const info=roleInfo[state.myRole];
+    $("nightCurtainRoleCard").hidden=!info;
+    const role=$("nightCurtainRole");
+    const name=info?.[1]||"";
+    if(role.dataset.aqNightRole!==name){role.dataset.aqNightRole=name;role.textContent=name;}
+    $("nightCurtainRoleIcon").textContent=info?.[0]||"";
+  }
   function renderReferee(me){
     const stages={lobby:["بانتظار اللاعبين","تحتاج الغرفة إلى ستة لاعبين متصلين على الأقل. المضيف يبدأ المباراة."],
       night:["الجولة "+room.round+" · حلّ الليل","أصحاب الأدوار الخاصة ينفذون مهامهم سراً. الحكم ينهي الليل عند اكتمال المهام أو انتهاء الوقت."],
@@ -973,7 +990,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();$("nightCurtain").hidden=true;stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
+  $("leaveBtn").addEventListener("click",()=>{closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;localStorage.removeItem(roomKey());$("roomView").classList.add("hidden");$("homeView").classList.remove("hidden");});
   $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
@@ -1096,7 +1113,8 @@
     const oldSocket = ws; ws = null; connecting = null;
     if (oldSocket) oldSocket.close();
     resetMedia();
-    room = null; 
+    room = null;
+    setNightCurtainVisible(false);
     $("remoteAudio").replaceChildren();
     $("connectionLabel").textContent = "غير متصل";
     $("connectionLabel").previousElementSibling.classList.remove("on");

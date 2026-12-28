@@ -13,8 +13,37 @@
 
 .aq-referee-name #refereeClock{margin-inline-start:auto;direction:ltr;font-variant-numeric:tabular-nums;padding:3px 7px;border-radius:6px;border:1px solid #536a7c;color:#b9edff;background:#0a1a29}
 #nightCurtain[hidden]{display:none!important}
-#nightCurtain{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#15263d,#070a13 60%);color:#c4d9eb;text-align:center;padding:24px}
-#nightCurtain img{width:120px;height:120px;border-radius:22px;object-fit:cover;border:1px solid #b4a16e;box-shadow:0 0 36px #b3a06e30}#nightCurtain h2{font-size:21px;color:#f2d69e;margin:0}#nightCurtain p{font-size:13px;color:#8fa7bb}#nightCurtain button{color:#e4b9b9;background:#111c2c;border:1px solid #61414d;padding:9px 18px;border-radius:10px}
+#nightCurtain{position:fixed;inset:0;z-index:99;isolation:isolate;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;padding:calc(76px + env(safe-area-inset-top,0px)) clamp(20px,6vw,46px) calc(26px + env(safe-area-inset-bottom,0px));background:#050b15;color:#dcebf4;text-align:center;box-sizing:border-box}
+#nightCurtain .aq-night-scene{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#060b14a6 0%,#060c16b8 32%,#060c16f0 67%,#030810 100%),radial-gradient(ellipse at 50% 30%,#0a567540,transparent 56%),url('/cinema/city.webp') center 15%/cover no-repeat;box-shadow:inset 0 0 100px #01050d99}
+#nightCurtain .aq-night-inner{width:min(100%,410px);display:flex;flex-direction:column;align-items:center;gap:23px;margin:auto;position:relative}
+#nightCurtain .aq-night-art{width:clamp(120px,34vw,158px);aspect-ratio:1;position:relative;display:grid;place-items:center;margin:0 auto 3px;border-radius:50%;border:1px solid #a994635e;box-shadow:0 0 42px #37b8f11c,inset 0 0 36px #53cbf019;background:radial-gradient(circle,#163650a8 0%,#0a152a73 48%,#050d1b99 71%)}
+#nightCurtain .aq-night-orbit{position:absolute;inset:8px;border-radius:50%;border:1px dashed #84d9ee50;animation:aq-night-orbit 32s linear infinite}
+#nightCurtain .aq-night-orbit:after{content:"";position:absolute;top:7%;left:13%;width:6px;height:6px;border-radius:50%;background:#b8f5ff;box-shadow:0 0 13px 3px #4de1ff}
+#nightCurtain .aq-night-moon{position:relative;width:45%;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,#fff3cc,#bca76f);box-shadow:0 0 25px #eed9aa40;transform:rotate(-25deg)}
+#nightCurtain .aq-night-moon:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;top:-21%;left:29%;background:#10263c;box-shadow:-3px 4px 14px #0b1c34aa}
+#nightCurtain .aq-night-art>i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c5f7ff;box-shadow:0 0 7px #72e9ff;animation:aq-night-twinkle 3s ease-in-out infinite}
+#nightCurtain .aq-night-art>i:nth-of-type(1){top:28%;right:28%}#nightCurtain .aq-night-art>i:nth-of-type(2){top:38%;right:20%;animation-delay:.65s}#nightCurtain .aq-night-art>i:nth-of-type(3){top:19%;right:37%;animation-delay:1.25s}
+#nightCurtain .aq-night-message{display:grid;justify-items:center;gap:13px;width:100%}
+#nightCurtain .aq-night-label{display:flex;align-items:center;gap:12px;color:#86eafa;font-size:13px;line-height:1.4}
+#nightCurtain .aq-night-label span{width:31px;height:1px;background:linear-gradient(90deg,transparent,#58bacb)}
+#nightCurtain .aq-night-label span:last-child{transform:rotate(180deg)}
+#nightCurtain h2{font-size:clamp(22px,6.5vw,30px);font-weight:800;line-height:1.45;color:#f2d79b;text-shadow:0 3px 24px #e7c37a33;margin:0;text-wrap:balance}
+#nightCurtain p{font-size:14px;line-height:1.65;color:#b6c8d7;margin:0;max-width:31ch}
+#nightCurtain .aq-night-dots{display:flex;gap:7px;direction:ltr;align-items:center;height:10px}
+#nightCurtain .aq-night-dots i{width:6px;height:6px;border-radius:50%;background:#56d5ea;animation:aq-night-pulse 1.5s ease-in-out infinite;box-shadow:0 0 10px #57dff577}
+#nightCurtain .aq-night-dots i:nth-child(2){animation-delay:.2s}#nightCurtain .aq-night-dots i:nth-child(3){animation-delay:.4s}
+#nightCurtain .aq-night-role{width:100%;max-width:340px;box-sizing:border-box;display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid #b99e5d79;border-radius:16px;background:linear-gradient(115deg,#102738e8,#101823f2);box-shadow:0 14px 36px #0006,inset 0 1px #dcbd7a1a;text-align:start}
+#nightCurtain #nightCurtainRoleIcon{width:46px;height:46px;flex:0 0 46px;border:1px solid #69d3df6b;border-radius:12px;display:grid;place-items:center;background:#11293b;color:#9af2ff;font-size:26px;text-shadow:0 0 13px #6ae6fa55}
+#nightCurtain .aq-night-role>div{display:grid;gap:4px;flex:1;min-width:0}
+#nightCurtain .aq-night-role small{font-size:12px;color:#acbccb}
+#nightCurtain #nightCurtainRole{font-size:19px;line-height:1.4;color:#f1d69a;overflow-wrap:anywhere}
+#nightCurtain .aq-night-role-lock{position:relative;width:13px;height:11px;margin-inline:4px;flex:0 0 13px;border:1px solid #a9c6d2;border-radius:3px;opacity:.7}
+#nightCurtain .aq-night-role-lock:before{content:"";position:absolute;left:2px;right:2px;top:-8px;height:8px;border:1px solid #a9c6d2;border-bottom:0;border-radius:6px 6px 0 0}
+#nightCurtain button{min-height:44px;color:#ddc58f;background:#0a1524;border:1px solid #8e784b88;padding:10px 22px;border-radius:12px;font:inherit;font-size:13px;box-shadow:none;cursor:pointer}
+#nightCurtain button:focus-visible{outline:2px solid #7beaff;outline-offset:3px}
+@keyframes aq-night-orbit{to{transform:rotate(360deg)}}@keyframes aq-night-twinkle{0%,100%{opacity:.3}50%{opacity:1}}@keyframes aq-night-pulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+@media(max-height:590px){#nightCurtain{padding-top:68px;padding-bottom:18px}#nightCurtain .aq-night-inner{gap:12px}#nightCurtain .aq-night-art{width:84px}#nightCurtain .aq-night-message{gap:7px}#nightCurtain h2{font-size:20px}#nightCurtain .aq-night-role{padding:8px 12px}#nightCurtain #nightCurtainRoleIcon{width:34px;height:34px;flex-basis:34px;font-size:20px}}
+@media(prefers-reduced-motion:reduce){#nightCurtain .aq-night-orbit,#nightCurtain .aq-night-art>i,#nightCurtain .aq-night-dots i{animation:none}}
 #roomView .aq-seat-target{cursor:pointer!important;outline:2px solid #68dcff!important;outline-offset:2px;box-shadow:0 0 14px #68dcff62!important}
 #roomView .aq-seat-selected{outline:2px solid #ffd36c!important;box-shadow:0 0 18px #ffd36c72!important}
 #roomView .aq-speaker{outline:3px solid #63fcb7!important;box-shadow:0 0 20px #44efaa86!important}
