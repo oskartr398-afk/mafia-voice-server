@@ -24,16 +24,19 @@ test("each play and room destination has a single independent purpose",()=>{
  assert.match(rooms,/id="worldRooms"/);assert.match(rooms,/id="refreshWorldBtn"/);assert.match(rooms,/id="openPrivateRoomBtn"/);assert.match(rooms,/id="openJoinRoomBtn"/);
  const nav=markup.slice(markup.indexOf('<nav class="hub-nav"'),markup.indexOf('id="hubHomePage"'));
  assert.match(nav,/data-hub-page="communityPage"/);
+ assert.doesNotMatch(nav,/data-hub-page="worldPlayPage"/);
+ const home=markup.slice(markup.indexOf('id="hubHomePage"'),markup.indexOf('id="profilePage"'));
+ assert.match(home,/id="openLobbyBtn"/);assert.doesNotMatch(home,/data-hub-page="worldPlayPage"|id="resumeRoomBtn"/);assert.match(play,/id="resumeRoomBtn"/);
 });
 test("mode-specific setup and back buttons preserve the matching destination",()=>{
  const {el}=harness(),pages=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage"];
- const nav=pages.filter(p=>["hubHomePage","worldPlayPage","communityPage","globalChatPage","friendsPage"].includes(p)).map(p=>{const e=new Node();e.dataset.hubPage=p;e.classes.add("hub-nav-item");return e;});
+ const nav=pages.filter(p=>["hubHomePage","communityPage","globalChatPage","friendsPage"].includes(p)).map(p=>{const e=new Node();e.dataset.hubPage=p;e.classes.add("hub-nav-item");return e;});
  const visits=[],ctx={$:el,document:{querySelectorAll:()=>nav},window:{scrollTo(){},AquaCommunity:{visit:(...args)=>visits.push(["community",...args])}},renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit:(...args)=>visits.push(["progression",...args])},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
  const src=app.slice(app.indexOf("  function setHubPage("),app.indexOf('  $("resumeRoomBtn").addEventListener'));
  vm.runInNewContext(src,ctx);
  el("openLobbyBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"worldPlayPage");
  el("openPrivateRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,false);assert.equal(el("setupJoinPanel").hidden,true);assert.equal(el("setupTrainingPanel").hidden,true);
- el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="worldPlayPage").classes.has("active"),true);
+ el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="hubHomePage").classes.has("active"),true);
  el("openJoinRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);
  el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");
  el("openTrainingSetupBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupTrainingPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,true);

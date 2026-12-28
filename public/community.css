@@ -21,7 +21,7 @@
 .aq-community-announcement{margin:8px 0;padding:10px 12px;border:1px solid #b98d50;border-radius:10px;background:#231d19;color:#fbe2af;text-align:start}
 .aq-community-announcement p{margin:5px 0 0;color:#f0e7db;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .hub-quick-grid .feature-community{background:radial-gradient(ellipse at 50% 15%,#69522f66,transparent 80%),linear-gradient(150deg,#0a1f2e,#20111b)}
-.hub-quick-grid:has(.feature-community){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.hub-quick-grid:has(.feature-community){grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .hub-quick-grid .feature-community b{font-size:clamp(10px,3.1vw,15px)}
 .aq-spectator{padding:7px;border:1px solid #448d9f;border-radius:8px;background:#112935;color:#a4eeff;text-align:center;font-size:12px}
 #matchSummaryBtn{width:100%;margin:5px 0}
