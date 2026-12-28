@@ -48,4 +48,9 @@ function buildNightReport(round,{mafia,mafiaSeat,doctor,shot,shotSeat,victims=[]
  else add("no_elimination");
  return {round,steps,durationMs:steps.reduce((sum,step)=>sum+step.durationMs,0)};
 }
-module.exports={isMafia,nightActors,citizenShotVictims,buildNightReport};
+function buildBallotReport(round,seat,votes){
+ const text="تم إقصاء اللاعب في المقعد رقم "+recapWords[seat]+".";
+ const step={key:"elimination",text,seat,spinMs:1800,durationMs:6200,votes};
+ return {round,kind:"ballot",steps:[step],durationMs:step.durationMs};
+}
+module.exports={isMafia,nightActors,citizenShotVictims,buildNightReport,buildBallotReport};

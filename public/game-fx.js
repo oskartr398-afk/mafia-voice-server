@@ -8,7 +8,7 @@ window.createMafiaGameFx=function(){
  const view=document.getElementById("roomView"),banner=document.getElementById("aqRoundBanner"),pref=document.getElementById("refereeVoicePreference");
  let ctx=null,previous=null,bannerTimer=0,voiceEpoch=0,voiceSource=null,active=false,countKey="",countLast=null,contextKey="",effectEpoch=0,voicePriority=0;
  const cache=new Map(),fxSources=new Set();
- let recapRoom=null,recapKey="",recapTimer=0,recapSpoken=-1,recapStamped=-1,recapStep=-1,dynamicVoice=false;
+ let recapRoom=null,recapKey="",recapTimer=0,recapSpoken=-1,recapStamped=-1,recapStep=-1,dynamicVoice=false,voiceDone=null;
  const recapLine=document.getElementById("aqNightRecapLine"),grid=document.getElementById("playersGrid");
  let nativePlugin=null;
  const nativeReferee=()=>{const cap=window.Capacitor;if(!cap?.isPluginAvailable?.("AquaReferee"))return null;return nativePlugin||(nativePlugin=cap.Plugins?.AquaReferee||cap.registerPlugin?.("AquaReferee"));};
@@ -31,7 +31,7 @@ window.createMafiaGameFx=function(){
  document.addEventListener("keydown",unlock);
  function stopVoice(){
    voiceEpoch++;voicePriority=0;window.MafiaAudio?.voice(false);
-   if(dynamicVoice){dynamicVoice=false;try{window.speechSynthesis?.cancel();nativeReferee()?.stop()?.catch(()=>{});}catch{}}if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
+   if(dynamicVoice){dynamicVoice=false;try{window.speechSynthesis?.cancel();nativeReferee()?.stop()?.catch(()=>{});}catch{}const done=voiceDone;voiceDone=null;done?.();}if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
    // Only cancel our own prerecorded voice. No microphone or peer audio is touched.
  }
  function stopEffects(){effectEpoch++;for(const src of fxSources){try{src.stop();}catch{}}fxSources.clear();}
@@ -52,14 +52,22 @@ window.createMafiaGameFx=function(){
    const m=/^(turn|out)([1-9]|1[0-2])$/.exec(key);
    return m?[m[1],Number(m[2])-1]:null;
  }
+ function cueText(key){
+   const phase={night:"حل الليل على المدينة.",day:"أشرقت الشمس.",vote:"بدأ التصويت.",revote:"بدأت إعادة التصويت.",defense:"حان وقت الدفاع.",town:"انتصر أهل المدينة.",mafia:"انتصرت المافيا.",elimination:"تم إقصاء اللاعب.",five:"خمسة",four:"أربعة",three:"ثلاثة",two:"اثنان",one:"واحد"};
+   if(Object.hasOwn(phase,key))return phase[key];
+   const m=/^(turn|out)([1-9]|1[0-6])$/.exec(key);
+   const words=["","واحد","اثنين","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثني عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر"];
+   return m?(m[1]==="turn"?"دور الحديث للمقعد رقم ":"تم إقصاء المقعد رقم ")+words[Number(m[2])]+".":null;
+ }
  async function say(keys,priority=1){
    if(!visible()||!voiceOn()||!ctx||voicePriority>priority)return;
    stopVoice();voicePriority=priority;window.MafiaAudio?.voice(true);const epoch=voiceEpoch;
    for(const key of keys){
-     const info=cue(key);if(!info)continue;
+     const info=cue(key);
+     if(!info){const line=cueText(key);if(line)await speakText(line,epoch);if(epoch!==voiceEpoch)return;continue;}
      const [name,slot]=info,b=await getBuffer(name);
      if(epoch!==voiceEpoch||!visible()||!voiceOn()||ctx.state!=="running"){if(epoch===voiceEpoch){voicePriority=0;window.MafiaAudio?.voice(false);}return;}
-     if(!b)continue;
+     if(!b){const line=cueText(key);if(line)await speakText(line,epoch);if(epoch!==voiceEpoch)return;continue;}
      const start=slot*4, duration=Math.min(durations[name][slot],b.duration-start);
      if(duration<=0)continue;
      await new Promise(resolve=>{try{
@@ -77,29 +85,34 @@ window.createMafiaGameFx=function(){
    if(recapTimer){clearInterval(recapTimer);recapTimer=0;}
    if(recapRoom)stopVoice();
    recapRoom=null;recapKey="";recapSpoken=-1;recapStamped=-1;recapStep=-1;clearRecapLights();
-   if(recapLine){recapLine.hidden=true;recapLine.textContent="";delete recapLine.dataset.recapText;}
+   if(recapLine){recapLine.hidden=true;recapLine.textContent="";delete recapLine.dataset.recapText;delete recapLine.dataset.outcome;}if(grid)delete grid.dataset.recapOutcome;
+ }
+ function speakText(text,epoch){
+   return new Promise(resolve=>{
+     dynamicVoice=true;
+     const current=()=>epoch===voiceEpoch&&visible()&&voiceOn();
+     const finish=()=>{if(voiceDone===finish){voiceDone=null;dynamicVoice=false;}resolve();};voiceDone=finish;
+     function browserSpeak(){
+       if(!current()){finish();return;}
+       const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;
+       if(!synth||!Utterance){finish();return;}
+       try{
+         const utterance=new Utterance(text);utterance.lang="ar";utterance.rate=.98;utterance.pitch=.92;utterance.volume=.93;
+         const voices=synth.getVoices?.()||[],arabic=voices.find(v=>/^ar(?:[-_]|$)/i.test(v.lang));
+         if(voices.length&&!arabic){finish();return;}if(arabic)utterance.voice=arabic;
+         utterance.onend=finish;utterance.onerror=finish;synth.speak(utterance);
+       }catch{finish();}
+     }
+     const native=nativeReferee();
+     if(native?.speak)native.speak({text}).then(result=>{if(!current()){finish();return;}if(!result?.spoken)browserSpeak();else finish();}).catch(browserSpeak);
+     else browserSpeak();
+   });
  }
  function announceReport(step){
    if(!visible()||!voiceOn())return;
-   // Existing recorded eliminations cover seats 1–12 with the game's original voice.
    if(step.key==="elimination"&&step.seat>=1&&step.seat<=12){say(["out"+step.seat],4);return;}
-   stopVoice();const epoch=voiceEpoch;voicePriority=4;dynamicVoice=true;window.MafiaAudio?.voice(true);
-   const stillCurrent=()=>epoch===voiceEpoch&&visible()&&voiceOn()&&!!recapRoom;
-   function finish(){if(epoch===voiceEpoch){dynamicVoice=false;voicePriority=0;window.MafiaAudio?.voice(false);}}
-   function browserSpeak(){
-     if(!stillCurrent()){finish();return;}
-     const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;
-     if(!synth||!Utterance){finish();return;}
-     try{
-       const utterance=new Utterance(step.text);utterance.lang="ar";utterance.rate=1.0;utterance.pitch=.92;utterance.volume=.93;
-       const voices=synth.getVoices?.()||[],arabic=voices.find(v=>/^ar(?:[-_]|$)/i.test(v.lang));
-       if(voices.length&&!arabic){finish();return;}if(arabic)utterance.voice=arabic;
-       utterance.onend=finish;utterance.onerror=finish;synth.speak(utterance);
-     }catch{finish();}
-   }
-   const native=nativeReferee();
-   if(native?.speak)native.speak({text:step.text}).then(result=>{if(!stillCurrent())return;if(!result?.spoken)browserSpeak();else finish();}).catch(browserSpeak);
-   else browserSpeak();
+   stopVoice();const epoch=voiceEpoch;voicePriority=4;window.MafiaAudio?.voice(true);
+   speakText(step.text,epoch).then(()=>{if(epoch===voiceEpoch){voicePriority=0;window.MafiaAudio?.voice(false);}});
  }
  function paintRecap(step,within){
    if(!grid)return;
@@ -128,16 +141,16 @@ window.createMafiaGameFx=function(){
    let cursor=0,index=0;
    for(;index<report.steps.length-1&&elapsed>=cursor+report.steps[index].durationMs;index++)cursor+=report.steps[index].durationMs;
    const step=report.steps[index],within=elapsed-cursor,ready=within>=(step.spinMs||0);
-   if(index!==recapStep){recapStep=index;stopVoice();}
+   if(index!==recapStep){recapStep=index;stopVoice();if(grid)grid.dataset.recapOutcome=step.key;if(recapLine)recapLine.dataset.outcome=step.key;}
    paintRecap(step,within);
-   const lineText=step.spinMs&&!ready?"جاري كشف المقعد المُقصى…":recapText(step);
+   const lineText=step.spinMs&&!ready?"جاري كشف المقعد المُقصى…":recapText(step)+(step.votes?" · "+step.votes+" صوت":"");
    if(recapLine){recapLine.hidden=false;if(recapLine.dataset.recapText!==lineText){recapLine.dataset.recapText=lineText;recapLine.textContent=lineText;}}
    if(step.spinMs&&ready&&recapStamped!==index){recapStamped=index;playFx("stamp",.35);}
    if(ready&&recapSpoken!==index){recapSpoken=index;if(within<step.durationMs-900)announceReport(step);}
  }
  function startRecap(room){
    const key=room.id+"|"+room.round+"|"+room.phaseEndsAt;
-   if(key!==recapKey){clearRecap();recapKey=key;recapRoom=room;show("day","أشرقت الشمس","نتائج الليلة","☀",1100);playFx("day",.25);recapTimer=setInterval(recapFrame,70);}
+   if(key!==recapKey){clearRecap();recapKey=key;recapRoom=room;if(room.nightReport?.kind==="ballot")show("vote","نتيجة التصويت الحاسم","إعلان المقعد","⚖",1100);else{show("day","أشرقت الشمس","نتائج الليلة","☀",1100);playFx("day",.25);}recapTimer=setInterval(recapFrame,70);}
    recapRoom=room;queueMicrotask(recapFrame);
  }
  function show(kind,title,subtitle="",icon="♠",duration=2100){
@@ -164,13 +177,13 @@ window.createMafiaGameFx=function(){
    // Only authoritative, newly public eliminations are announced, never predicted targets.
    // The recap already announced these victims before the server marked them out.
    const eliminated=old&&old.phase!=="recap"?room.players.filter(p=>!p.alive&&!old.dead.has(p.id)):[];
-   if(eliminated.length){playFx("stamp",.35);for(const p of eliminated)speech.push(p.seat>=1&&p.seat<=12?"out"+p.seat:"elimination");}
+   if(eliminated.length){playFx("stamp",.35);for(const p of eliminated)speech.push(p.seat>=1&&p.seat<=16?"out"+p.seat:"elimination");}
    if(room.phase==="discussion"&&room.speakerId&&(!old||old.speaker!==room.speakerId||old.phase!=="discussion")){
      const p=room.players.find(p=>p.id===room.speakerId);
-     if(p?.seat>=1&&p.seat<=12)speech.push("turn"+p.seat);
+     if(p?.seat>=1&&p.seat<=16)speech.push("turn"+p.seat);
    }
    if(room.phase==="defense"&&(!old||old.phase!=="defense"||old.speaker!==room.speakerId)){
-     if(!old||old.phase!=="defense")speech.push("defense");const p=room.players.find(p=>p.id===room.speakerId);if(p?.seat>=1&&p.seat<=12&&!(room.training&&p.bot&&speech.includes("defense")))speech.push("turn"+p.seat);
+     if(!old||old.phase!=="defense")speech.push("defense");const p=room.players.find(p=>p.id===room.speakerId);if(p?.seat>=1&&p.seat<=16&&!(room.training&&p.bot&&speech.includes("defense")))speech.push("turn"+p.seat);
    }
    if(room.phase==="day"&&(!old||old.phase!=="day"||old.ballot!==room.ballotStage)){
      speech.push(room.ballotStage>1?"revote":"vote");

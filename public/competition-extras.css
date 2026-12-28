@@ -1,0 +1,26 @@
+/* Compact extensions for existing sections; no duplicate navigation. */
+.aq-season-tier{border-color:#8f7147;box-shadow:inset 0 0 28px #d7b7740c}
+.aq-season-tier[data-tier="silver"]{border-color:#a5b8c5}.aq-season-tier[data-tier="gold"]{border-color:#d4ad5e}.aq-season-tier[data-tier="platinum"]{border-color:#9ee0c8}.aq-season-tier[data-tier="diamond"]{border-color:#7ddbff}.aq-season-tier[data-tier="legend"]{border-color:#e9a86f;box-shadow:inset 0 0 30px #ffaf5522}
+.aq-season-tier progress,.aq-conduct-score+progress{display:block;width:100%;height:8px;accent-color:#70d7e9;margin:8px 0}
+.aq-login-streak{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0;direction:ltr}
+.aq-login-streak i{display:grid;place-items:center;min-width:23px;aspect-ratio:1;border:1px solid #52707b;border-radius:5px;font-size:11px;font-style:normal;color:#9aaeb8}
+.aq-login-streak i[data-done="true"]{color:#07212c;border-color:#99dbe8;background:#79c9dc}
+.aq-login-streak i:last-child{border-color:#c6aa72}
+.aq-history-detail-btn{border:1px solid #5a8796;background:#16313c;color:#c0f5ff;border-radius:8px;padding:7px 9px;font-size:.78rem;min-height:36px;white-space:nowrap;cursor:pointer}
+.aq-history-mvp{color:#e7c989!important;font-weight:700}.aq-conduct-score{font-size:1.2rem;color:#85e3d5}
+.aq-reconnect-notice{padding:9px 12px;margin:5px 0;background:#102f41;border:1px solid #3ba8bd;border-radius:9px;color:#c6f2fa;text-align:center;font-size:.8rem}
+.aq-extra-dialog{max-width:min(440px,calc(100vw - 22px));width:calc(100% - 24px);border:1px solid #ad8b54;border-radius:17px;background:linear-gradient(145deg,#152936,#0b111c);color:#edf7fd}
+.aq-extra-dialog[open]{display:flex;flex-direction:column;gap:10px}.aq-extra-dialog>p{font-size:.82rem;color:#b8d1dc;margin:0 0 6px}
+#inviteFriendsList{display:grid;gap:8px;overflow:auto}.aq-invite-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #3b5363;border-radius:10px;background:#122432}
+.aq-invite-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.aq-invite-row button{padding:7px 12px;border-radius:8px;color:#baf3ff;border:1px solid #6ab7cb;background:#183b48;font-weight:700;min-height:36px}
+.aq-invite-row button:disabled{opacity:.5}.aq-extra-invite{display:grid;gap:12px;text-align:center;padding:10px}
+.aq-extra-invite>span{justify-self:center;width:40px;height:40px;color:#e3c28a}.aq-extra-invite strong{font-size:1.2rem;overflow-wrap:anywhere}
+.aq-extra-invite small{color:#a9bdc9}.aq-extra-invite button{min-height:44px}
+#playersGrid[data-recap-outcome="doctor_saved"]::before,#playersGrid[data-recap-outcome="mafia_protected"]::before{box-shadow:0 0 26px #5fdbc077,inset 0 0 24px #4cdcb933!important;border-color:#70dcb9!important}
+#playersGrid[data-recap-outcome="shot_hit"]::before{box-shadow:0 0 25px #91cfff77,inset 0 0 24px #2aa5e333!important;border-color:#75d0fc!important}
+#playersGrid[data-recap-outcome="shot_miss"]::before,#playersGrid[data-recap-outcome="mafia_success"]::before{box-shadow:0 0 28px #bf365c66,inset 0 0 22px #b62f4f22!important;border-color:#b94f69!important}
+.aq-night-recap-line[data-outcome="doctor_saved"],.aq-night-recap-line[data-outcome="mafia_protected"]{color:#a5efd4}
+.aq-night-recap-line[data-outcome="shot_miss"],.aq-night-recap-line[data-outcome="mafia_success"]{color:#ffb9c9}
+@media(max-width:380px){.aq-history-detail-btn{padding:5px;font-size:.72rem}.aq-login-streak{gap:2px}.aq-login-streak i{min-width:19px;font-size:10px}.aq-invite-btn{font-size:.72rem;padding:5px 6px!important}}
+@media(prefers-reduced-motion:reduce){#playersGrid[data-recap-outcome]::before{transition:none!important}}

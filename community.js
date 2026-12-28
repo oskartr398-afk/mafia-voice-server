@@ -5,6 +5,7 @@ const {publicIdFor,resolvePublicId}=require("./identity");
 const {isOwner}=require("./admin");
 const {cosmeticsFor}=require("./progression");
 const maskChat=require("./moderation");
+const {seasonTier}=require("./competition-extras");
 const ACHIEVEMENTS=[
  {key:"first",name:"أول انتصار",metric:"wins",required:1,xp:50},
  {key:"master",name:"العقل المدبر",metric:"wins",required:10,xp:250},
@@ -57,7 +58,7 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
   const priorRank=podium.rows.find(p=>p.id===id)?.rank||0;
   const podiumKey="podium:"+new Date(podium.start).toISOString();
   const seasonReward=priorRank?{rank:priorRank,xp:[800,500,300][priorRank-1],claimed:claims.has(podiumKey)}:null;
-  res.json({season:period.rows[0],seasonReward,myRank:leaders.rows.find(p=>p.id===id)?.rank||null,leaders:leaders.rows.filter(p=>p.rank<=30).map(p=>({rank:p.rank,name:p.name,publicId:publicIdFor(p.id),points:p.points,wins:p.wins,self:p.id===id})),clans:clans.rows.map(c=>({id:c.id,name:c.name,emblem:c.emblem,members:c.members,points:c.points})),membership:membership&&{id:membership.id,name:membership.name,emblem:membership.emblem,owner:membership.owner_id===id,members},achievements:ACHIEVEMENTS.map(a=>({...a,progress:metric[a.metric],claimed:claims.has(a.key),ready:metric[a.metric]>=a.required&&!claims.has(a.key)})),announcement:announcement.rows[0]||null,admin:isOwner(req.session.profile)});
+  res.json({season:period.rows[0],seasonReward,myRank:leaders.rows.find(p=>p.id===id)?.rank||null,myTier:seasonTier(leaders.rows.find(p=>p.id===id)?.points),leaders:leaders.rows.filter(p=>p.rank<=30).map(p=>({rank:p.rank,name:p.name,publicId:publicIdFor(p.id),points:p.points,wins:p.wins,tier:seasonTier(p.points),self:p.id===id})),clans:clans.rows.map(c=>({id:c.id,name:c.name,emblem:c.emblem,members:c.members,points:c.points})),membership:membership&&{id:membership.id,name:membership.name,emblem:membership.emblem,owner:membership.owner_id===id,members},achievements:ACHIEVEMENTS.map(a=>({...a,progress:metric[a.metric],claimed:claims.has(a.key),ready:metric[a.metric]>=a.required&&!claims.has(a.key)})),announcement:announcement.rows[0]||null,admin:isOwner(req.session.profile)});
  }));
  api.post("/community/clans",route(async(req,res)=>{
   const id=idof(req);limited("clan:"+id,8,60000);

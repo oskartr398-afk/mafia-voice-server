@@ -1,5 +1,6 @@
 const { pool } = require("./database");
 const { publicIdFor } = require("./identity");
+const DAILY_COINS=5,STREAK_BONUS=20;
 const rules = require("./public/progression-rules");
 const { STYLE_LEVELS, MAX_LEVEL, levelOf, availableStyle, cosmeticsFor, progressFor } = rules;
 const localNow="(now() AT TIME ZONE 'Asia/Dubai')";
@@ -16,7 +17,8 @@ const boundary=date=>"("+date+"::timestamp AT TIME ZONE 'Asia/Dubai')";
 function gameRange(r){return "NOT abandoned AND finished_at >= "+boundary("("+r.start+")")+" AND finished_at < "+boundary("("+endOf(r)+")");}
 function rewardState(p,key,r){
   const played=r.required?Number(p[key+"_games"])||0:0,claimed=Boolean(p[key+"_claimed"]);
-  return {key,xp:r.xp,required:r.required,played,claimed,ready:!claimed&&played>=r.required,day:p[key+"_day"],reset:p[key+"_reset"]};
+  const daily=key==="daily"?{streak:Number(p.daily_streak)||0,nextStreak:claimed?Number(p.daily_streak)||1:(Number(p.daily_streak)||0)+1,coins:DAILY_COINS,bonus:STREAK_BONUS}:{}; 
+  return {key,xp:r.xp,required:r.required,played,claimed,ready:!claimed&&played>=r.required,day:p[key+"_day"],reset:p[key+"_reset"],...daily};
 }
 function installProgression(api,{route,fail,limited,notify,database=pool}){
   api.get("/progression",route(async(req,res)=>{
@@ -25,9 +27,9 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
       database.query(`SELECT id,name,wins,losses,xp FROM aqua_players
         WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned
         ORDER BY wins DESC,xp DESC,id ASC LIMIT 100`),
-      database.query(`SELECT won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned FROM aqua_results
+      database.query(`SELECT game_id::text AS game_id,won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned,EXISTS(SELECT 1 FROM aqua_match_archive a WHERE a.game_id=aqua_results.game_id) AS archived FROM aqua_results
         WHERE player_id=$1 ORDER BY finished_at DESC NULLS LAST,game_id DESC LIMIT 50`,[id]),
-      database.query(`SELECT p.xp,
+      database.query(`SELECT p.xp, CASE WHEN p.daily_reward_date >= ${day}-1 THEN greatest(p.daily_reward_streak,1) ELSE 0 END AS daily_streak,
         ${Object.entries(REWARDS).map(([key,r])=>`COALESCE(p.${r.column}=${r.start},false) AS ${key}_claimed, (${r.start})::text AS ${key}_day, (${endOf(r)})::text AS ${key}_reset`).join(",\n")},
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.weekly)}) AS weekly_games,
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.monthly)}) AS monthly_games
@@ -39,19 +41,36 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
     res.json({leaderboard:leaderboard.rows.map((r,i)=>({rank:i+1,publicId:publicIdFor(r.id),name:r.name,wins:r.wins,losses:r.losses,xp:r.xp,level:levelOf(r.xp),frameStyle:cosmeticsFor(r).frameStyle,self:r.id===id})),
       history:history.rows,rewards,daily:rewards.daily,level:progress.level,maxLevel:MAX_LEVEL,progress,cosmetics:cosmeticsFor(p),styleLevels:STYLE_LEVELS});
   }));
+  api.get("/progression/history/:id",route(async(req,res)=>{
+    const id=req.session.profile.id,game=req.params.id;
+    limited("match-history:"+id,30,60000);
+    if(typeof game!=="string"||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(game))fail(400,"مباراة غير صالحة.");
+    const {rows}=await database.query(`SELECT a.summary FROM aqua_match_archive a
+      JOIN aqua_results r ON r.game_id=a.game_id AND r.player_id=$1
+      WHERE a.game_id=$2`,[id,game]);
+    if(!rows.length)fail(404,"هذا السجل غير متاح.");
+    res.json(rows[0].summary);
+  }));
   // The period and reward amounts are constants on the server, never user input.
   for(const [key,r] of Object.entries(REWARDS)){
     api.post("/progression/"+key,route(async(req,res)=>{
       const id=req.session.profile.id;limited(key+":"+id,15,60000);
       const requirement=r.required?`AND (SELECT count(*) FROM aqua_results WHERE player_id=p.id AND ${gameRange(r)}) >= $3`:"";
       const args=r.required?[id,r.xp,r.required]:[id,r.xp];
-      const result=await database.query(`UPDATE aqua_players p SET xp=p.xp+$2,${r.column}=${r.start}
+      const update=`UPDATE aqua_players p SET xp=p.xp+$2,${r.column}=${r.start}${key==="daily"?`,daily_reward_streak=CASE WHEN p.daily_reward_date=${day}-1 THEN greatest(p.daily_reward_streak,1)+1 ELSE 1 END`:""}
         WHERE p.id=$1 AND p.login_name IS NOT NULL AND NOT p.suspended AND p.${r.column} IS DISTINCT FROM ${r.start}
-        ${requirement} RETURNING p.xp,p.${r.column}::text AS day`,args);
+        ${requirement} RETURNING p.xp,p.${r.column}::text AS day${key==="daily"?",p.daily_reward_streak AS streak,p.id":""}`;
+      // The daily XP, streak and earned Aqua Coins commit together, including concurrent requests.
+      const sql=key==="daily"?`WITH claimed AS (${update}), coins AS (
+        INSERT INTO aqua_city_ledger(player_id,ref,delta)
+        SELECT id,'daily-login:'||day,${DAILY_COINS}+CASE WHEN streak%7=0 THEN ${STREAK_BONUS} ELSE 0 END FROM claimed
+        ON CONFLICT DO NOTHING RETURNING delta
+      ) SELECT claimed.*,coalesce((SELECT delta FROM coins),0)::int AS coins FROM claimed`:update;
+      const result=await database.query(sql,args);
       if(!result.rowCount)fail(409,r.required?"لم تكتمل مباريات المكافأة أو استلمتها سابقاً في هذه الفترة.":"استلمت مكافأة اليوم بالفعل. عُد غداً.");
       const row=result.rows[0],cosmetics=cosmeticsFor(row);
       notify(id,{type:"profile_changed",xp:row.xp,cosmetics});
-      res.json({xp:row.xp,day:row.day,reward:r.xp,progress:progressFor(row.xp),cosmetics});
+      res.json({xp:row.xp,day:row.day,reward:r.xp,progress:progressFor(row.xp),cosmetics,...(key==="daily"?{streak:row.streak||1,coins:row.coins||0}:{})});
     }));
   }
   // Old clients must not be able to equip arbitrary styles through the old API.

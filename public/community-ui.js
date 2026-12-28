@@ -147,11 +147,14 @@ function render(){
   navigation.append(current,overall);output.append(navigation);
   const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
   output.append(card("الموسم الشهري","ينتهي "+date+" · الفوز 3 نقاط، الخسارة نقطة، التدريب والانسحاب صفر."));
-  const mine=card("ترتيبك في الموسم",data.myRank?"#"+data.myRank:"لم تدخل الترتيب بعد.");mine.classList.add("aq-season-self");output.append(mine);
+  const tier=data.myTier;
+  const mine=card(tier?tier.name:"ترتيبك في الموسم",data.myRank?"المركز #"+data.myRank+" · "+tier?.points+" نقطة":"لم تدخل الترتيب بعد.");mine.classList.add("aq-season-self","aq-season-tier");
+  if(tier){mine.dataset.tier=tier.id;const bar=node("progress");bar.max=100;bar.value=tier.percent;bar.setAttribute("aria-label","تقدم رتبة الموسم");mine.append(bar,node("small",tier.next?"متبقي "+tier.remaining+" نقطة إلى "+tier.next.name:"وصلت إلى أعلى رتبة في الموسم."));}
+  output.append(mine);
   output.append(card("جوائز الموسم","المركز الأول 800 XP · الثاني 500 XP · الثالث 300 XP. تُستلم بعد نهاية الموسم."));
   if(data.seasonReward){const a=data.seasonReward,c=card("مكافأة الموسم السابق · المركز "+a.rank,a.xp+" XP");const b=button(a.claimed?"تم استلامها":"استلام المكافأة",()=>mutate("community/podium",{},"تم استلام جائزة الموسم."));b.disabled=a.claimed;c.append(b);output.append(c);}
   if(!data.leaders.length)output.append(card("لم تبدأ المنافسة بعد","العب مباراة حقيقية لتدخل الترتيب."));
-  for(const p of data.leaders){const c=card("#"+p.rank+"  "+p.name+(p.self?" · أنت":""),p.wins+" انتصار · "+p.points+" نقطة");output.append(c);}
+  for(const p of data.leaders){const c=card("#"+p.rank+"  "+p.name+(p.self?" · أنت":""),p.wins+" انتصار · "+p.points+" نقطة"+(p.tier?" · "+p.tier.name:""));output.append(c);}
  }else if(tab==="achievement"){
   for(const a of data.achievements){const c=card("✦ "+a.name,a.progress+" / "+a.required+" · "+a.xp+" XP");
    const bar=node("progress");bar.max=a.required;bar.value=Math.min(a.progress,a.required);bar.setAttribute("aria-label",a.name);c.append(bar);
@@ -178,13 +181,27 @@ function summary(room){
  spectator.hidden=!room?.spectator;btn.hidden=room?.phase!=="ended"||!room?.matchSummary;
  const key=room?.phase==="ended"&&room.matchSummary?room.id+"|"+room.round+"|"+JSON.stringify(room.matchSummary.players.map(p=>[p.id,p.role,p.score])):"";
  if(!key){roomKey="";if(dialog.open)dialog.close();return;}if(key===roomKey)return;roomKey=key;
- const s=room.matchSummary,content=$("matchSummaryContent");content.replaceChildren();
+ fillSummary(room.matchSummary,$("matchSummaryContent"));
+}
+function fillSummary(s,content){
+ content.replaceChildren();
  content.append(card(s.winner==="town"?"انتصار أهل المدينة":"انتصار المافيا",s.rounds+" جولات · "+(s.ranked?"مباراة تنافسية":"بدون نقاط")));
- if(s.mvp)content.append(card("♛ أفضل لاعب · MVP",s.mvp.name+" · "+(roleNames[s.mvp.role]||s.mvp.role)+" · "+s.mvp.score+" نقطة أداء"));
+ if(s.mvp)content.append(card("♛ أفضل لاعب · MVP",s.mvp.name+" · "+(roleNames[s.mvp.role]||s.mvp.role)+" · "+s.mvp.score+" نقطة أداء"+(s.ranked?" · +15 عملة أكوا":"")));
  for(const p of s.players){content.append(card("المقعد "+p.seat+" · "+p.name,(roleNames[p.role]||p.role)+" · "+p.score+" أداء · "+(p.left?"غادر":p.alive?"نجا":"مقصى")+" · تصويت صحيح "+p.correctVotes+" · إقصاء "+p.eliminations+" · إنقاذ "+p.saves));}
  content.append(node("h3","سجل المباراة"));
- for(const e of s.events){const labels={vote:"تصويت",save:"إنقاذ الطبيب",night:"إقصاء ليلي",shot:"طلقة ناجحة",mistake:"طلقة خاطئة"};const c=card("الجولة "+e.round+" · "+(labels[e.type]||e.type),e.seat?"المقعد "+e.seat+(e.targetSeat?" · المقعد "+e.targetSeat:""):"لم يُقصَ لاعب");if(e.type==="vote")for(const vote of e.votes)c.append(node("small","المقعد "+vote.seat+" ← "+(vote.target||"امتناع")));content.append(c);}
+ const detailed=new Set(s.events.filter(e=>e.type==="recap").map(e=>e.round));
+ for(const e of s.events){if(e.type==="recap"){content.append(card("الجولة "+e.round+" · إعلان الحكم",e.text));continue;}if(detailed.has(e.round)&&e.type!=="vote")continue;const labels={vote:"تصويت",save:"إنقاذ الطبيب",night:"إقصاء ليلي",shot:"طلقة ناجحة",mistake:"طلقة خاطئة"};const c=card("الجولة "+e.round+" · "+(labels[e.type]||e.type),e.seat?"المقعد "+e.seat+(e.targetSeat?" · المقعد "+e.targetSeat:""):"لم يُقصَ لاعب");if(e.type==="vote")for(const vote of e.votes)c.append(node("small","المقعد "+vote.seat+" ← "+(vote.target||"امتناع")));content.append(c);}
 }
+let archiveGeneration=0;
+const archiveDialog=$("archiveMatchDialog"),archiveContent=$("archiveMatchContent");
+async function openArchive(game){
+ if(!game)return;
+ const g=++archiveGeneration;archiveContent.replaceChildren(card("جاري تحميل سجل المباراة…"));if(!archiveDialog.open)archiveDialog.showModal();
+ try{const record=await req("progression/history/"+encodeURIComponent(game));if(g===archiveGeneration&&archiveDialog.open)fillSummary(record,archiveContent);}
+ catch(e){if(g===archiveGeneration&&archiveDialog.open)archiveContent.replaceChildren(card("السجل غير متاح",e.message));}
+}
+$("archiveMatchClose").onclick=()=>archiveDialog.close();
+archiveDialog.addEventListener("close",()=>{archiveGeneration++;archiveContent.replaceChildren();});
 $("matchSummaryBtn").addEventListener("click",()=>{$("matchSummaryDialog").showModal()});
 $("matchSummaryClose").addEventListener("click",()=>$("matchSummaryDialog").close());
 const reportDialog=$("directReportDialog");
@@ -200,5 +217,5 @@ $("directReportSend").onclick=async()=>{
  if(reportBusy)return;reportBusy=true;$("directReportSend").disabled=true;
  try{await req("community/report",{target:reportTarget,reason:$("directReportReason").value,body:$("directReportBody").value});$("directReportStatus").textContent="تم إرسال البلاغ للإدارة.";window.MafiaAudio?.cue("notice");}catch(e){$("directReportStatus").textContent=e.message;}finally{reportBusy=false;$("directReportSend").disabled=false;}
 };
-window.AquaCommunity={openReport,visit(on,destination){active=on;generation++;chatView=null;if(on){data=null;$("communityAdminTab").hidden=true;choose(destination||"families");load();}refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;noticeRequest=null;lastNoticeFetch=0;lastAnnouncement=0;$("communityAdminTab").hidden=true;output.replaceChildren();familyBadge(null);noticeTracker?.reset();$("aqAnnouncement").hidden=true;if(reportDialog.open)reportDialog.close();},summary};
+window.AquaCommunity={openReport,openArchive,visit(on,destination){active=on;generation++;chatView=null;if(on){data=null;$("communityAdminTab").hidden=true;choose(destination||"families");load();}refreshNotice();},reset(){active=false;generation++;chatView=null;data=null;roomKey="";noticeEpoch++;noticeRequest=null;lastNoticeFetch=0;lastAnnouncement=0;$("communityAdminTab").hidden=true;output.replaceChildren();familyBadge(null);noticeTracker?.reset();$("aqAnnouncement").hidden=true;if(reportDialog.open)reportDialog.close();if(archiveDialog.open)archiveDialog.close();},summary};
 })();

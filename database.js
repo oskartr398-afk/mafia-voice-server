@@ -2,6 +2,7 @@ const { Pool } = require("pg");
 const { resolvePublicId } = require("./identity");
 const { xpForLevel } = require("./public/progression-rules");
 const {eventMultiplier}=require("./city-rules");
+const {archiveSummary,recordFamilyPoints,backfillFamilyPoints,MVP_COINS}=require("./competition-extras");
 
 const ROOM_TTL = 6 * 60 * 60 * 1000;
 const pool = process.env.DATABASE_URL
@@ -79,6 +80,7 @@ async function initialize() {
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS daily_reward_date date;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS daily_reward_streak integer NOT NULL DEFAULT 0;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS weekly_reward_date date;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS monthly_reward_date date;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS frame_style text NOT NULL DEFAULT 'classic';
@@ -222,9 +224,27 @@ async function initialize() {
       CREATE TABLE IF NOT EXISTS aqua_abandons (game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(game_id,player_id));
       CREATE INDEX IF NOT EXISTS aqua_abandon_time ON aqua_abandons(player_id,created_at);
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS ranked_until timestamptz;
+      CREATE TABLE IF NOT EXISTS aqua_match_archive (
+        game_id uuid PRIMARY KEY, summary jsonb NOT NULL, finished_at timestamptz NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS aqua_family_points (
+        game_id uuid NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        clan_id uuid NOT NULL, clan_name text NOT NULL, emblem text NOT NULL,
+        finished_at timestamptz NOT NULL, points integer NOT NULL CHECK(points IN (1,3)),
+        PRIMARY KEY(game_id,player_id)
+      );
+      CREATE INDEX IF NOT EXISTS aqua_family_points_time ON aqua_family_points(finished_at,clan_id);
+      CREATE TABLE IF NOT EXISTS aqua_family_closed (week date PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS aqua_family_podium (
+        week date NOT NULL REFERENCES aqua_family_closed(week) ON DELETE CASCADE,
+        rank integer NOT NULL CHECK (rank BETWEEN 1 AND 3),clan_id uuid NOT NULL,name text NOT NULL,points integer NOT NULL,
+        PRIMARY KEY(week,rank),UNIQUE(week,clan_id)
+      );
+
 
     `);
     await client.query("ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS royal_vip boolean NOT NULL DEFAULT false");
+    await backfillFamilyPoints(client);
     await client.query(
       "UPDATE aqua_players SET royal_vip=true, xp=GREATEST(xp,$2) WHERE id=$1 AND login_name IS NOT NULL AND password_hash IS NOT NULL AND NOT royal_vip",
       ["AQ-CED3CC89", xpForLevel(45)]
@@ -288,6 +308,12 @@ async function saveRoom(snapshot, revision, remove) {
           xp=p.xp + (CASE WHEN r.abandoned THEN 0 WHEN r.won THEN 50 ELSE 15 END)*r.event_multiplier
       FROM recorded r WHERE p.id=r.player_id RETURNING p.id
     `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length,snapshot.matchSummary?.mvp?.id||null,eventMultiplier(snapshot.updatedAt)]);
+    const summary=archiveSummary(snapshot.matchSummary);
+    if(summary)await client.query("INSERT INTO aqua_match_archive(game_id,summary,finished_at) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[snapshot.gameId,summary,new Date(snapshot.updatedAt)]);
+    await recordFamilyPoints(client,snapshot.gameId);
+    const mvp=snapshot.matchSummary?.mvp?.id;
+    if(mvp)await client.query(`INSERT INTO aqua_city_ledger(player_id,ref,delta)
+      SELECT player_id,'mvp:'||game_id::text,$3 FROM aqua_results WHERE game_id=$1 AND player_id=$2 AND mvp AND NOT abandoned ON CONFLICT DO NOTHING`,[snapshot.gameId,mvp,MVP_COINS]);
     return result.rows.map(p => p.id);
   });
 }

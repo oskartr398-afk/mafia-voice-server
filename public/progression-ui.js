@@ -50,6 +50,8 @@
         symbol.setAttribute("aria-hidden","true");
         const details=text("div","","aq-reward-info");
         details.append(text("h3",rewardNames[key]),text("small",r.required?"أكمل "+r.required+" مباراة حقيقية":"سجّل حضورك اليوم"));
+        if(key==="daily"&&r.coins){const streak=r.streak||0;details.append(text("small","+"+r.coins+" عملة أكوا يومياً · سلسلة "+streak+" يوم"));const dots=text("div","","aq-login-streak");dots.setAttribute("aria-label","سلسلة الحضور "+streak+" يوم");for(let i=1;i<=7;i++){const d=text("i",String(i));d.dataset.done=String(i<=(streak?((streak-1)%7)+1:0));dots.append(d);}details.append(dots,text("small","اليوم السابع: +"+r.bonus+" عملة إضافية"));}
+
         const xp=text("b","+"+number(r.xp)+" XP","aq-reward-xp");
         top.append(symbol,details,xp);card.append(top);
         const target=r.required||1,done=r.required?Math.min(r.played,target):1;
@@ -104,7 +106,10 @@
         const detail=text("div","","aq-progress-detail");
         const info=[r.side?(r.side==="mafia"?"المافيا":"أهل المدينة"):null,r.player_count?r.player_count+" لاعب":null,r.rounds?"الجولة "+r.rounds:null].filter(Boolean).join(" · ");
         detail.append(text("b",info||"مباراة سابقة"),text("small",r.finished_at?new Date(r.finished_at).toLocaleString("ar",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"}):"التاريخ غير مسجّل"));
-        row.append(text("span",r.won?"🏆":"◈","aq-history-icon"),detail,text("strong",r.won?"انتصار":"خسارة",r.won?"aq-win-count":"aq-loss-count"));history.append(row);
+        if(r.mvp)detail.append(text("small","♛ نجم المباراة","aq-history-mvp"));
+        row.append(text("span",r.won?"🏆":"◈","aq-history-icon"),detail,text("strong",r.abandoned?"انسحاب":r.won?"انتصار":"خسارة",r.won?"aq-win-count":"aq-loss-count"));
+        if(r.archived&&r.game_id){const b=text("button","التفاصيل","aq-history-detail-btn");b.type="button";b.addEventListener("click",()=>window.AquaCommunity?.openArchive(r.game_id));row.append(b);}
+        history.append(row);
       }
       if(!history.children.length)history.append(text("p","لم تلعب مباريات حقيقية بعد.","aq-progress-note"));
       const progress=result.progress||rules.progressFor(getProfile()?.xp);
@@ -123,7 +128,7 @@
       try{
         const result=await request("/"+key,{});
         if(id!==getProfile()?.id)return;
-        notify("تمت إضافة "+number(result.reward)+" XP إلى حسابك.");
+        notify("تمت إضافة "+number(result.reward)+" XP"+(result.coins?" و"+result.coins+" عملة أكوا":"")+" إلى حسابك.");
         if(data?.rewards?.[key]){data.rewards[key].claimed=true;data.rewards[key].ready=false;showRewards(data.rewards);}
         if(result.progress)showProgress(result.progress);
         await refreshProfile();if(active)await load();

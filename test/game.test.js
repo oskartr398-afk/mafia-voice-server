@@ -323,6 +323,8 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   sockets[elder].send("vote",{targetId:accounts[mafia].profile.id,round:1,phase:"day",ballot:1});
   await sockets[elder].next(m=>m.type==="error");
   for(const [i,socket] of sockets.entries())socket.send("vote",i===mafia?{abstain:true,ballot:2}:{targetId:accounts[mafia].profile.id,ballot:2});
+  const ballotReveal=await sockets[0].next(state(r=>r.phase==="recap"&&r.nightReport?.kind==="ballot"));
+  assert.equal(ballotReveal.room.players.find(p=>p.id===accounts[mafia].profile.id).alive,true);
   const result=await sockets[0].next(state(r => r.phase === "ended" && r.winner === "town"));
   assert.ok(result.room.players.every(p=>p.revealedRole));
   assert.equal(result.room.phaseEndsAt,null);
@@ -338,8 +340,14 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
     assert.equal(profile.losses, i === mafia ? 1 : 0);
     assert.equal(profile.pact.points,(i===mafia?10:15)*mult);
     assert.equal(profile.pact.tier,require("../pact").progress(profile.pact.points).tier);
-    assert.equal(profile.city.coins,i===mafia?8:15);
+    assert.equal(profile.city.coins,(i===mafia?8:15)+(result.room.matchSummary?.mvp?.id===account.profile.id?15:0));
   }
+  const history=await api(server.origin,"progression",a.cookie);
+  assert.ok(history.history[0].archived);
+  const archive=await api(server.origin,"progression/history/"+history.history[0].game_id,a.cookie);
+  assert.equal(archive.winner,"town");assert.equal(archive.players.length,6);assert.ok(archive.players.every(p=>p.role&&!p.id));
+  const outsider=await api(server.origin,"register",null,{name:"ArchiveVisitor",password:"test-pass-123"});
+  await api(server.origin,"progression/history/"+history.history[0].game_id,outsider.cookie,undefined,404);
   const pact=await api(server.origin,"pact",a.cookie);
   assert.equal(pact.rewards.length,25);
   assert.ok(pact.tier>=1);
@@ -537,6 +545,20 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  assert.equal((await api(server.origin,"players/"+bid,a.cookie)).profile.city.reputation.respect,1);
  assert.equal((await api(server.origin,"city/watch",a.cookie)).peers[0].publicId,bid);
  await api(server.origin,"city/watch/"+bid,a.cookie,undefined,404);
+ // Family war results and attendance rewards are durable and idempotent.
+ await api(server.origin,"community/clans",a.cookie,{action:"create",name:"Gold Family",emblem:"♠"});
+ const family=(await api(server.origin,"community",a.cookie)).membership.id;
+ await db.query("INSERT INTO aqua_family_points(game_id,player_id,clan_id,clan_name,emblem,finished_at,points) VALUES($1,$2,$3,'Gold Family','♠',(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')-interval '1 day') AT TIME ZONE 'Asia/Dubai',3)",[randomUUID(),aid,family]);
+ const battle=await api(server.origin,"city/competition",a.cookie);
+ assert.equal(battle.familyPodium[0].name,"Gold Family");
+ await api(server.origin,"city/competition",a.cookie);
+ assert.equal((await db.query("SELECT count(*)::int AS n FROM aqua_city_ledger WHERE player_id=$1 AND ref LIKE 'family-war:%'",[aid])).rows[0].n,1);
+ const daily=await api(server.origin,"progression/daily",a.cookie,{});assert.equal(daily.coins,5);assert.equal(daily.streak,1);
+ await api(server.origin,"progression/daily",a.cookie,{},409);
+ await db.query("UPDATE aqua_players SET daily_reward_date=(now() AT TIME ZONE 'Asia/Dubai')::date-1,daily_reward_streak=6 WHERE id=$1",[bid]);
+ const streak=await api(server.origin,"progression/daily",b.cookie,{});assert.equal(streak.coins,25);assert.equal(streak.streak,7);
+ assert.equal((await api(server.origin,"city/ratings",a.cookie)).conduct.score,100);
+
  await api(server.origin,"city/watch/"+cid,a.cookie,undefined,403);
  assert.ok((await api(server.origin,"city/news",a.cookie)).event);
 });
@@ -573,6 +595,18 @@ test("Private room passcode protects new joins and preserves authorized reconnec
   await a.next(state(r=>r.id===roomId&&r.players.length===1));
   b.send("join_room",{roomId});
   await b.next(m=>m.code==="ROOM_PASSWORD_REQUIRED");
+  a.send("invite_friend",{targetId:guest.profile.id});await a.next(m=>m.type==="error");
+  await api(server.origin,"friends/"+guest.profile.id+"/request",host.cookie,{},204);
+  await api(server.origin,"friends/"+host.profile.id+"/accept",guest.cookie,{},204);
+  // Wait for the per-sender anti-spam window.
+  await new Promise(r=>setTimeout(r,1300));
+  a.send("invite_friend",{targetId:guest.profile.id});
+  const invite=await b.next(m=>m.type==="room_invite");
+  assert.doesNotMatch(JSON.stringify(invite),/Q7X9|passwordGuard/);
+  c.send("join_room",{roomId,inviteToken:invite.token});await c.next(m=>m.type==="error");
+  b.send("join_room",{roomId,inviteToken:invite.token});await b.next(state(r=>r.id===roomId&&r.players.length===2));
+  b.send("leave_room");await a.next(state(r=>r.id===roomId&&r.players.length===1));
+  b.send("join_room",{roomId,inviteToken:invite.token});await b.next(m=>m.type==="error");
   for(let i=0;i<5;i++){c.send("join_room",{roomId,roomPassword:"0000"});await c.next(m=>m.code==="ROOM_PASSWORD_INVALID");}
   c.send("join_room",{roomId,roomPassword:"Q7X9"});
   await c.next(m=>m.code==="ROOM_PASSWORD_RATE_LIMIT");

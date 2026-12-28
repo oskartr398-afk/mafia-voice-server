@@ -1,5 +1,6 @@
 "use strict";
 const crypto=require("node:crypto");
+const {conduct,settleFamilies,FAMILY_PRIZES}=require("./competition-extras");
 const {pool,transaction}=require("./database");
 const {publicIdFor,resolvePublicId}=require("./identity");
 const {ITEMS,itemById,MISSIONS,missionById,TOURNAMENT_PRIZES,eventInfo}=require("./city-rules");
@@ -47,13 +48,15 @@ async function shop(db,id){
  return {coins,items:ITEMS,owned:owned.rows.map(r=>r.sku),equipped,peers};
 }
 async function weeklyClans(db,id){
- const {rows}=await db.query(`WITH scores AS (
- SELECT c.id,c.name,c.emblem,COUNT(DISTINCT m.player_id)::int AS members,
- COALESCE(sum(CASE WHEN r.game_id IS NULL THEN 0 WHEN r.won THEN 3 ELSE 1 END),0)::int AS points
- FROM aqua_clans c LEFT JOIN aqua_clan_members m ON m.clan_id=c.id
- LEFT JOIN aqua_players p ON p.id=m.player_id AND NOT p.suspended AND NOT p.play_banned
- LEFT JOIN aqua_results r ON r.player_id=p.id AND NOT r.abandoned AND r.finished_at>=GREATEST(m.joined_at,${boundary(WEEK)}) AND r.finished_at<${boundary(WEEK+"+7")}
- GROUP BY c.id
+ const {rows}=await db.query(`WITH members AS (
+ SELECT clan_id,count(*)::int AS members FROM aqua_clan_members GROUP BY clan_id
+ ),points AS (
+ SELECT f.clan_id,sum(f.points)::int AS points FROM aqua_family_points f
+ JOIN aqua_players p ON p.id=f.player_id AND NOT p.suspended AND NOT p.play_banned
+ WHERE f.finished_at>=${boundary(WEEK)} AND f.finished_at<${boundary(WEEK+"+7")} GROUP BY f.clan_id
+ ),scores AS (
+ SELECT c.id,c.name,c.emblem,coalesce(m.members,0) AS members,coalesce(p.points,0) AS points
+ FROM aqua_clans c LEFT JOIN members m ON m.clan_id=c.id LEFT JOIN points p ON p.clan_id=c.id
  ),ranked AS (SELECT *,row_number() OVER(ORDER BY points DESC,id)::int AS rank FROM scores)
  SELECT r.*,EXISTS(SELECT 1 FROM aqua_clan_members m WHERE m.clan_id=r.id AND m.player_id=$1) AS self
  FROM ranked r WHERE rank<=15 OR EXISTS(SELECT 1 FROM aqua_clan_members m WHERE m.clan_id=r.id AND m.player_id=$1) ORDER BY rank`,[id]);
@@ -91,13 +94,15 @@ async function settleTournament(transact){
 }
 async function competition(db,id,transact){
  const dates=await settleTournament(transact);
- const [clans,leaders,me,podium]=await Promise.all([
+ await settleFamilies(transact);
+ const [clans,leaders,me,podium,familyPodium]=await Promise.all([
   weeklyClans(db,id),
   db.query(tournamentQuery(WEEK,WEEK+"+7","rank<=15 OR id=$1"),[id]),
   db.query(`SELECT EXISTS(SELECT 1 FROM aqua_city_tournament_entries WHERE player_id=$1 AND week=${WEEK}) AS joined,${asDate(WEEK+"+7")} AS ends`,[id]),
-  db.query("SELECT p.rank,u.name,p.points,p.player_id=$2 AS self FROM aqua_city_tournament_podium p JOIN aqua_players u ON u.id=p.player_id WHERE p.week=$1 ORDER BY p.rank",[dates.prior,id])
+  db.query("SELECT p.rank,u.name,p.points,p.player_id=$2 AS self FROM aqua_city_tournament_podium p JOIN aqua_players u ON u.id=p.player_id WHERE p.week=$1 ORDER BY p.rank",[dates.prior,id]),
+  db.query("SELECT rank,name,points FROM aqua_family_podium WHERE week=$1 ORDER BY rank",[dates.prior])
  ]);
- return {week:dates.week,prior:dates.prior,ends:me.rows[0].ends,joined:me.rows[0].joined,clans,leaders:leaders.rows.map(r=>({rank:r.rank,name:r.name,points:r.points,wins:r.wins,self:r.id===id})),podium:podium.rows,prizes:TOURNAMENT_PRIZES};
+ return {week:dates.week,prior:dates.prior,ends:me.rows[0].ends,joined:me.rows[0].joined,clans,leaders:leaders.rows.map(r=>({rank:r.rank,name:r.name,points:r.points,wins:r.wins,self:r.id===id})),podium:podium.rows,prizes:TOURNAMENT_PRIZES,familyPodium:familyPodium.rows,familyPrizes:FAMILY_PRIZES};
 }
 async function recentRatings(db,id){
  const {rows}=await db.query(`WITH recent AS (
@@ -114,10 +119,10 @@ function installCity(api,{route,fail,limited,notify,database=pool,transact=trans
  const get=(path,handler)=>api.get("/city"+path,route(async(req,res)=>{const id=userid(req);limited("city:"+path+":"+id,60,60000);await handler(req,res,id);}));
  const post=(path,handler)=>api.post("/city"+path,route(async(req,res)=>{const id=userid(req);limited("city-write:"+path+":"+id,35,60000);await handler(req,res,id);}));
  async function lock(c,ids){const rows=await c.query("SELECT id FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NOT NULL AND NOT suspended ORDER BY id FOR UPDATE",[ids]);if(rows.rowCount!==ids.length)fail(403,"الحساب غير متاح.");}
- get("",async(req,res,id)=>{await settleTournament(transact);res.json({coins:await balance(database,id),missions:await missions(database,id),event:eventInfo()});});
+ get("",async(req,res,id)=>{await settleTournament(transact);await settleFamilies(transact);res.json({coins:await balance(database,id),missions:await missions(database,id),event:eventInfo()});});
  get("/shop",async(req,res,id)=>res.json(await shop(database,id)));
  get("/competition",async(req,res,id)=>res.json(await competition(database,id,transact)));
- get("/ratings",async(req,res,id)=>res.json({players:await recentRatings(database,id),profile:await cityProfile(database,id)}));
+ get("/ratings",async(req,res,id)=>res.json({players:await recentRatings(database,id),profile:await cityProfile(database,id),conduct:await conduct(database,id)}));
  get("/news",async(req,res,id)=>{
   const [comp,leaders]=await Promise.all([competition(database,id,transact),database.query("SELECT name,wins FROM aqua_players WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned AND wins>0 ORDER BY wins DESC,xp DESC,id LIMIT 3")]);
   res.json({event:eventInfo(),clan:comp.clans.find(x=>x.rank===1&&x.points>0)||null,tournament:comp.leaders.find(x=>x.rank===1)||null,podium:comp.podium,leaders:leaders.rows,week:comp.week,ends:comp.ends});

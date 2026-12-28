@@ -56,14 +56,16 @@ test("a final daytime ballot independently removes at most one player",()=>{
  const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
  const source=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
  const fn=source.slice(source.indexOf("function finishBallot(room"),source.indexOf("function action(room"));
+ const reveal=source.slice(source.indexOf("function applyNightRecapStep(room"),source.indexOf("function beginVote(room"));
  const matchStats=require("../match-stats");
  for(let count=6;count<=16;count++){
   for(const tied of [false,true]){
    const players=Array.from({length:count},(_,i)=>({id:"p"+i,name:"P"+i,seat:i+1,role:"citizen",alive:i!==0,micOn:true,cameraOn:true}));
    const room={players,round:1,phase:"day",ballotStage:3,votes:{},matchStats:matchStats.init(players),log:[]};
    const counts=tied?{p1:3,p2:3}:{p1:3,p2:2};
-   const run=vm.runInNewContext(fn+";resolveVote",{matchStats,player:(r,id)=>r.players.find(p=>p.id===id),countVotes:()=>counts,note:(r,msg)=>r.log.push(msg),checkWinner:()=>false,resetRound(){},schedulePhase(){}});
-   run(room);
+   const run=vm.runInNewContext(fn+reveal+";({resolveVote,applyNightRecapStep,finishNightRecap})",{matchStats,buildBallotReport:require("../night-rules").buildBallotReport,player:(r,id)=>r.players.find(p=>p.id===id),countVotes:()=>counts,note:(r,msg)=>r.log.push(msg),checkWinner:()=>false,resetRound(){},schedulePhase(){},clearPhaseTimer(){}});
+   run.resolveVote(room);
+   if(!tied){assert.equal(room.phase,"recap");assert.equal(room.nightReport.kind,"ballot");assert.equal(players[1].alive,true);assert.equal(room.log.length,0);run.applyNightRecapStep(room,room.nightReport.steps[0]);run.finishNightRecap(room);}
    assert.deepEqual(players.filter(p=>!p.alive).map(p=>p.id),tied?["p0"]:["p0","p1"]);
    assert.equal(room.round,2);
    if(!tied){assert.equal(players[1].micOn,false);assert.equal(players[1].cameraOn,false);}
