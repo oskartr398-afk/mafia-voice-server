@@ -221,12 +221,13 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
     body.append(id,visitorRank);
     if(window.AquaPact&&info.profile.pact){body.dataset.pactMark=String(info.profile.pact.markTier||0);body.append(window.AquaPact.visitor(info.profile.pact));}
+    if(window.AquaCity&&info.profile.city)window.AquaCity.visitor(body,avatar,info.profile.city);
     if(info.profile.family)body.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
     if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);body.append(report);}
     if(royal && tier.style==="legendary")body.append(royalNode("span","","المستوى "+level));
     const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
     demo.type="button";
-    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,previewHost:royalDialog});
+    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,cityEquipped:info.profile.city?.equipped,previewHost:royalDialog});
     body.append(demo);
     if(!royal){
       const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");

@@ -349,7 +349,7 @@
   })();
   const supportPanel = createSupportPanel({getProfile:()=>currentProfile});
   function renderProfile() {
-    window.AquaPact?.profile(currentProfile);
+    window.AquaPact?.profile(currentProfile);window.AquaCity?.profile(currentProfile);
     renderOwnerProfile(currentProfile);
     window.rankFX.profile(currentProfile);
     ownerAdmin.sync();
@@ -1053,12 +1053,12 @@
   });
   function setHubPage(pageId,detail){
     renderProfile();
-    const allowed=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage","pactPage"];
+    const allowed=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage","pactPage","cityPage"];
     const target=allowed.includes(pageId)?pageId:"hubHomePage";
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
       if(button.classList.contains("hub-nav-item")){
-        const main=target==="pactPage"?"communityPage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
+        const main=target==="cityPage"?"hubHomePage":target==="pactPage"?"communityPage":(target==="roomsPage"||target==="worldPlayPage")?"hubHomePage":target==="progressionPage"&&(!detail||["rank","style"].includes(detail))?"communityPage":target;
         const selected=button.dataset.hubPage===main;
         button.classList.toggle("active",selected);
         if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
@@ -1066,16 +1066,16 @@
     });
     $("appDashboard").dataset.hubActive=target;
     social.visit(target === "friendsPage");
-    progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);window.AquaPact?.visit(target==="pactPage");
+    progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);window.AquaPact?.visit(target==="pactPage");window.AquaCity?.visit(target==="cityPage",detail);
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
     if((target==="roomsPage"||target==="worldPlayPage")&&ws?.readyState===WebSocket.OPEN)send("world_list");
-    if(target==="worldPlayPage"||target==="pactPage") $("appDashboard").scrollTop=0;
+    if(target==="worldPlayPage"||target==="pactPage"||target==="cityPage") $("appDashboard").scrollTop=0;
 
     window.scrollTo({top:0,behavior:"instant"});
   }
   $("appDashboard").addEventListener("click",event=>{
     const button=event.target.closest("[data-hub-page]");
-    if(button){setHubPage(button.dataset.hubPage,button.dataset.communityTarget||button.dataset.progressTarget);return;}
+    if(button){setHubPage(button.dataset.hubPage,button.dataset.cityTarget||button.dataset.communityTarget||button.dataset.progressTarget);return;}
   });
   function showHubDestination(pageId,detail){
     $("welcomeView").classList.add("hidden");

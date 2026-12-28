@@ -132,7 +132,7 @@ function rankLabel(node,id,tier,fallback){
 function play(){
  if(card||!queue.length||document.hidden)return;
  const p=queue.shift(),tier=p.entryStyle,n=Math.max(0,tiers.indexOf(tier));
- card=document.createElement('aside');card.className='aq-entrance';card.dataset.tier=tier;card.setAttribute('role','status');
+ card=document.createElement('aside');card.className='aq-entrance';card.dataset.tier=tier;const cityEntry=p.cityEquipped?.entry;if(["aqua-entry","crimson-entry","council-entry"].includes(cityEntry?.id))card.dataset.cityEntry=cityEntry.id;card.setAttribute('role','status');
  const portrait=document.createElement('div'),img=document.createElement('img'),title=document.createElement('strong'),rank=document.createElement('b'),label=document.createElement('small');
  portrait.className='aq-medallion';portrait.textContent=p.name.slice(0,1);
  img.src=p.id==='AQ-0B4A5585'?'/svqpro-royal-cover-v2.png':'/api/players/'+encodeURIComponent(p.id)+'/avatar';img.alt='';img.onerror=()=>img.remove();portrait.append(img);
@@ -158,7 +158,7 @@ function play(){
    crest.append(spark);
   }
  }
- caption.append(label,title,rank);card.append(crest,caption);
+ caption.append(label,title,rank);if(card.dataset.cityEntry){const extra=document.createElement("small");extra.className="aq-city-entry-name";extra.textContent=cityEntry.name;caption.append(extra);}card.append(crest,caption);
  (p.previewHost || document.body).append(card);mount(portrait,tier,p.id);
  if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n,founder);
@@ -166,14 +166,14 @@ function play(){
 window.rankFX={
  rankLabel,frame:mount,
  profile(p){for(const host of document.querySelectorAll('.elite-avatar,.aq-home-portrait'))mount(host,p?.frame_style||'classic',p?.id)},
- preview(p){if(!p)return;unlock();clear();queue.push({...p,entryStyle:p.frame_style});play()},
+ preview(p){if(!p)return;unlock();clear();queue.push({...p,entryStyle:p.frame_style,cityEquipped:p.cityEquipped||p.city?.equipped});play()},
  room(r,id){
   if(!r){clear();roomId='';present.clear();return}
   const fresh=roomId!==r.id;if(!card?.closest?.("dialog[open]")&&(fresh||r.phase!=='lobby'))clear();
   const online=r.players.filter(p=>!p.bot&&p.connected);
   for(const p of online){
    const seat=document.getElementById('video-'+p.id)?.closest('.player-card');
-   if(seat)mount(seat,p.frameStyle,p.id);
+   if(seat){mount(seat,p.frameStyle,p.id);seat.dataset.cityFrame=["aqua-frame","ruby-frame","imperial-frame"].includes(p.cityEquipped?.frame?.id)?p.cityEquipped.frame.id:"";}
    if(r.phase==='lobby'&&!document.hidden&&(fresh?p.id===id:!present.has(p.id)))queue.push(p);
   }
   roomId=r.id;present=new Set(online.map(p=>p.id));play();

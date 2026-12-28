@@ -1,0 +1,86 @@
+/* Independent Aqua City departments; compact shortcuts keep the main lobby clean. */
+#appDashboard .aq-city-shortcut{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;padding:8px 12px;border:1px solid #87a89d80;border-radius:12px;background:linear-gradient(135deg,#153240,#0b1720);color:#f7dca4;text-align:start;font:inherit;cursor:pointer}
+#appDashboard .aq-city-shortcut>span[data-aq-icon]{display:grid;place-items:center;flex:0 0 35px;height:35px;border-radius:9px;border:1px solid #a2c4c386;background:#0a202b;color:#8ce7ef;font-size:23px}
+#appDashboard .aq-city-shortcut>span:not([data-aq-icon]){display:grid;gap:2px;min-width:0;flex:1}
+#appDashboard .aq-city-shortcut b{font-size:14px;font-weight:800;line-height:1.3}
+#appDashboard .aq-city-shortcut small{font-size:11px;color:#b7d7df;line-height:1.35}
+#appDashboard .aq-city-shortcut>i{color:#eecb91;font-style:normal;font-size:25px;line-height:1}
+#appDashboard #hubHomePage>.aq-city-home-entry{flex:0 0 auto;min-height:48px;margin:0}
+#appDashboard #communityPage[data-community-active="achievement"]>.aq-city-competition-link,#appDashboard #communityPage[data-community-active="report"]>.aq-city-competition-link,#appDashboard #communityPage[data-community-active="admin"]>.aq-city-competition-link,#appDashboard #communityPage[data-community-active="familyChat"]>.aq-city-competition-link{display:none!important}
+#cityPage{width:100%;min-width:0;gap:9px!important}
+#cityPage .aq-city-center-head{display:flex;align-items:center;gap:10px;min-height:70px;padding:10px;border:1px solid #b49c6e9c;border-radius:14px;background:linear-gradient(100deg,#081a23bd,#08131de9),url('/cinema/city.webp') center/cover}
+#cityPage .aq-city-center-head>button{width:38px;min-height:40px;border-radius:10px;background:#0b1b25;color:#f7dcaa;border:1px solid #c4a76c;font-size:27px;line-height:1}
+#cityPage .aq-city-center-head>div:not(.aq-city-wallet){min-width:0;flex:1;display:grid;gap:4px}
+#cityPage .aq-city-center-head>div>span[dir="ltr"]{font:700 9px/1.2 system-ui,sans-serif;letter-spacing:1.5px;color:#a5dce7}
+#cityPage .aq-city-center-head h2{margin:0;color:#f7dfaa;font-size:clamp(18px,5.5vw,28px);line-height:1.2}
+#cityPage .aq-city-wallet{display:grid;grid-template-columns:auto auto;gap:1px 5px;align-items:center;padding:6px 9px;background:#0d2933;border:1px solid #6fe0e58c;border-radius:11px;color:#d8fbff;flex:none;text-align:center}
+#cityPage .aq-city-wallet>span{color:#edd7a4;font-size:17px}
+#cityPage .aq-city-wallet strong{font:800 17px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#cityPage .aq-city-wallet small{grid-column:1/-1;color:#9bdce3;font:700 9px/1.3 system-ui,sans-serif;letter-spacing:1px}
+#cityStatus{color:#aeeaf1;text-align:center;font-size:12px;margin:0;line-height:1.5}
+#cityStatus:empty{display:none}
+#cityContent{display:grid;gap:9px;min-width:0}
+#cityPage .aq-city-panel{display:grid;gap:9px;min-width:0;padding:12px;border:1px solid #8d78518a;border-radius:13px;background:linear-gradient(145deg,#13242f,#0a141d);box-shadow:0 5px 15px #0004}
+#cityPage .aq-city-panel h3,#cityPage .aq-city-section-heading h3{color:#f4d99f;font-size:17px;margin:0;line-height:1.3}
+#cityPage .aq-city-art{min-height:76px;align-content:center;background:linear-gradient(100deg,#07121c80,#091521ed),url('/cinema/office.webp') center/cover}
+#cityPage .aq-city-art h3{font-size:21px}
+#cityPage .aq-city-note{font-size:12px;line-height:1.6;color:#b6cbd7;margin:0;overflow-wrap:anywhere}
+#cityPage .aq-city-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cityPage .aq-city-menu-card{display:grid;justify-items:start;align-content:center;gap:7px;min-width:0;min-height:104px;padding:11px;border-radius:13px;border:1px solid #7ea7b184;background:radial-gradient(ellipse at 15% 0%,#2e57675f,transparent 65%),linear-gradient(150deg,#162c37,#07151d);color:#ead4a6;text-align:start;font:inherit;cursor:pointer}
+#cityPage .aq-city-menu-card>[data-aq-icon]{font-size:26px;display:grid;color:#9ce6ef;filter:drop-shadow(0 0 7px #63dbe43c)}
+#cityPage .aq-city-menu-card b{font-size:15px;line-height:1.3;font-weight:800}
+#cityPage .aq-city-menu-card small{color:#b0c7d0;font-size:11px;line-height:1.4}
+#cityPage .aq-city-section-heading{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#cityPage .aq-city-btn,#cityPage .aq-city-tiny,#cityPage .aq-city-friend-choice{font:inherit;padding:8px 10px;min-height:37px;background:linear-gradient(145deg,#164151,#0b2733);color:#cefbff;border:1px solid #6cc3d296;border-radius:9px;font-size:12px;font-weight:750;cursor:pointer;line-height:1.35}
+#cityPage .aq-city-tiny{min-height:34px;padding:6px 9px;background:#10202b;color:#ecd3a0;border-color:#af986c80;font-size:11px}
+#cityPage button:disabled{cursor:default;opacity:.75}
+#cityPage button:focus-visible,.aq-city-shortcut:focus-visible{outline:2px solid #9af7ff;outline-offset:2px}
+#cityPage .aq-city-mission,#cityPage .aq-city-shop-item,#cityPage .aq-city-rank,#cityPage .aq-city-rating-row{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;border:1px solid #44647166;border-radius:10px;background:#0b1923}
+#cityPage .aq-city-mission>div,#cityPage .aq-city-item-copy{flex:1;min-width:0;display:grid;gap:4px;text-align:start}
+#cityPage .aq-city-mission b,#cityPage .aq-city-item-copy b,#cityPage .aq-city-rank b,#cityPage .aq-city-rating-row b{color:#efd8ad;font-size:13px;font-weight:750;overflow-wrap:anywhere}
+#cityPage .aq-city-mission small,#cityPage .aq-city-item-copy small,#cityPage .aq-city-rank small,#cityPage .aq-city-rating-row small{font-size:11px;color:#abcbd4;line-height:1.4}
+#cityPage .aq-city-icon,#cityPage .aq-city-item-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;color:#8de5eb;border:1px solid #69b9c280;border-radius:10px;background:#0a2230;font-size:22px}
+#cityPage .aq-city-item-icon{color:var(--item-accent);border-color:var(--item-accent);box-shadow:inset 0 0 12px #132a38,0 0 8px color-mix(in srgb,var(--item-accent) 40%,transparent)}
+#cityPage progress{width:100%;height:6px;accent-color:#5ce1eb;background:#08111b;border-radius:99px;overflow:hidden}
+#cityPage progress::-webkit-progress-bar{background:#071019;border-radius:99px}
+#cityPage progress::-webkit-progress-value{background:linear-gradient(90deg,#177c9d,#70f0ed);border-radius:99px}
+#cityPage .aq-city-shop-item{flex-wrap:nowrap}
+#cityPage .aq-city-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;flex-wrap:wrap}
+#cityPage .aq-city-shop-item>.aq-city-actions{flex:0 0 auto;max-width:43%;flex-wrap:wrap;justify-content:flex-end}
+#cityPage .aq-city-gift-panel{display:grid;gap:6px;padding:9px;border:1px solid #d9b67894;background:#10202b;border-radius:10px}
+#cityPage .aq-city-gift-panel>b{font-size:12px;color:#eed8a5}
+#cityPage .aq-city-friend-choice{text-align:start;background:#0b1721}
+#cityPage .aq-city-friend-choice[data-active="true"]{border-color:#8affff;color:#d5feff;background:#164658}
+#cityPage .aq-city-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#cityPage .aq-city-tabs button[data-active="true"]{background:linear-gradient(145deg,#245365,#15303b);border-color:#82e5f1;color:#e7ffff;box-shadow:inset 0 0 12px #40cff226}
+#cityPage .aq-city-rank>strong{font-size:17px;font-weight:800;color:#9ce5ef;flex:0 0 31px;text-align:center}
+#cityPage .aq-city-rank>b,#cityPage .aq-city-rating-row>b{flex:1;min-width:0}
+#cityPage .aq-city-rank>small{white-space:nowrap}
+#cityPage .aq-city-rank[data-self="true"]{border-color:#76e7f0;background:#173642}
+#cityPage .aq-city-event{background:linear-gradient(135deg,#20323aeb,#0a1520f1),url('/cinema/city.webp') center/cover;border-color:#73d6e095}
+#cityPage .aq-city-event-state{color:#a7f5ea;font-size:14px}
+#cityPage .aq-city-watch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#cityPage .aq-city-watch-seat{display:grid;gap:3px;justify-items:center;min-width:0;padding:7px;border:1px solid #508a9088;border-radius:10px;background:#132f3a;color:#bfeaf0}
+#cityPage .aq-city-watch-seat>b{max-width:100%;overflow-wrap:anywhere;font-size:12px}
+#cityPage .aq-city-watch-seat>small{font-size:10px}
+#cityPage .aq-city-watch-seat[data-alive="false"]{background:#251a20;border-color:#ad617288;color:#e8abab}
+.aq-city-reputation{margin:8px 0}
+.aq-city-rep-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.aq-city-rep-row>span{display:flex;align-items:center;gap:5px;min-height:28px;padding:4px 8px;border:1px solid #69b8bac0;border-radius:7px;background:#0d252e;color:#b5eced;font-size:12px}
+.aq-city-rep-row>span>[data-aq-icon]{font-size:15px}
+.aq-city-rep-row>span>small{font-size:11px;color:#c4d9db}
+.aq-city-title-badge{display:inline-flex;align-items:center;align-self:flex-start;padding:4px 8px;border:1px solid #cfb27b88;border-radius:7px;background:#1c2327;color:#f4dba6!important;font-size:11px;font-weight:750}
+.aq-city-title-badge[hidden],.aq-city-reputation[hidden]{display:none!important}
+[data-city-frame="aqua-frame"]{--city-frame:#66eaf0}
+[data-city-frame="ruby-frame"]{--city-frame:#f87c94}
+[data-city-frame="imperial-frame"]{--city-frame:#f6d486}
+.elite-avatar[data-city-frame]:not([data-city-frame=""]),.aq-home-portrait[data-city-frame]:not([data-city-frame=""]),.aq-player-portrait[data-city-frame]:not([data-city-frame=""]){outline:2px solid var(--city-frame);outline-offset:3px;box-shadow:0 0 14px var(--city-frame)!important}
+#roomView .player-card[data-city-frame]:not([data-city-frame=""])>.avatar{outline:2px solid var(--city-frame);outline-offset:2px}
+.aq-entrance[data-city-entry="aqua-entry"]{--city-entry:#66eaf0}
+.aq-entrance[data-city-entry="crimson-entry"]{--city-entry:#ff7890}
+.aq-entrance[data-city-entry="council-entry"]{--city-entry:#b6a5ff}
+.aq-entrance[data-city-entry] .aq-medallion{outline:3px solid var(--city-entry);outline-offset:6px;animation:aqCityEntryPulse .8s ease-in-out 3 alternate}
+.aq-entrance[data-city-entry] .aq-city-entry-name{display:block;color:var(--city-entry);font-size:12px;text-shadow:0 0 12px var(--city-entry)}
+@keyframes aqCityEntryPulse{from{filter:drop-shadow(0 0 4px var(--city-entry))}to{filter:drop-shadow(0 0 23px var(--city-entry))}}
+@media(prefers-reduced-motion:reduce){.aq-entrance[data-city-entry] .aq-medallion{animation:none}}
+@media(max-width:345px){#cityPage .aq-city-menu-card{padding:8px;min-height:94px}#cityPage .aq-city-menu-card b{font-size:13px}#cityPage .aq-city-mission{gap:6px;padding:7px}#cityPage .aq-city-mission>.aq-city-icon{display:none}#cityPage .aq-city-rank>strong{flex-basis:25px;font-size:14px}}

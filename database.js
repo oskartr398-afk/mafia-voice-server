@@ -1,6 +1,7 @@
 const { Pool } = require("pg");
 const { resolvePublicId } = require("./identity");
 const { xpForLevel } = require("./public/progression-rules");
+const {eventMultiplier}=require("./city-rules");
 
 const ROOM_TTL = 6 * 60 * 60 * 1000;
 const pool = process.env.DATABASE_URL
@@ -150,6 +151,39 @@ async function initialize() {
       CREATE INDEX IF NOT EXISTS aqua_results_history ON aqua_results(player_id,finished_at DESC);
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS mvp boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS abandoned boolean NOT NULL DEFAULT false;
+      ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS event_multiplier integer NOT NULL DEFAULT 1;
+      CREATE TABLE IF NOT EXISTS aqua_city_ledger (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        ref text NOT NULL, delta integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(player_id,ref)
+      );
+      CREATE TABLE IF NOT EXISTS aqua_city_inventory (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        sku text NOT NULL, acquired_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(player_id,sku)
+      );
+      CREATE TABLE IF NOT EXISTS aqua_city_equipped (
+        player_id text NOT NULL, category text NOT NULL CHECK(category IN ('title','frame','entry')),
+        sku text NOT NULL, PRIMARY KEY(player_id,category),
+        FOREIGN KEY(player_id,sku) REFERENCES aqua_city_inventory(player_id,sku) ON DELETE CASCADE
+      );
+      CREATE TABLE IF NOT EXISTS aqua_city_tournament_entries (
+        week date NOT NULL, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY(week,player_id)
+      );
+      CREATE TABLE IF NOT EXISTS aqua_city_tournament_closed (week date PRIMARY KEY, closed_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE IF NOT EXISTS aqua_city_tournament_podium (
+        week date NOT NULL REFERENCES aqua_city_tournament_closed(week) ON DELETE CASCADE,
+        rank integer NOT NULL CHECK(rank BETWEEN 1 AND 3), player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        points integer NOT NULL, PRIMARY KEY(week,rank), UNIQUE(week,player_id)
+      );
+      CREATE TABLE IF NOT EXISTS aqua_city_ratings (
+        game_id uuid NOT NULL, rater text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        target text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        kind text NOT NULL CHECK(kind IN ('respect','teamwork')), created_at timestamptz NOT NULL DEFAULT now(),
+        CHECK(rater<>target), PRIMARY KEY(game_id,rater,target)
+      );
+      CREATE INDEX IF NOT EXISTS aqua_city_rating_target ON aqua_city_ratings(target,kind);
       CREATE TABLE IF NOT EXISTS aqua_clans (id uuid PRIMARY KEY, name text NOT NULL, emblem text NOT NULL, owner_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now());
       CREATE UNIQUE INDEX IF NOT EXISTS aqua_clan_name ON aqua_clans(lower(name));
       CREATE TABLE IF NOT EXISTS aqua_clan_members (clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE, player_id text PRIMARY KEY REFERENCES aqua_players(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now());
@@ -246,14 +280,14 @@ async function saveRoom(snapshot, revision, remove) {
     if (!snapshot.winner || !snapshot.gameId || !snapshot.roster?.length) return [];
     const result = await client.query(`
       WITH recorded AS (
-        INSERT INTO aqua_results (game_id,player_id,won,finished_at,side,winning_side,rounds,player_count,mvp,abandoned)
-        SELECT $1,p.id,(p.side=$2 AND NOT coalesce(p.abandoned,false)),$4,p.side,$2,$5,$6,coalesce(p.id=$7,false),coalesce(p.abandoned,false) FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text, abandoned boolean)
-        ON CONFLICT DO NOTHING RETURNING player_id, won, abandoned
+        INSERT INTO aqua_results (game_id,player_id,won,finished_at,side,winning_side,rounds,player_count,mvp,abandoned,event_multiplier)
+        SELECT $1,p.id,(p.side=$2 AND NOT coalesce(p.abandoned,false)),$4,p.side,$2,$5,$6,coalesce(p.id=$7,false),coalesce(p.abandoned,false),$8 FROM jsonb_to_recordset($3::jsonb) AS p(id text, side text, abandoned boolean)
+        ON CONFLICT DO NOTHING RETURNING player_id, won, abandoned,event_multiplier
       )
       UPDATE aqua_players p SET wins=p.wins + r.won::int, losses=p.losses + (NOT r.won)::int,
-          xp=p.xp + CASE WHEN r.abandoned THEN 0 WHEN r.won THEN 50 ELSE 15 END
+          xp=p.xp + (CASE WHEN r.abandoned THEN 0 WHEN r.won THEN 50 ELSE 15 END)*r.event_multiplier
       FROM recorded r WHERE p.id=r.player_id RETURNING p.id
-    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length,snapshot.matchSummary?.mvp?.id||null]);
+    `, [snapshot.gameId, snapshot.winner, JSON.stringify(snapshot.roster), new Date(snapshot.updatedAt), snapshot.round, snapshot.roster.length,snapshot.matchSummary?.mvp?.id||null,eventMultiplier(snapshot.updatedAt)]);
     return result.rows.map(p => p.id);
   });
 }

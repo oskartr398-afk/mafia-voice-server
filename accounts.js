@@ -5,6 +5,7 @@ const { pool, transaction } = require("./database");
 const { canUseName, resolvePublicId, withPublicId } = require("./identity");
 const { cosmeticsFor, progressFor } = require("./public/progression-rules");
 const {pactProfile,installPact}=require("./pact");
+const {cityProfile,installCity}=require("./city");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -107,7 +108,7 @@ async function issueSession(client, profile, oldHash) {
   } else fail(503, "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات.");
   return { token, profile };
 }
-function installApi(app, { revoke, notify, lastRoom, moderate }) {
+function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   const api = express.Router();
   app.use("/api", api);
   const smallJson=express.json({limit:"8kb"}), avatarJson=express.json({limit:"80kb"});
@@ -131,12 +132,12 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
     if (req.session) revoke(req.session.hash);
     res.cookie(cookieName, result.token, { ...options(req), maxAge: ttl });
     const data=profileResult(result.profile);
-    if(data.profile)data.profile.pact=await pactProfile(pool,data.profile.id);
+    if(data.profile){[data.profile.pact,data.profile.city]=await Promise.all([pactProfile(pool,data.profile.id),cityProfile(pool,data.profile.id,true)]);}
     res.json(data);
   }
   api.get("/me", route(async(req,res)=>{
     const result=profileResult(req.session?.profile.registered ? req.session.profile : null);
-    if(result.profile)result.profile.pact=await pactProfile(pool,result.profile.id);
+    if(result.profile){[result.profile.pact,result.profile.city]=await Promise.all([pactProfile(pool,result.profile.id),cityProfile(pool,result.profile.id,true)]);}
     res.json(result);
   }));
   // Legacy clients receive an explicit refusal. Existing guest data stays intact
@@ -196,6 +197,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate }) {
   require("./progression").installProgression(api, { route, fail, limited, notify });
   require("./community").install(api,{route,fail,limited,notify});
   installPact(api,{route,fail,limited,notify});
+  installCity(api,{route,fail,limited,notify,watch});
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

@@ -1,0 +1,29 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {ITEMS,MISSIONS,eventMultiplier,eventInfo}=require("../city-rules");
+const {createWatch}=require("../watch");
+test("Aqua earned cosmetics, missions and event schedule are fixed",()=>{
+ assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
+ assert.ok(ITEMS.every(x=>Number.isInteger(x.price)&&x.price>0&&["title","entry","frame"].includes(x.type)));
+ assert.equal(new Set(MISSIONS.map(x=>x.id)).size,5);
+ for(const [at,mult] of [["2027-01-01T19:59:00Z",2],["2026-12-31T19:59:59Z",1],["2026-12-31T20:00:00Z",2],["2027-01-02T20:00:00Z",1]]){
+  assert.equal(eventMultiplier(at),mult);assert.equal(eventInfo(at).active,mult===2);
+ }
+ assert.equal(eventInfo("2026-12-28T10:00:00Z").start,"2026-12-31T20:00:00.000Z");
+});
+test("spectators only obtain public delayed coarse state, never private game data",()=>{
+ let now=10000;
+ const p={id:"x",name:"Anas",seat:1,alive:true,connected:true,role:"mafia",vote:"y",avatar:"secret",cityEquipped:{}};
+ const room={phase:"night",round:1,players:[p],roster:[{id:"x"},{id:"left"}],chat:["private"],settings:{private:false}};
+ const rooms=new Map([["r",room]]),watch=createWatch(rooms,()=>now);
+ watch.record(room);
+ assert.equal(watch.snapshot("x").pending,true);
+ assert.equal(watch.blocked("left"),true);
+ assert.equal(watch.blocked("spectator"),false);
+ now+=20000;room.phase="day";p.alive=false;watch.record(room);
+ now+=10001;
+ assert.deepEqual(watch.snapshot("x"),{pending:false,delaySeconds:30,phase:"night",round:1,players:[{seat:1,name:"Anas",alive:true}],at:10000});
+ now+=20000;assert.equal(watch.snapshot("x").players[0].alive,false);
+ room.settings.private=true;watch.record(room);assert.equal(watch.snapshot("x"),null);
+ room.settings.private=false;room.training=true;watch.record(room);assert.equal(watch.available("x"),false);
+});

@@ -14,6 +14,8 @@ if (process.env.RENDER) app.set("trust proxy", 1);
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 const rooms = new Map();
+const watch=require("./watch").createWatch(rooms);
+const {equipment}=require("./city");
 const worldChat = [];
 const WORLD_CHAT_LIMIT = 100;
 const { ROOM_TTL } = db;
@@ -55,7 +57,7 @@ accounts.installApi(app, {
     for (const ws of wss.clients) if (ws.sessionHash === hash) ws.close(4001, "Session ended");
   },
   notify: notifyPlayer,
-  moderate: moderatePlayer
+  moderate: moderatePlayer,watch
 });
 app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -166,7 +168,7 @@ function publicRoom(room, viewerId) {
     defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
     voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
     players: room.players.map(p => ({
-      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot, frameStyle:p.frameStyle||"classic", entryStyle:p.entryStyle||"classic",
+      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot, frameStyle:p.frameStyle||"classic", entryStyle:p.entryStyle||"classic", cityEquipped:p.cityEquipped||{},
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
       revealedRole: room.phase==="ended"||(!p.alive&&room.phase!=="lobby")||room.elderRevealed===p.id ? p.role : undefined,
       teammateRole: mafiaIds.includes(p.id)?p.role:undefined, silenced:["discussion","defense","day"].includes(room.phase)&&room.silencedId===p.id,
@@ -183,6 +185,7 @@ function publicRoom(room, viewerId) {
   };
 }
 function publish(room) {
+  watch.record(room);
   for (const ws of wss.clients) {
     if (ws.readyState === WebSocket.OPEN && ws.roomId === room.id) {
       send(ws, { type: "room_state", room: publicRoom(room, ws.playerId) });
@@ -199,9 +202,11 @@ function notifyPlayer(id, payload) {
   for (const ws of wss.clients) if (ws.identity?.id === id) {
     if(Number.isFinite(payload.xp))ws.identity.xp=payload.xp;
     if(payload.ranked_until!==undefined)ws.identity.ranked_until=payload.ranked_until;
+    if(payload.cityEquipped)ws.identity.cityEquipped=payload.cityEquipped;
     if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.cosmetics.frameStyle,card_style:payload.cosmetics.cardStyle,entry_style:payload.cosmetics.entryStyle});
     send(ws, payload);
   }
+  if(payload.cityEquipped)for(const room of rooms.values()){const p=player(room,id);if(p){p.cityEquipped=payload.cityEquipped;broadcast(room);}}
   if(payload.cosmetics)for(const room of rooms.values()){
     const p=player(room,id);if(!p)continue;
     if(Object.keys(payload.cosmetics).some(key=>p[key]!==payload.cosmetics[key])){
@@ -583,7 +588,7 @@ function handle(ws, data) {
   const type = data.type;
   if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
   const { id: pid, name } = ws.identity;
-  const cosmetics=cosmeticsFor(ws.identity);
+  const cosmetics={...cosmeticsFor(ws.identity),cityEquipped:ws.identity.cityEquipped||{}};
   const flags = moderationCache.get(pid) || ws.identity;
   if (flags.suspended) return ws.close(4001, "Account suspended");
   if (flags.play_banned && (["create_room","create_training","join_room","quick_match"].includes(type) || ws.roomId)) {
@@ -751,9 +756,10 @@ server.on("upgrade", async (req, socket, head) => {
   try {
     const session = await accounts.getSession(req);
     if (!session?.profile.registered || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
+    const cityEquipped=await equipment(db.pool,session.profile.id);
     if (socket.destroyed) return;
     wss.handleUpgrade(req, socket, head, ws => {
-      ws.identity = { ...session.profile, ...moderationCache.get(session.profile.id) };
+      ws.identity = { ...session.profile, ...moderationCache.get(session.profile.id),cityEquipped };
       ws.sessionHash = session.hash;
       ws.expires = session.expires;
       wss.emit("connection", ws);

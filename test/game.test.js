@@ -167,9 +167,10 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   assert.equal((await api(server.origin, "login", null, { name: aid, password })).profile.id, aid);
   const dossier=await api(server.origin,"players/"+bid,a.cookie);
   assert.equal(dossier.name,"Sara1");
-  const {pact:dossierPact,...oldDossier}=dossier.profile;
+  const {pact:dossierPact,city:dossierCity,...oldDossier}=dossier.profile;
   assert.deepEqual(oldDossier,{xp:0,wins:0,losses:0,royalVip:false,avatar:null,frameStyle:"classic",family:null});
   assert.equal(dossierPact.tier,0);
+  assert.deepEqual(dossierCity,{equipped:{},reputation:{respect:0,teamwork:0}});
   assert.equal(dossierPact.maxTier,25);
   assert.equal((await api(server.origin,"me",a.cookie)).profile.pact.tier,0);
   assert.ok(!("password_hash" in dossier)&&!("login_name" in dossier)&&!("role" in dossier));
@@ -323,19 +324,22 @@ test("Accounts, private conversations, room recovery and exactly-once scores", {
   server = await startServer(source.toString());
   for (const [i, account] of accounts.entries()) {
     const { profile } = await api(server.origin, "me", account.cookie);
-    assert.equal(profile.xp, i === mafia ? 15 : 50);
+    const {rows:[{event_multiplier:mult}]}=await admin.query("SELECT event_multiplier FROM "+schema+".aqua_results WHERE player_id=$1",[account.profile.id]);
+    assert.equal(profile.xp, (i === mafia ? 15 : 50)*mult);
     assert.equal(profile.wins, i === mafia ? 0 : 1);
     assert.equal(profile.losses, i === mafia ? 1 : 0);
-    assert.equal(profile.pact.tier,1);
-    assert.equal(profile.pact.points,i===mafia?10:15);
+    assert.equal(profile.pact.points,(i===mafia?10:15)*mult);
+    assert.equal(profile.pact.tier,require("../pact").progress(profile.pact.points).tier);
+    assert.equal(profile.city.coins,i===mafia?8:15);
   }
   const pact=await api(server.origin,"pact",a.cookie);
   assert.equal(pact.rewards.length,25);
-  assert.equal(pact.tier,1);
+  assert.ok(pact.tier>=1);
+  const beforeXp=(await api(server.origin,"me",a.cookie)).profile.xp;
   const claimed=await api(server.origin,"pact/claim",a.cookie,{season:pact.season,tier:1});
   assert.equal(claimed.reward,25);
   await api(server.origin,"pact/claim",a.cookie,{season:pact.season,tier:1},409);
-  assert.equal((await api(server.origin,"me",a.cookie)).profile.xp,(mafia===0?15:50)+25);
+  assert.equal((await api(server.origin,"me",a.cookie)).profile.xp,beforeXp+25);
   await api(server.origin, "logout", b.cookie, {}, 204);
   assert.equal((await api(server.origin, "me", b.cookie)).profile, null);
 });
@@ -469,4 +473,52 @@ test("Solo training fills bots, runs private turns, and does not affect profile"
   assert.equal((await api(server.origin,"me",human.cookie)).profile.xp,0);
   socket.send("leave_room");
   outsider.send("join_room",{roomId:lobby.id});await outsider.next(m=>m.type==="error");
+});
+
+test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and weekly podium", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:30000},async t=>{
+ const source=new URL(process.env.MAFIA_TEST_DATABASE_URL),admin=new Pool({connectionString:source.toString()}),schema="aqua_test_"+randomUUID().replaceAll("-","");
+ await admin.query("CREATE SCHEMA "+schema);source.searchParams.set("options","-c search_path="+schema);
+ const server=await startServer(source.toString());
+ t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+ const db=new Pool({connectionString:source.toString()});t.after(()=>db.end());
+ const [a,b,c]=await Promise.all(["CityAlpha","CityBravo","CityCharlie"].map(name=>api(server.origin,"register",null,{name,password:"secret-pass"})));
+ const aid=a.profile.id,bid=b.profile.id,cid=c.profile.id;
+ await api(server.origin,"city",null,undefined,401);
+ for(let i=0;i<25;i++){
+  const game=randomUUID();
+  await db.query("INSERT INTO aqua_results(game_id,player_id,won,finished_at,mvp) VALUES($1,$2,true,now(),true),($1,$3,false,now(),false)",[game,aid,bid]);
+ }
+ await db.query("INSERT INTO aqua_results(game_id,player_id,won,finished_at,abandoned) VALUES($1,$2,false,now(),true)",[randomUUID(),aid]);
+ const city=await api(server.origin,"city",a.cookie);assert.equal(city.coins,375);
+ const mission=city.missions.find(x=>x.id==="day-play");assert.ok(mission.ready);
+ const claim=await api(server.origin,"city/mission",a.cookie,{id:mission.id,stamp:mission.stamp});assert.equal(claim.coins,395);
+ await api(server.origin,"city/mission",a.cookie,{id:mission.id,stamp:mission.stamp},409);
+ await api(server.origin,"city/buy",a.cookie,{sku:"noir-title",giftTo:cid},403);
+ await api(server.origin,"friends/"+bid+"/request",a.cookie,{},204);
+ await api(server.origin,"friends/"+aid+"/accept",b.cookie,{},204);
+ await api(server.origin,"city/equip",a.cookie,{category:"title",sku:"noir-title"},403);
+ const bought=await api(server.origin,"city/buy",a.cookie,{sku:"noir-title"});assert.equal(bought.coins,315);
+ await api(server.origin,"city/buy",a.cookie,{sku:"noir-title"},409);
+ const gift=await api(server.origin,"city/buy",a.cookie,{sku:"aqua-frame",giftTo:bid});assert.equal(gift.coins,165);
+ const shop=await api(server.origin,"city/shop",b.cookie);assert.deepEqual(shop.owned,["aqua-frame"]);assert.equal(shop.coins,200);
+ await api(server.origin,"city/equip",b.cookie,{category:"frame",sku:"aqua-frame"});
+ const visitor=await api(server.origin,"players/"+bid,a.cookie);assert.equal(visitor.profile.city.equipped.frame.id,"aqua-frame");assert.ok(!("coins" in visitor.profile.city));
+ await api(server.origin,"city/tournament",a.cookie,{});
+ await api(server.origin,"city/tournament",a.cookie,{},409);
+ const oldGame=randomUUID();
+ await db.query("INSERT INTO aqua_city_tournament_entries(week,player_id,joined_at) VALUES((date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')::date-14),$1,(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')-interval '14 days') AT TIME ZONE 'Asia/Dubai')",[aid]);
+ await db.query("INSERT INTO aqua_results(game_id,player_id,won,finished_at) VALUES($1,$2,true,(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')-interval '13 days') AT TIME ZONE 'Asia/Dubai')",[oldGame,aid]);
+ const comp=await api(server.origin,"city/competition",a.cookie);assert.equal(comp.joined,true);assert.ok(Array.isArray(comp.clans));
+ const after=await api(server.origin,"city",a.cookie);assert.equal(after.coins,530);
+ assert.equal((await api(server.origin,"city",a.cookie)).coins,530);
+ const ratings=await api(server.origin,"city/ratings",a.cookie);assert.ok(ratings.players.length);
+ const rating=ratings.players.find(x=>x.id===bid);
+ await api(server.origin,"city/rating",a.cookie,{gameId:rating.gameId,target:cid,kind:"respect"},409);
+ await api(server.origin,"city/rating",a.cookie,{gameId:rating.gameId,target:bid,kind:"respect"});
+ await api(server.origin,"city/rating",a.cookie,{gameId:rating.gameId,target:bid,kind:"teamwork"},409);
+ assert.equal((await api(server.origin,"players/"+bid,a.cookie)).profile.city.reputation.respect,1);
+ assert.equal((await api(server.origin,"city/watch",a.cookie)).peers[0].publicId,bid);
+ await api(server.origin,"city/watch/"+bid,a.cookie,undefined,404);
+ await api(server.origin,"city/watch/"+cid,a.cookie,undefined,403);
+ assert.ok((await api(server.origin,"city/news",a.cookie)).event);
 });

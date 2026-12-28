@@ -20,7 +20,7 @@ function progress(points){
 const PACT_QUERY=`
  WITH period AS (SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Dubai')::date AS season),
  totals AS (
-   SELECT COALESCE(sum(CASE WHEN r.won THEN 15 ELSE 10 END),0)::int AS points,count(*)::int AS matches
+   SELECT COALESCE(sum((CASE WHEN r.won THEN 15 ELSE 10 END)*r.event_multiplier),0)::int AS points,count(*)::int AS matches
    FROM aqua_results r CROSS JOIN period p
    WHERE r.player_id=$1 AND NOT r.abandoned
      AND r.finished_at >= (p.season::timestamp AT TIME ZONE 'Asia/Dubai')
