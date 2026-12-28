@@ -118,7 +118,7 @@ async function request(path,body){
 const paths={home:"",missions:"",shop:"/shop",competition:"/competition",news:"/news",watch:"/watch",ratings:"/ratings"};
 function stopWatch(){clearInterval(watchTimer);watchTimer=null;watchId=null;watchName="";}
 function show(next){
- if(!Object.hasOwn(paths,next))next="home";view=next;model=null;generation++;writing=false;writeSerial++;shopTab="title";closeShopDialog();stopWatch();
+ if(!Object.hasOwn(paths,next))next="home";view=next;page.dataset.cityView=next;model=null;generation++;writing=false;writeSerial++;shopTab="title";closeShopDialog();stopWatch();
  $("cityHeading").textContent=w(next);content.replaceChildren();setStatus(w("loading"));$("appDashboard").scrollTop=0;load();
 }
 async function load(){
@@ -143,7 +143,8 @@ function renderHome(){
  const meter=el("progress");meter.id="cityPactProgress";meter.max=25;meter.setAttribute("aria-label",t("تقدم العهد","Pact progress","Pakt ilerlemesi","Progression du pacte","Paktfortschritt"));
  copy.append(title,tier,meter);
  const arrow=el("span","‹","aq-city-pact-arrow");arrow.setAttribute("aria-hidden","true");
- pact.append(icon("shield","aq-city-pact-icon"),copy,arrow);content.append(pact);paintCityPact();
+ const emblem=el("img",undefined,"aq-city-pact-icon");emblem.src="/city-art/pact-shield.webp";emblem.alt="";emblem.decoding="async";
+ pact.append(emblem,copy,arrow);content.append(pact);paintCityPact();
  const grid=el("div",undefined,"aq-city-menu");
  const ready=(model.missions||[]).filter(x=>x.ready).length;
  for(const [k,ic,sub] of [
@@ -153,7 +154,7 @@ function renderHome(){
   ["news","rules",t("أخبار وفعاليات","News & events","Haberler ve etkinlikler","Actualités et événements","News & Events")],
   ["watch","play",t("الغرف العامة فقط","Public rooms only","Yalnızca açık odalar","Salons publics uniquement","Nur öffentliche Räume")],
   ["ratings","medal",t("احترام وتعاون","Respect & teamwork","Saygı ve iş birliği","Respect et coopération","Respekt & Teamarbeit")]
- ]){const b=btn(undefined,()=>show(k),"aq-city-menu-card");b.append(icon(ic),el("b",w(k)),el("small",sub));grid.append(b);}
+ ]){const b=btn(undefined,()=>show(k),"aq-city-menu-card");b.dataset.department=k;b.append(icon(ic),el("b",w(k)),el("small",sub));grid.append(b);}
  content.append(grid);
  if(model.event.active)content.append(eventCard(model.event));
 }

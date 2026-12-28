@@ -60,3 +60,22 @@ test("The premium store preserves legacy purchases and prices and includes origi
  assert.match(ui,/closeShopDialog\(\);mutate\("\/buy",\{sku:item\.id\}\)/);
  assert.match(ui,/function frame\(host,id\)/);
 });
+
+test("Waterfront city uses original art with six live department buttons and one compact Pact link",()=>{
+ const fs=require("node:fs"),path=require("node:path"),read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
+ const html=read("public/index.html"),ui=read("public/city-ui.js"),css=read("public/city.css");
+ assert.match(html,/id="cityPage" data-city-view="home"/);
+ assert.match(html,/id="cityCoins"/);
+ assert.match(ui,/page\.dataset\.cityView=next/);
+ assert.match(ui,/const b=btn\(undefined,\(\)=>show\(k\),"aq-city-menu-card"\);b\.dataset\.department=k/);
+ assert.match(ui,/meter\.value=stage\?\?0/);
+ for(const department of ["missions","shop","competition","news","watch","ratings"]){
+  assert.match(css,new RegExp('data-department="'+department+'"'));
+ }
+ for(const name of ["waterfront","pact-ledger","pact-shield","missions","shop","competition","news","watch","ratings"]){
+  const file=fs.readFileSync(path.join(__dirname,"../public/city-art",name+".webp"));
+  assert.equal(file.toString("ascii",0,4),"RIFF");
+  assert.equal(file.toString("ascii",8,12),"WEBP");
+  assert.ok(file.length<90000,name);
+ }
+});

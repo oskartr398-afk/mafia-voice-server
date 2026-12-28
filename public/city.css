@@ -95,3 +95,44 @@
 #cityPage .aq-city-pact-arrow{font-size:30px;line-height:1;color:#e6cc99}
 [dir="ltr"] #cityPage .aq-city-pact-arrow{transform:rotate(180deg)}
 #cityPage .aq-city-pact-feature:focus-visible{outline:2px solid #affaff;outline-offset:2px}
+
+/* Aqua City — waterfront district. Artwork is decorative, all labels and
+   progression remain live. The immersive header is home-only. */
+#cityPage .aq-city-wallet{grid-template-columns:24px auto auto;gap:5px;justify-content:center;align-items:center;min-height:36px;padding:5px 8px;background:#09141ef2;border:1px solid #bd9b5e;color:#f4dba1;border-radius:10px;white-space:nowrap}
+#cityPage .aq-city-wallet .aq-city-coin{display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border:1px solid #f4d285;border-radius:50%;background:radial-gradient(circle at 35% 28%,#c9a76a,#856035 60%,#332317);box-shadow:inset 0 0 0 2px #73502c,inset 0 0 0 3px #d6b674,0 1px 5px #0008;color:#fff1bd;font:bold 13px/1 Georgia,serif;text-shadow:0 1px 2px #301a09}
+#cityPage .aq-city-wallet strong{font-size:15px;color:#f6dfa9}
+#cityPage .aq-city-wallet small{grid-column:auto;letter-spacing:.3px;font-size:10px;color:#dfc18b}
+#cityPage[data-city-view="home"] .aq-city-center-head{display:grid;direction:ltr;grid-template-columns:34px auto minmax(0,1fr);grid-template-areas:"back wallet title";align-content:start;align-items:center;justify-items:start;gap:8px;min-height:0;height:clamp(168px,52vw,260px);padding:15px 10px;position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,#030c13b0 0%,#030c1315 36%,#030c1300 76%,#071019 100%),url('/city-art/waterfront.webp') center 50%/cover no-repeat}
+#cityPage[data-city-view="home"] .aq-city-center-head>button{grid-area:back;min-height:35px;width:34px;height:35px;background:#08121cde;border:1px solid #d7b672;color:#f1d79b;font-size:25px;border-radius:9px}
+#cityPage[data-city-view="home"] .aq-city-center-head>.aq-city-wallet{grid-area:wallet}
+#cityPage[data-city-view="home"] .aq-city-center-head>.aq-city-heading-copy{grid-area:title;justify-self:end;display:block;text-align:right;direction:rtl}
+#cityPage[data-city-view="home"] .aq-city-center-head h2{font-size:clamp(23px,7.1vw,33px);line-height:1.2;white-space:normal;text-shadow:0 2px 12px #000,0 0 24px #000c;font-weight:850;color:#ffdda0}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-center-head{grid-template-columns:minmax(0,1fr) auto 34px;grid-template-areas:"title wallet back"}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-center-head>.aq-city-heading-copy{justify-self:start;text-align:left;direction:ltr}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-center-head>button{transform:rotate(180deg)}
+#cityPage[data-city-view="home"] .aq-city-pact-feature{min-height:86px;padding:6px 8px;gap:8px;overflow:hidden;border-color:#c5a367;background:linear-gradient(270deg,#07121b 0%,#07121bdd 38%,#07121b30 78%,#07121b15 100%),url('/city-art/pact-ledger.webp') left center/73% auto no-repeat,#07121b;box-shadow:0 3px 10px #0004}
+#cityPage[data-city-view="home"] .aq-city-pact-icon{display:block;width:78px;height:76px;flex:0 0 78px;object-fit:cover;object-position:center;border:0;border-radius:8px;filter:none;background:#0c1823}
+#cityPage[data-city-view="home"] .aq-city-pact-copy{gap:4px;text-align:start}
+#cityPage[data-city-view="home"] .aq-city-pact-copy>b{font-size:clamp(18px,5vw,24px);color:#ffdfa0;text-shadow:0 1px 8px #000d}
+#cityPage[data-city-view="home"] .aq-city-pact-copy>small{font-size:12px;color:#e0eef1;line-height:1.3;text-shadow:0 1px 4px #000}
+#cityPage[data-city-view="home"] .aq-city-pact-copy progress{max-width:230px;height:7px;border:1px solid #5cbacf80;box-sizing:border-box}
+#cityPage[data-city-view="home"] .aq-city-pact-arrow{flex:0 0 14px;font-size:28px}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-pact-feature{background:linear-gradient(90deg,#07121b 0%,#07121bdd 38%,#07121b30 78%,#07121b15 100%),url('/city-art/pact-ledger.webp') right center/73% auto no-repeat,#07121b}
+#cityPage[data-city-view="home"] .aq-city-menu{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cityPage[data-city-view="home"] .aq-city-menu-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:start;min-height:clamp(92px,25.6vw,122px);padding:9px 9px 9px 6px;background:#08131c;border:1px solid #b89558b0;border-radius:13px;box-shadow:0 3px 9px #0004;cursor:pointer}
+#cityPage[data-city-view="home"] .aq-city-menu-card::before,#cityPage[data-city-view="home"] .aq-city-menu-card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#cityPage[data-city-view="home"] .aq-city-menu-card::before{background:var(--district-art) center/cover no-repeat}
+#cityPage[data-city-view="home"] .aq-city-menu-card::after{background:linear-gradient(to left,#030b12dc 0%,#030b12b0 42%,#030b1250 70%,#030b1210 100%)}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-menu-card::before{transform:scaleX(-1)}
+[dir="ltr"] #cityPage[data-city-view="home"] .aq-city-menu-card::after{background:linear-gradient(to right,#030b12dc 0%,#030b12b0 42%,#030b1250 70%,#030b1210 100%)}
+#cityPage .aq-city-menu-card[data-department="missions"]{--district-art:url('/city-art/missions.webp')}
+#cityPage .aq-city-menu-card[data-department="shop"]{--district-art:url('/city-art/shop.webp')}
+#cityPage .aq-city-menu-card[data-department="competition"]{--district-art:url('/city-art/competition.webp')}
+#cityPage .aq-city-menu-card[data-department="news"]{--district-art:url('/city-art/news.webp')}
+#cityPage .aq-city-menu-card[data-department="watch"]{--district-art:url('/city-art/watch.webp')}
+#cityPage .aq-city-menu-card[data-department="ratings"]{--district-art:url('/city-art/ratings.webp')}
+#cityPage[data-city-view="home"] .aq-city-menu-card>[data-aq-icon]{font-size:24px;color:#f2cc82;filter:drop-shadow(0 1px 4px #02070c)}
+#cityPage[data-city-view="home"] .aq-city-menu-card b{font-size:clamp(12px,3.8vw,16px);line-height:1.25;color:#ffe1a7;font-weight:850;text-shadow:0 1px 4px #000;max-width:100%;overflow-wrap:anywhere}
+#cityPage[data-city-view="home"] .aq-city-menu-card small{font-size:clamp(10px,3.1vw,12px);line-height:1.25;color:#e0e6e8;text-shadow:0 1px 4px #000;max-width:100%;overflow-wrap:anywhere}
+#cityPage[data-city-view="home"] .aq-city-menu-card:active{border-color:#8de9ef;box-shadow:inset 0 0 12px #39cee326}
+@media(max-width:345px){#cityPage[data-city-view="home"] .aq-city-center-head{padding:12px 7px;gap:5px;grid-template-columns:30px auto minmax(0,1fr)}#cityPage[data-city-view="home"] .aq-city-center-head>button{width:30px}#cityPage[data-city-view="home"] .aq-city-wallet{padding:5px;gap:3px}#cityPage[data-city-view="home"] .aq-city-wallet .aq-city-coin{width:20px;height:20px}#cityPage[data-city-view="home"] .aq-city-wallet strong{font-size:13px}#cityPage[data-city-view="home"] .aq-city-menu-card{padding:7px;min-height:88px}#cityPage[data-city-view="home"] .aq-city-pact-icon{width:68px;flex-basis:68px;height:67px}}
