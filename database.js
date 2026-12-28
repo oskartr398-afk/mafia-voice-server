@@ -279,6 +279,12 @@ async function initialize() {
       "UPDATE aqua_players SET royal_vip=true, xp=GREATEST(xp,$2) WHERE id=$1 AND login_name IS NOT NULL AND password_hash IS NOT NULL AND NOT royal_vip",
       ["AQ-CED3CC89", xpForLevel(45)]
     );
+    // Approved level grant: raise only this registered account to at least level 100.
+    // Never reset higher XP, statistics, or alter any other account.
+    await client.query(
+      "UPDATE aqua_players SET xp=$2 WHERE id=$1 AND login_name IS NOT NULL AND password_hash IS NOT NULL AND xp<$2",
+      ["AQ-CED3CC89", xpForLevel(100)]
+    );
     // Owner XP grant: only the existing registered account, never a guest or a name match alone.
     // Keep all higher XP and scores intact on subsequent server starts.
     await client.query(

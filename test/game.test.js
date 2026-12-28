@@ -131,6 +131,28 @@ test("Startup removes legacy guests and only their dependent data", {
   assert.equal((await admin.query("SELECT count(*)::int AS count FROM "+schema+".aqua_sessions WHERE player_id=$1",[guest])).rows[0].count,0);
 });
 
+test("Approved level 100 grant affects only the existing registered VIP and preserves higher XP", {
+  skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 30000
+}, async t => {
+  const source=new URL(process.env.MAFIA_TEST_DATABASE_URL);
+  const admin=new Pool({connectionString:source.toString()});
+  const schema="aqua_test_"+randomUUID().replaceAll("-","");
+  await admin.query("CREATE SCHEMA "+schema);
+  source.searchParams.set("options","-c search_path="+schema);
+  let server=await startServer(source.toString());
+  t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+  const normal=await api(server.origin,"register",null,{name:"LevelControl",password:"test-pass-123"});
+  const id="AQ-CED3CC89",xp=require("../public/progression-rules").xpForLevel(100);
+  await admin.query("INSERT INTO "+schema+".aqua_players(id,name,login_name,password_hash,xp,wins,losses,royal_vip) SELECT $1,'LevelTarget','leveltarget',password_hash,4400,7,3,true FROM "+schema+".aqua_players WHERE id=$2",[id,normal.profile.id]);
+  await server.stop();server=await startServer(source.toString());
+  const read=async()=> (await admin.query("SELECT xp,wins,losses,royal_vip FROM "+schema+".aqua_players WHERE id=$1",[id])).rows[0];
+  assert.deepEqual(await read(),{xp,wins:7,losses:3,royal_vip:true});
+  assert.equal((await api(server.origin,"me",normal.cookie)).profile.xp,0);
+  await admin.query("UPDATE "+schema+".aqua_players SET xp=$2 WHERE id=$1",[id,xp+10]);
+  await server.stop();server=await startServer(source.toString());
+  assert.deepEqual(await read(),{xp:xp+10,wins:7,losses:3,royal_vip:true});
+});
+
 test("Accounts, private conversations, room recovery and exactly-once scores", {
   skip: !process.env.MAFIA_TEST_DATABASE_URL, timeout: 140000
 }, async t => {
