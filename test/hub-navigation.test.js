@@ -37,9 +37,9 @@ test("mode-specific setup and back buttons preserve the matching destination",()
  el("openLobbyBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"worldPlayPage");
  el("openPrivateRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,false);assert.equal(el("setupJoinPanel").hidden,true);assert.equal(el("setupTrainingPanel").hidden,true);
  el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="hubHomePage").classes.has("active"),true);
- el("openJoinRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);
+ el("openJoinRoomBtn").click();assert.equal(el("setupModeMark").dataset.aqIcon,"city");assert.equal(el("roomCapacityPanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);
  el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");
- el("openTrainingSetupBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupTrainingPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,true);
+ el("openTrainingSetupBtn").click();assert.equal(el("setupModeMark").dataset.aqIcon,"target");assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupTrainingPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,true);assert.equal(el("setupJoinPanel").hidden,true);
  el("backDashboardBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"worldPlayPage");
  ctx.setHubPage("communityPage","familyRank");assert.deepEqual(visits.at(-1),["community",true,"familyRank"]);
  ctx.setHubPage("progressionPage","style");assert.deepEqual(visits.at(-2),["progression",true,"style"]);assert.equal(nav.find(n=>n.dataset.hubPage==="communityPage").classes.has("active"),true);

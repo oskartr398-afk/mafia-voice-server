@@ -979,6 +979,7 @@
   };
   $("trainingRestart").onclick=()=>send("training_restart");
   $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
+  $("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("joinBtn").click();}});
   $("joinBtn").addEventListener("click", async()=>{
     myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
     const code=$("roomCode").value.trim().toUpperCase();
@@ -1078,6 +1079,7 @@
   function showRoomSetup(mode){
     const kind=["create","join","training"].includes(mode)?mode:"create";
     $("homeView").dataset.setupMode=kind;
+    $("setupModeMark").dataset.aqIcon={create:"families",join:"city",training:"target"}[kind];
     $("setupHeading").textContent={create:"إنشاء غرفة خاصة",join:"دخول برمز الغرفة",training:"تدريب فردي"}[kind];
     $("roomCapacityPanel").hidden=kind==="join";
     $("setupCreatePanel").hidden=kind!=="create";
