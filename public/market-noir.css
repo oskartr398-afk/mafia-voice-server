@@ -1,0 +1,105 @@
+/* Black Market: compact cosmetic nameplates, shared with profile and bag. */
+body:has(#appDashboard:not(.hidden)>#cityPage[data-city-view="shop"]:not(.hidden)) .ambient.a1{background:#050c12!important;opacity:1!important;animation:none!important}
+body:has(#appDashboard:not(.hidden)>#cityPage[data-city-view="shop"]:not(.hidden)) .ambient.a2{opacity:0!important;animation:none!important}
+#appDashboard:has(>#cityPage[data-city-view="shop"]:not(.hidden)){
+ background:linear-gradient(180deg,#050d13cd,#06131891 65%,#07151a60),url('/cinema/friends-cinematic-v2.webp') center bottom/100% 180% no-repeat,#06141a;
+}
+#appDashboard:has(>#cityPage[data-city-view="shop"]:not(.hidden))::before{display:none}
+#appDashboard #cityPage[data-city-view="shop"]{
+ --market-metal:linear-gradient(120deg,#936d41,#e8c382 24%,#896c45 50%,#f3d49a 74%,#8d6c42);
+ --market-edge:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
+ --market-panel:linear-gradient(145deg,#162933,#09151d 76%);
+ padding-inline:clamp(4px,1.6vw,10px);gap:9px!important;min-width:0;justify-content:flex-start;
+}
+#cityPage[data-city-view="shop"] .aq-city-center-head{
+ min-height:62px;border:1px solid #b28c55;border-radius:7px;gap:8px;padding:8px;
+ background:linear-gradient(90deg,#030a10a8,#061219da),url('/cinema/office.webp') center/cover;
+}
+#cityPage[data-city-view="shop"] .aq-city-center-head h2{font-size:clamp(18px,5vw,26px);color:#f5d79e;text-shadow:0 2px 7px #000}
+#cityPage[data-city-view="shop"] .aq-city-center-head>button{border-radius:6px;min-height:35px;width:34px}
+#cityPage[data-city-view="shop"] .aq-city-wallet{border:1px solid #ac8c58;border-radius:6px;background:#060e15c9;padding:6px}
+#cityPage[data-city-view="shop"] .aq-shop-tabs{gap:5px;padding:0;border:0;border-radius:0;background:none}
+#cityPage[data-city-view="shop"] .aq-shop-tab{
+ position:relative;isolation:isolate;clip-path:var(--market-edge);border:0;border-radius:0;min-height:42px;min-width:0;
+ padding:4px 2px;gap:4px;background:var(--market-metal);box-shadow:none;color:#eacb92;
+ font-size:clamp(10px,3vw,14px);line-height:1.2;
+}
+#cityPage[data-city-view="shop"] .aq-shop-tab::before{
+ content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--market-edge);background:var(--market-panel);pointer-events:none;
+}
+#cityPage[data-city-view="shop"] .aq-shop-tab[data-active="true"]{background:linear-gradient(135deg,#a1eef6,#2e8195,#a2f6ff);color:#d2fcff;box-shadow:none}
+#cityPage[data-city-view="shop"] .aq-shop-tab[data-active="true"]::before{background:linear-gradient(150deg,#1b6171,#0a2a37 85%)}
+#cityPage[data-city-view="shop"] .aq-shop-tab>[data-aq-icon]{font-size:19px}
+#cityPage[data-city-view="shop"] .aq-shop-section-title{padding:0 2px}
+#cityPage[data-city-view="shop"] .aq-shop-section-title>h3{font-size:clamp(19px,5vw,25px);color:#f5d69d}
+#cityPage[data-city-view="shop"] .aq-shop-section-title .aq-city-tiny{min-height:29px;font-size:12px}
+#cityPage[data-city-view="shop"] #cityContent{gap:7px}
+/* All 12 titles use equally small, ascending-price cells; no featured title. */
+#cityPage[data-city-view="shop"] .aq-shop-grid[data-category="title"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"]{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ padding:4px 3px 5px;border:0;border-radius:0;clip-path:var(--market-edge);
+ background:var(--market-metal);box-shadow:none;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"]::before{
+ content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--market-edge);background:var(--market-panel);pointer-events:none;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-visual{
+ width:100%;aspect-ratio:auto;min-height:0;height:auto;padding:2px 0 1px;
+ background:none;overflow:visible;
+}
+.aq-market-title-plate{
+ position:relative;isolation:isolate;display:block;width:100%;min-width:0;aspect-ratio:440/153;
+ color:var(--plate-color,#eacb90);text-shadow:0 1px 2px #000,0 0 4px #000;direction:ltr;
+}
+.aq-market-title-plate>.aq-market-title-art{
+ position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;border-radius:0!important;
+}
+.aq-market-title-plate>.aq-market-title-art[hidden]{display:none!important}
+.aq-market-title-plate>.aq-market-title-text{
+ position:absolute;inset-inline-start:41%;inset-inline-end:7%;top:52%;transform:translateY(-50%);
+ display:block;text-align:center;direction:rtl;color:inherit;font-weight:800;line-height:1.15;font-size:clamp(9px,2.5vw,13px);
+ overflow-wrap:anywhere;word-break:normal;
+}
+html[dir="ltr"] .aq-market-title-text{direction:ltr}
+.aq-market-title-plate:not(:has(>.aq-market-title-art:not([hidden]))){background:linear-gradient(145deg,#26323a,#0a0e12);border:1px solid currentColor;border-radius:6px}
+.aq-market-title-plate:not(:has(>.aq-market-title-art:not([hidden])))>.aq-market-title-text{inset-inline-start:5%;inset-inline-end:5%}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-copy{
+ flex:1;display:grid;gap:4px;padding:0 1px;align-content:start;justify-items:center;text-align:center;width:100%;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-copy h3{
+ font-size:clamp(10px,3vw,13px);line-height:1.2;min-height:2.4em;display:grid;align-items:center;color:#f5dba5;margin:0;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-price{
+ padding:2px 5px;min-height:22px;border-radius:5px;gap:3px;font-size:12px;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-price small{font-size:9px}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-price .aq-shop-coin{width:12px;height:12px}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-actions{
+ display:grid;width:100%;grid-template-columns:minmax(0,1fr) 27px 27px;gap:3px;align-items:stretch;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-buy{
+ grid-column:auto;min-width:0;min-height:30px;padding:3px 2px;font-size:clamp(9px,2.6vw,12px);line-height:1.15;border-radius:5px;overflow-wrap:anywhere;
+ background:linear-gradient(160deg,#79dbe3,#22798d);border-color:#9de8e6;color:#031b21;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-tool{
+ width:100%;min-width:0;min-height:30px;padding:2px;font-size:16px;border-radius:5px;
+}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-actions button:disabled{opacity:.65}
+#cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-actions button:focus-visible{outline:2px solid #adf9ff;outline-offset:-2px}
+.aq-shop-dialog-stage .aq-shop-visual[data-type="title"]{aspect-ratio:auto;padding:12px 5px;background:radial-gradient(ellipse,#24424a,#06111a)}
+.aq-shop-dialog-stage .aq-market-title-text{font-size:clamp(16px,4.5vw,22px)}
+.aq-city-title-badge.aq-title-plate-badge{background:none;border:0;padding:0;max-width:100%;width:clamp(145px,49vw,205px);display:inline-flex;line-height:1}
+.aq-city-title-badge.aq-title-plate-badge[hidden]{display:none!important}
+.aq-city-title-badge .aq-market-title-text{font-size:clamp(10px,3vw,14px)}
+.aq-bag-art[data-kind="title"] .aq-market-title-plate{width:min(100%,210px)}
+.aq-bag-art[data-kind="title"] .aq-market-title-text{font-size:clamp(9px,2.7vw,13px)}
+@media(max-width:344px){
+ #cityPage[data-city-view="shop"] .aq-shop-grid[data-category="title"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-actions{grid-template-columns:minmax(0,1fr) 30px 30px}
+}
+@media(min-width:500px){
+ #cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"]{padding:6px}
+ #cityPage[data-city-view="shop"] .aq-shop-grid[data-category="title"]{gap:8px}
+ #cityPage[data-city-view="shop"] .aq-shop-product[data-category="title"] .aq-shop-actions{grid-template-columns:minmax(0,1fr) 36px 36px}
+}

@@ -45,11 +45,12 @@ test("Aqua Pact has one home in Aqua City; ranking and profile only display thei
 });
 
 
-test("The premium store preserves legacy purchases and prices and includes original art for every SKU",()=>{
+test("The compact title market preserves existing SKUs with new tiered title prices and art for every SKU",()=>{
  const fs=require("node:fs"),path=require("node:path");
  const byId=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
- for(const [id,price] of Object.entries({"noir-title":80,"raven-title":130,"aqua-frame":150,"ruby-frame":190,"imperial-frame":280,"aqua-entry":180,"crimson-entry":230,"council-entry":320}))assert.equal(byId[id].price,price,id);
- assert.equal(ITEMS.length,11);
+ for(const [id,price] of Object.entries({"noir-title":70,"raven-title":90,"identity-title":120,"council-title":190,"aqua-frame":150,"ruby-frame":190,"imperial-frame":280,"aqua-entry":180,"crimson-entry":230,"council-entry":320}))assert.equal(byId[id].price,price,id);
+ assert.equal(ITEMS.length,19);
+ assert.deepEqual(ITEMS.filter(x=>x.type==='title').map(x=>x.price),[25,35,50,70,90,120,150,190,230,280,350,450]);
  assert.equal(byId["steel-frame"].price,180);
  assert.equal(byId["identity-title"].type,"title");
  assert.equal(byId["council-title"].type,"title");
@@ -63,6 +64,13 @@ test("The premium store preserves legacy purchases and prices and includes origi
  assert.match(ui,/model\.items\.filter\(x=>x\.type===shopTab\)/);
  assert.match(ui,/closeShopDialog\(\);mutate\("\/buy",\{sku:item\.id\}\)/);
  assert.match(ui,/function frame\(host,id\)/);
+ assert.match(ui,/function titlePlate\(item\)/);
+ assert.match(ui,/shopTab==="frame"&&i===0/);
+ assert.match(ui,/items\.sort\(\(a,b\)=>a\.price-b\.price\)/);
+ const css=fs.readFileSync(path.join(__dirname,"../public/market-noir.css"),"utf8");
+ assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
+ const bag=fs.readFileSync(path.join(__dirname,"../public/bag-ui.js"),"utf8");
+ assert.match(bag,/AquaCity\.titlePlate/);
 });
 
 test("Waterfront city uses original art with six live department buttons and one compact Pact link",()=>{

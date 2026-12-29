@@ -38,7 +38,8 @@
    const tile=node("article",undefined,"aq-bag-item"+(automatic?" aq-bag-auto":""));tile.dataset.selected=String(selected);tile.dataset.tier=item.style||"classic";tile.dataset.category=category;tile.style.setProperty("--bag-item-color",item.color||colors[item.style]||colors.classic);
    const art=node("div",undefined,"aq-bag-art");art.dataset.kind=category;
    const styleName=window.MafiaProgressionRules.STYLE_NAMES[item.style]||item.name;
-   if(item.source==="shop"&&item.sku){const img=node("img");img.className="aq-bag-shop-art";img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";img.onerror=()=>{img.remove();art.append(icon(item.icon||icons[category]));};art.append(img);}
+   if(item.source==="shop"&&item.sku&&category==="title"&&window.AquaCity?.titlePlate){art.append(window.AquaCity.titlePlate({...item,id:item.sku}));}
+   else if(item.source==="shop"&&item.sku){const img=node("img");img.className="aq-bag-shop-art";img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";img.onerror=()=>{img.remove();art.append(icon(item.icon||icons[category]));};art.append(img);}
    else if(category==="frame"||category==="ring"){portrait(art,item);}
    else if(category==="title"&&automatic){const emblem=node("span",undefined,"aq-bag-auto-emblem");emblem.append(icon(icons.title));art.append(emblem);}
    else if(category==="title"){
@@ -47,7 +48,7 @@
     // A sealed entrance token identifies the earned item but never shows its full scene.
     const token=node("span",undefined,"aq-bag-entry-token");token.dataset.cosmeticTitle=item.style||"classic";token.append(icon(item.icon||icons.entry));art.append(token);
    }
-   const info=node("div",undefined,"aq-bag-info"),name=node("strong",item.name),sub=node("small",automatic?styleName:item.source==="shop"?t("owned"):t("earned")+" · "+item.level);
+   const info=node("div",undefined,"aq-bag-info"),name=node("strong",item.source==="shop"&&item.sku?(window.AquaCity?.labelItem({...item,id:item.sku})||item.name):item.name),sub=node("small",automatic?styleName:item.source==="shop"?t("owned"):t("earned")+" · "+item.level);
    if(category!=="title"||automatic||item.source==="shop")info.append(name);
    info.append(sub);
    const actions=node("div",undefined,"aq-bag-actions");

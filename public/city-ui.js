@@ -38,10 +38,18 @@ const words={
 };
 const w=k=>t(...words[k]);
 const localItems={
+ "city-newcomer-title":["وافد المدينة","City Newcomer","Şehrin Yeni Sakini","Nouveau citadin","Stadtneuling"],
+ "aqua-eye-title":["عين أكوا","Aqua Eye","Aqua'nın Gözü","Œil d’Aqua","Aqua-Auge"],
+ "alley-guard-title":["حارس الأزقة","Alley Guardian","Sokak Muhafızı","Gardien des ruelles","Gassenwächter"],
  "noir-title":["سيد الظلال","Lord of Shadows","Gölgelerin Efendisi","Seigneur des Ombres","Herr der Schatten"],
  "raven-title":["عين الليل","Eye of the Night","Gecenin Gözü","Œil de la nuit","Auge der Nacht"],
  "identity-title":["الهوية السرية","Secret Identity","Gizli Kimlik","Identité secrète","Geheime Identität"],
+ "city-ghost-title":["شبح المدينة","City Ghost","Şehir Hayaleti","Fantôme de la ville","Stadtgeist"],
  "council-title":["ختم المجلس","Council Seal","Konsey Mührü","Sceau du conseil","Ratssiegel"],
+ "aqua-prestige-title":["هيبة أكوا","Aqua Prestige","Aqua İhtişamı","Prestige d’Aqua","Aqua-Prestige"],
+ "shadow-boss-title":["زعيم الظلال","Shadow Boss","Gölgelerin Lideri","Chef des ombres","Schattenboss"],
+ "city-crown-title":["تاج المدينة","City Crown","Şehrin Tacı","Couronne de la ville","Stadtkrone"],
+ "shadow-legend-title":["أسطورة الظلال","Legend of Shadows","Gölgelerin Efsanesi","Légende des ombres","Schattenlegende"],
  "aqua-frame":["طوق الحارس","Guardian Halo","Muhafız Halkası","Halo du gardien","Wächterring"],
  "ruby-frame":["ختم القرمز","Crimson Seal","Kızıl Mühür","Sceau pourpre","Purpursiegel"],
  "imperial-frame":["هيبة العرّاب","Godfather's Prestige","Baba'nın İhtişamı","Prestige du parrain","Patenprestige"],
@@ -93,10 +101,16 @@ function frame(host,id){
  if(old?.dataset.sku===valid)return;
  old?.remove();const image=art(valid,"aq-city-frame-art");image.dataset.sku=valid;image.setAttribute("aria-hidden","true");host.append(image);
 }
+function titlePlate(item){
+ const plate=el("span",undefined,"aq-market-title-plate");
+ plate.style.setProperty("--plate-color",item.color||"#e8c88e");
+ if(asset(item.id))plate.append(art(item.id,"aq-market-title-art"));
+ plate.append(el("span",labelItem(item),"aq-market-title-text"));
+ return plate;
+}
 function titleBadge(host,item){
- host.replaceChildren();if(!item)return;
- if(asset(item.id))host.append(art(item.id,"aq-shop-title-emblem"));
- host.append(el("span",labelItem(item)));
+ host.replaceChildren();host.classList.toggle("aq-title-plate-badge",Boolean(item));if(!item)return;
+ host.append(titlePlate(item));
 }
 function profile(p){
  if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;frame(document.querySelector(".elite-avatar"),"");frame(document.querySelector(".aq-home-portrait"),"");return;}
@@ -202,7 +216,8 @@ function itemArt(item,preview=false){
   const portrait=el("div",undefined,"aq-shop-avatar");portrait.textContent=owner?.name?.slice(0,1)||"M";
   if(owner?.avatar||owner?.id==="AQ-0B4A5585"){const img=el("img",undefined,"aq-shop-avatar-photo");img.alt="";img.src=owner.avatar||"/svqpro-royal-cover-v2.png";img.onerror=()=>img.remove();portrait.append(img);}
   visual.append(portrait,art(item.id,"aq-shop-frame-visual"));
- }else visual.append(art(item.id));
+ }else if(item.type==="title"){visual.append(titlePlate(item));}
+ else visual.append(art(item.id));
  return visual;
 }
 function product(item,featured){
@@ -226,7 +241,8 @@ function renderShop(){
  content.append(nav);
  const title=el("div",undefined,"aq-shop-section-title");title.append(el("h3",t(...shopNames[shopTab])),refreshButton());content.append(title);
  const items=model.items.filter(x=>x.type===shopTab),grid=el("div",undefined,"aq-shop-grid");grid.dataset.category=shopTab;grid.setAttribute("role","tabpanel");
- items.forEach((item,i)=>grid.append(product(item,shopTab!=="entry"&&i===0)));content.append(grid);
+ if(shopTab==="title")items.sort((a,b)=>a.price-b.price);
+ items.forEach((item,i)=>grid.append(product(item,shopTab==="frame"&&i===0)));content.append(grid);
  content.append(note(t("الفوز 15 أكوا · الخسارة المكتملة 8 · مقتنيات تجميلية فقط.","Win 15 Aqua · completed loss 8 · cosmetic items only.","Galibiyet 15 · tamamlanan mağlubiyet 8 · yalnızca kozmetik.","Victoire 15 · défaite terminée 8 · cosmétiques uniquement.","Sieg 15 · beendete Niederlage 8 · nur Kosmetik.")));
 }
 function rankRow(p,detail){const e=el("div",undefined,"aq-city-rank");e.dataset.self=String(!!p.self);e.append(el("strong","#"+p.rank),el("b",p.name),el("small",detail));return e;}
@@ -292,5 +308,5 @@ function render(){if(!active||!model)return;content.replaceChildren();({home:ren
 function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){model=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden){if(watchId)refreshWatch();else if(!writing)load();}});
-window.AquaCity={visit,profile,visitor,frame,labelItem,asset};
+window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate};
 })();

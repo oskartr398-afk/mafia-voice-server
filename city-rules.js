@@ -1,10 +1,18 @@
 "use strict";
 // All currency is earned in-game. No payment, random packs, or gameplay benefits.
 const ITEMS=Object.freeze([
- {id:"noir-title",type:"title",name:"سيد الظلال",icon:"fedora",color:"#d8bd8a",price:80},
- {id:"raven-title",type:"title",name:"عين الليل",icon:"raven",color:"#9da9f8",price:130},
- {id:"identity-title",type:"title",name:"الهوية السرية",icon:"fingerprint",color:"#db9e69",price:150},
- {id:"council-title",type:"title",name:"ختم المجلس",icon:"laurel",color:"#f2d18a",price:190},
+ {"id":"city-newcomer-title","type":"title","name":"وافد المدينة","icon":"city","color":"#c4a17a","price":25},
+ {"id":"aqua-eye-title","type":"title","name":"عين أكوا","icon":"shield","color":"#8ee9f4","price":35},
+ {"id":"alley-guard-title","type":"title","name":"حارس الأزقة","icon":"shield","color":"#dfbf91","price":50},
+ {"id":"noir-title","type":"title","name":"سيد الظلال","icon":"fedora","color":"#d8bd8a","price":70},
+ {"id":"raven-title","type":"title","name":"عين الليل","icon":"raven","color":"#b2dce9","price":90},
+ {"id":"identity-title","type":"title","name":"الهوية السرية","icon":"fingerprint","color":"#db9e69","price":120},
+ {"id":"city-ghost-title","type":"title","name":"شبح المدينة","icon":"fedora","color":"#69ecf4","price":150},
+ {"id":"council-title","type":"title","name":"ختم المجلس","icon":"laurel","color":"#f2d18a","price":190},
+ {"id":"aqua-prestige-title","type":"title","name":"هيبة أكوا","icon":"medal","color":"#79eadd","price":230},
+ {"id":"shadow-boss-title","type":"title","name":"زعيم الظلال","icon":"fedora","color":"#c8a1fb","price":280},
+ {"id":"city-crown-title","type":"title","name":"تاج المدينة","icon":"city","color":"#ffdb89","price":350},
+ {"id":"shadow-legend-title","type":"title","name":"أسطورة الظلال","icon":"medal","color":"#e6bbff","price":450},
  {id:"aqua-frame",type:"frame",name:"طوق الحارس",icon:"shield",color:"#6de9ef",price:150},
  {id:"ruby-frame",type:"frame",name:"ختم القرمز",icon:"flame",color:"#ff7c91",price:190},
  {id:"imperial-frame",type:"frame",name:"هيبة العرّاب",icon:"laurel",color:"#f6d486",price:280},
