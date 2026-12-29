@@ -1,17 +1,17 @@
-/* Golden city gate: approved Mafia Aqua quick-match skin.
-   Scope all presentation changes to this selector; room rules and other arena tabs stay intact. */
+/* Golden city gate: shared Mafia Aqua arena skin.
+   Room setup, browsing, training and match logic stay in their existing destinations. */
 @property --aq-gate-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes aqGateRimOrbit{from{--aq-gate-angle:0deg}to{--aq-gate-angle:360deg}}
 @keyframes aqGateLineTravel{from{background-position:0% 50%}to{background-position:200% 50%}}
 @keyframes aqGateButtonShine{0%,17%{transform:translateX(-115%);opacity:0}27%{opacity:.85}64%{opacity:.35}80%,100%{transform:translateX(115%);opacity:0}}
 @keyframes aqGateCheckPulse{0%,100%{opacity:.83}50%{opacity:1}}
-body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .ambient.a1{background:#050b10!important;opacity:1!important;animation:none!important}
-body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .ambient.a2{opacity:0!important;animation:none!important}
-#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])){
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden)) .ambient.a1{background:#050b10!important;opacity:1!important;animation:none!important}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden)) .ambient.a2{opacity:0!important;animation:none!important}
+#appDashboard:has(>#worldPlayPage:not(.hidden)){
  background:linear-gradient(180deg,#031015 6%,#061217e5 43%,#051218e0 70%,#031015d1),url('/arena-art/mode-ground.webp') center bottom/cover no-repeat,#061116;
 }
-#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))::before{display:none}
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])){
+#appDashboard:has(>#worldPlayPage:not(.hidden))::before{display:none}
+#appDashboard #worldPlayPage:not(.hidden){
  --gate-cut:polygon(0 9px,9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px));
  --gate-cut-small:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px));
  --gate-gold-rim:conic-gradient(from var(--aq-gate-angle),#80603d 0deg,#d8b578 36deg,#ffedbc 55deg,#ab8650 84deg,#775733 150deg,#caa36a 205deg,#f5d69a 229deg,#8c693f 257deg,#80603d 360deg);
@@ -20,30 +20,30 @@ body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not(
  padding:0 0 8px;gap:6px!important;isolation:isolate;position:relative;
 }
 /* Keep the live online counter without adding a second large title above the art. */
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-heading{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-heading{
  position:absolute!important;top:49px;inset-inline-end:11px;width:auto;min-height:0;padding:0;z-index:5;pointer-events:none;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-heading h2{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-heading h2{
  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-online{
  min-height:20px;padding:3px 6px!important;border-radius:6px!important;background:#06151bd9!important;border-color:#a4cebc77!important;gap:4px;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online strong,
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online small{font-size:10px}
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-online strong,
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-online small{font-size:10px}
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs{
  position:relative;isolation:isolate;clip-path:var(--gate-cut);border:0;border-radius:0;background:var(--gate-gold-rim);margin:5px 9px 0!important;padding:1px;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs::before{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs::before{
  content:"";position:absolute;inset:1px;clip-path:var(--gate-cut);background:var(--gate-panel);z-index:-1;pointer-events:none;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button{min-height:37px;padding:5px 3px!important;gap:5px}
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs [data-aq-icon]{color:#efca88;font-size:19px}
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button[aria-selected="true"]::after{
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs button{min-height:37px;padding:5px 3px!important;gap:5px}
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs [data-aq-icon]{color:#efca88;font-size:19px}
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs button[aria-selected="true"]::after{
  height:2px;background:linear-gradient(90deg,#27798d,#62f3f6,#e8ffff,#44e8ef,#27798d);background-size:200% 100%;animation:aqGateLineTravel 3.6s linear infinite;
  box-shadow:0 0 7px #55eafa;
 }
-#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-stage{margin-top:0!important}
+#appDashboard #worldPlayPage:not(.hidden) .aq-arena-stage{margin-top:0!important}
 #appDashboard #worldPlayPage #arenaQuick>.aq-arena-art{
  height:clamp(150px,23dvh,245px);width:100%;object-fit:cover;object-position:center 47%;
  mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);margin:0;
@@ -176,23 +176,23 @@ body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not(
 #appDashboard #worldPlayPage #arenaQuick button:focus-visible{outline:2px solid #f5ffff!important;outline-offset:-3px}
 #appDashboard #worldPlayPage #arenaQuick button:disabled{animation:none!important;opacity:.6;cursor:not-allowed}
 /* Same original live top and bottom navigation, gold framing only on this page. */
-#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav{
+#appDashboard:has(>#worldPlayPage:not(.hidden))>.hub-nav{
  isolation:isolate;border:0!important;border-radius:0!important;padding:5px!important;
  clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
  background:linear-gradient(95deg,#946b41,#e6bb76 31%,#f9e2ac 50%,#a6814d 65%,#c9a369)!important;
 }
-#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav::before{
+#appDashboard:has(>#worldPlayPage:not(.hidden))>.hub-nav::before{
  content:"";position:absolute;inset:1.3px;z-index:-1;clip-path:inherit;pointer-events:none;
  background:linear-gradient(155deg,#102025,#070d12 77%,#0b171f);
 }
-#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav>.hub-nav-item.active{
+#appDashboard:has(>#worldPlayPage:not(.hidden))>.hub-nav>.hub-nav-item.active{
  background:radial-gradient(ellipse at 50% 0%,#287f907d,transparent 75%),linear-gradient(145deg,#113d4b,#071e28)!important;
  border:1px solid #75e7ef!important;border-radius:6px!important;box-shadow:inset 0 0 10px #4ae0f23a,0 0 8px #43cfe530!important;
 }
-body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .topbar{
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden)) .topbar{
  background:linear-gradient(155deg,#101719,#080f15 72%)!important;border-bottom-color:#e8c181!important;
 }
-body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .topbar .server-chip{border-color:#b99360b0!important;background:#071419!important}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden)) .topbar .server-chip{border-color:#b99360b0!important;background:#071419!important}
 html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick>.aq-arena-art,
 html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-card-art{transform:scaleX(-1)}
 html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-tile::before{background:linear-gradient(to right,#041016ed 3%,#041016b3 34%,#04101636 53%,transparent 69%)}
@@ -212,8 +212,199 @@ html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-official::befo
  #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn{margin-top:5px!important}
 }
 @media(prefers-reduced-motion:reduce){
- #appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button::after,
+ #appDashboard #worldPlayPage:not(.hidden) .aq-arena-tabs button::after,
  #appDashboard #worldPlayPage #arenaQuick :is(.aq-mode-tile,.aq-essential-tools>button,#quickMatchBtn,.aq-mode-tile>em),
  #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::after{animation:none!important}
  #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::after{opacity:0}
+}
+
+/* Compact room and solo training destinations: a small illustrated horizontal
+   banner in place of the old half-screen mural, followed by real actions. */
+#appDashboard #worldPlayPage .aq-arena-compact-panel{
+ gap:9px!important;min-width:0;padding:7px 9px 12px;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-hero{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:clamp(105px,32vw,158px);
+ padding:12px 12px 11px;padding-inline-end:48%;clip-path:var(--gate-cut);background:var(--gate-gold-rim);
+}
+#appDashboard #worldPlayPage .aq-arena-compact-hero::before{
+ content:"";position:absolute;inset:1.2px;z-index:-2;clip-path:var(--gate-cut);background:var(--gate-panel);pointer-events:none;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-hero>.aq-arena-compact-art{
+ display:block;position:absolute;inset:1.2px;width:calc(100% - 2.4px);height:calc(100% - 2.4px);max-width:none;clip-path:var(--gate-cut);
+ object-fit:cover;object-position:left 50%;z-index:-1;pointer-events:none;user-select:none;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-hero::after{
+ content:"";position:absolute;inset:1.2px;z-index:-1;clip-path:var(--gate-cut);pointer-events:none;
+ background:linear-gradient(to left,#041218fa,#06171bdc 29%,#07181b8c 49%,#0410170a 69%);
+}
+#appDashboard #worldPlayPage .aq-arena-compact-copy{
+ position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;
+ text-align:start;min-width:0;width:100%;text-shadow:0 2px 6px #02080c;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-copy h3{
+ margin:0;font-size:clamp(20px,6vw,30px);line-height:1.2;font-weight:850;color:#ffdda0;overflow-wrap:anywhere;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-copy p{
+ margin:0;color:#d9e5e8;font-size:clamp(11px,3.55vw,15px);line-height:1.4;overflow-wrap:anywhere;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-divider{
+ height:1px;width:min(85%,132px);margin:3px 0;position:relative;
+ background:linear-gradient(90deg,transparent,#e4bd79 15%,#e4bd79 40%,transparent 40%,transparent 60%,#e4bd79 60%,#e4bd79 85%,transparent);
+}
+#appDashboard #worldPlayPage .aq-arena-compact-divider::after{
+ content:"";position:absolute;width:5px;height:5px;top:-2px;left:calc(50% - 2.5px);transform:rotate(45deg);background:#69f0f4;box-shadow:0 0 7px #48d7e0;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-actions{
+ width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel :is(.aq-arena-mini-action,.aq-arena-compact-primary){
+ --gate-gold-rim:conic-gradient(from var(--aq-gate-angle),#80603d,#e6c784 45deg,#fff0c3 65deg,#ab8650 96deg,#775733 180deg,#f4d59a 240deg,#80603d 360deg);
+ --gate-cyan-rim:conic-gradient(from var(--aq-gate-angle),#267d91,#5ae9f2 45deg,#e6ffff 65deg,#28bbcc 92deg,#145c70 175deg,#39d9e5 229deg,#c9ffff 248deg,#267d91 360deg);
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px;
+ min-width:0;cursor:pointer;clip-path:var(--gate-cut-small);border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action{
+ min-height:49px;margin:0!important;padding:6px 5px!important;
+ background:var(--gate-gold-rim)!important;color:#f4d6a0!important;animation:aqGateRimOrbit 10s linear infinite;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action:nth-child(2){animation-delay:-4s}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action::before{
+ content:"";position:absolute;inset:1px;clip-path:inherit;background:linear-gradient(145deg,#11252d,#07151d);z-index:-1;pointer-events:none;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action>[data-aq-icon]{
+ font-size:20px;color:#e9c481;flex:none;display:grid;place-items:center;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action>b{
+ font-size:clamp(11px,3.4vw,15px);line-height:1.25;overflow-wrap:anywhere;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary{
+ align-self:center;width:min(78%,340px);min-height:44px;margin:4px auto 0!important;padding:8px 10px!important;clip-path:var(--gate-cut);
+ background:var(--gate-cyan-rim)!important;color:#eaffff!important;filter:drop-shadow(0 0 5px #50e8f67c);
+ animation:aqGateRimOrbit 4.5s linear infinite;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary::before{
+ content:"";position:absolute;inset:1.7px;z-index:-1;clip-path:inherit;pointer-events:none;
+ background:radial-gradient(ellipse at 50% -30%,#2d91a9b9,transparent 78%),linear-gradient(155deg,#0b3743,#082933 75%);
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary::after{
+ content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;background:linear-gradient(108deg,transparent 28%,#5fe7f02a 45%,#dcffff55 50%,#4ed6e31a 55%,transparent 72%);
+ animation:aqGateButtonShine 6s ease-in-out infinite;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary>b{
+ font-size:clamp(15px,4.5vw,20px);font-weight:850;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary>i{color:#b9f7ff}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-training-hint{
+ margin:3px 3px 0;color:#c8d8dc;font-size:clamp(12px,3.6vw,15px);text-align:center;line-height:1.5;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-panel button:disabled{animation:none!important;opacity:.6;cursor:not-allowed}
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-compact-hero>.aq-arena-compact-art{transform:scaleX(-1)}
+html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-compact-hero::after{background:linear-gradient(to right,#041218fa,#06171bdc 29%,#07181b8c 49%,#0410170a 69%)}
+@media(max-width:345px){
+ #appDashboard #worldPlayPage .aq-arena-compact-panel{padding-inline:6px}
+ #appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-hero{padding-inline-start:9px;padding-inline-end:44%}
+ #appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action{gap:4px}
+ #appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action>[data-aq-icon]{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #appDashboard #worldPlayPage .aq-arena-compact-panel :is(.aq-arena-mini-action,.aq-arena-compact-primary),
+ #appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary::after{animation:none!important}
+ #appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary::after{opacity:0}
+}
+
+/* Approved compact arena: real directory, illustrated shortcuts and one-tap training setup. */
+#appDashboard #worldPlayPage .aq-arena-compact-panel{
+ gap:7px!important;padding-block:6px 10px;
+}
+#appDashboard #worldPlayPage .aq-arena-compact-hero{min-height:clamp(93px,28vw,142px);padding-block:9px}
+#appDashboard #worldPlayPage .aq-arena-compact-hero>.aq-arena-compact-art{object-position:center}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-mini-action{
+ min-height:clamp(62px,19vw,92px);justify-content:space-between;padding:4px 7px!important;
+}
+#appDashboard #worldPlayPage .aq-arena-mini-action img{
+ order:2;width:43%;max-width:81px;height:100%;min-height:48px;object-fit:contain;mix-blend-mode:screen;pointer-events:none;
+}
+#appDashboard #worldPlayPage .aq-arena-mini-action>b{order:1;text-align:start;flex:1;font-size:clamp(12px,3.65vw,17px)}
+#appDashboard #worldPlayPage .aq-arena-section-label{
+ display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0;color:#ffe0a0;font-size:clamp(13px,4.1vw,19px);
+ line-height:1.4;font-weight:850;text-align:center;
+}
+#appDashboard #worldPlayPage .aq-arena-section-label::before,
+#appDashboard #worldPlayPage .aq-arena-section-label::after{content:"";max-width:26%;height:1px;flex:1;background:linear-gradient(90deg,transparent,#ad844d,#eacc90,transparent)}
+#appDashboard #worldPlayPage .aq-arena-seats{
+ display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;min-width:0;
+}
+#appDashboard #worldPlayPage .aq-training-seat{
+ grid-column:span 2;min-height:30px!important;aspect-ratio:auto!important;padding:5px 1px!important;display:grid!important;place-items:center;
+ font-weight:850;font-size:clamp(12px,3.7vw,16px);line-height:1.1;margin:0!important;
+}
+#appDashboard #worldPlayPage .aq-training-seat:nth-child(7){grid-column:2/span 2}
+#appDashboard #worldPlayPage .aq-arena-roles{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;
+}
+#appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role){
+ position:relative;isolation:isolate;overflow:hidden;clip-path:var(--gate-cut-small);border:0!important;border-radius:0!important;
+ background:var(--gate-gold-rim)!important;box-shadow:none!important;color:#f5d69c!important;cursor:pointer;min-width:0;
+}
+#appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role)::before{
+ content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:linear-gradient(145deg,#10242b,#061018);pointer-events:none;
+}
+#appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role)[aria-pressed="true"]{
+ background:var(--gate-cyan-rim)!important;color:#f0ffff!important;animation:aqGateRimOrbit 4.5s linear infinite;filter:drop-shadow(0 0 3px #35dce67c);
+}
+#appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role)[aria-pressed="true"]::before{inset:1.7px;background:linear-gradient(140deg,#123d49,#071e28)}
+#appDashboard #worldPlayPage .aq-training-role{
+ display:flex;align-items:center;justify-content:space-between;min-height:clamp(51px,15vw,76px);gap:3px;
+ margin:0!important;padding:3px 5px!important;text-align:start;
+}
+#appDashboard #worldPlayPage .aq-training-role img{order:2;width:40%;max-width:66px;aspect-ratio:1;object-fit:contain;mix-blend-mode:screen;pointer-events:none}
+#appDashboard #worldPlayPage .aq-training-role span{order:1;min-width:0;flex:1;display:grid;align-content:center;gap:3px}
+#appDashboard #worldPlayPage .aq-training-role b{font-size:clamp(10.5px,3.25vw,15px);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+#appDashboard #worldPlayPage .aq-training-role small{font-size:10px;color:#d7c9ac;text-align:start}
+#appDashboard #worldPlayPage .aq-training-role[aria-pressed="true"]::after{
+ content:"✓";position:absolute;inset-inline-end:4px;top:3px;color:#9efcff;font-weight:900;font-size:10px;pointer-events:none;
+}
+#appDashboard #arenaDirectorySlot{min-width:0}
+#appDashboard #arenaDirectorySlot #worldPanel{
+ margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;display:grid;gap:7px;
+}
+#appDashboard #arenaDirectorySlot .aq-destination-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0}
+#appDashboard #arenaDirectorySlot .aq-destination-toolbar h3{margin:0;color:#ffe0a1;font-size:clamp(14px,4.4vw,21px)}
+#appDashboard #arenaDirectorySlot .aq-destination-toolbar button{border:1px solid #4cd8e3!important;color:#c8f7ff!important;background:#07313d!important;padding:5px 9px!important;margin:0!important;border-radius:7px!important;min-height:29px;font-size:11px}
+#appDashboard #arenaDirectorySlot .aq-list-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:1px solid #aa8a55;border-radius:8px;padding:5px;background:#08171c}
+#appDashboard #arenaDirectorySlot .aq-list-filters>label{min-width:0;font-size:10px;color:#e8ca90;display:grid;gap:3px;margin:0}
+#appDashboard #arenaDirectorySlot .aq-list-filters :is(select,.aq-select,.aq-select-trigger){width:100%;min-width:0;max-width:100%;font-size:10px;padding:4px!important;min-height:27px}
+#appDashboard #worldPanel .world-rooms{display:grid;gap:6px;max-height:none;overflow:visible;margin:0!important}
+#appDashboard #worldPanel .world-room-item{
+ display:grid!important;grid-template-columns:minmax(32px,48px) minmax(0,1fr) auto auto;align-items:center;gap:6px;
+ width:100%;min-height:54px;padding:4px 6px!important;margin:0!important;box-sizing:border-box;
+ border:1px solid #bd9a5f!important;border-radius:9px!important;color:#ffe1a5!important;
+ background:linear-gradient(135deg,#14272c,#07151b)!important;text-align:start;box-shadow:none!important;
+}
+#appDashboard #worldPanel .world-room-icon{width:100%;height:auto;aspect-ratio:1;display:block;border:0!important;border-radius:5px;overflow:hidden;background:#071014}
+#appDashboard #worldPanel .world-room-icon img{width:100%;height:100%;display:block;object-fit:cover}
+#appDashboard #worldPanel .aq-world-room-info{min-width:0;display:grid;gap:3px}
+#appDashboard #worldPanel .aq-world-room-info b{font-size:clamp(11px,3.4vw,15px);line-height:1.25;overflow-wrap:anywhere}
+#appDashboard #worldPanel .aq-world-room-info small{font-size:9px;color:#bdcdd0;line-height:1.2;overflow-wrap:anywhere}
+#appDashboard #worldPanel .aq-world-room-occupancy{display:grid;justify-items:center;gap:2px;color:#ebd3a6;font-size:11px;white-space:nowrap}
+#appDashboard #worldPanel .aq-world-room-occupancy i{font-size:15px}
+#appDashboard #worldPanel .world-room-item strong{display:grid;place-items:center;min-height:30px;padding:3px 8px;color:#d6fcff;border:1px solid #4bd8e4;border-radius:6px;background:linear-gradient(145deg,#145565,#092932);font-size:11px;box-shadow:inset 0 0 7px #62e6ef38;white-space:nowrap}
+#appDashboard #arenaDirectorySlot .world-room-item:nth-child(n+4){display:none!important}
+#appDashboard #worldPanel .aq-arena-empty{
+ display:grid;grid-template-columns:65px minmax(0,1fr);gap:3px 8px;align-items:center;
+ padding:8px!important;text-align:start;min-height:80px;border:1px solid #a6845366;border-radius:9px;color:#d6e7e9;background:#07161c;
+}
+#appDashboard #worldPanel .aq-arena-empty img{grid-row:span 2;width:65px;aspect-ratio:1;object-fit:cover;border-radius:6px}
+#appDashboard #worldPanel .aq-arena-empty b{font-size:12px;color:#efd8a4;align-self:end}
+#appDashboard #worldPanel .aq-arena-empty small{font-size:10px;color:#b7cbd0;align-self:start}
+#appDashboard #worldPlayPage .aq-arena-compact-panel .aq-arena-compact-primary{width:min(90%,370px);min-height:45px}
+@media(max-width:345px){
+ #appDashboard #worldPlayPage .aq-arena-roles{gap:4px}
+ #appDashboard #worldPlayPage .aq-training-role{padding:3px!important}
+ #appDashboard #worldPanel .world-room-item{grid-template-columns:32px minmax(0,1fr) auto auto;gap:4px}
+ #appDashboard #worldPanel .world-room-item strong{padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role)[aria-pressed="true"]{animation:none!important}
 }

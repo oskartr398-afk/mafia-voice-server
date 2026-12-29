@@ -14,6 +14,7 @@
     }
     for(const panel of panels)panel.hidden=panel.dataset.arenaPanel!==mode;
     if(focus)chosen.focus();
+    if(typeof CustomEvent==="function" && typeof list.dispatchEvent==="function")list.dispatchEvent(new CustomEvent("aq:arena-tab", {bubbles:true, detail:{mode}}));
   }
   for(const tab of tabs){
     tab.addEventListener("click",()=>select(tab.dataset.arenaMode));

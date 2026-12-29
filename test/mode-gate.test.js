@@ -34,14 +34,51 @@ test("golden gate tiles retain every mode, selection and server level requiremen
  tiles[3].onclick();assert.equal(modes.selectedMode(),"chaos");assert.equal(tiles[3].dataset.selected,"true");
  tiles[4].onclick();assert.deepEqual(destinations,["officialPage"]);assert.equal(modes.selectedMode(),"chaos");
 });
-test("golden gate artwork is original compact WebP media and only the quick panel receives the animated skin",()=>{
+test("golden gate artwork is original compact WebP media and compact arena artwork and animated skin remain outside the game table",()=>{
  const html=read("public/index.html"),css=read("public/mode-gate.css"),app=read("public/app.js");
- assert.match(html,/arena-art\/mode-gate\.webp/);assert.match(html,/mode-gate\.css\?v=1/);
- for(const name of ["gate","classic","quick","pro","chaos","official","ground"]){
+ assert.match(html,/arena-art\/mode-gate\.webp/);assert.match(html,/mode-gate\.css\?v=3/);
+ for(const name of ["gate","classic","quick","pro","chaos","official","ground","rooms","training"]){
   const bytes=fs.readFileSync(path.join(__dirname,"../public/arena-art/mode-"+name+".webp"));
   assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<100000);
  }
  assert.match(css,/@property --aq-gate-angle/);assert.match(css,/animation:aqGateRimOrbit/);assert.match(css,/aqGateButtonShine/);assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/#worldPlayPage #arenaQuick/);assert.doesNotMatch(css,/#roomView|#playersGrid/);
  assert.match(app,/send\("quick_match",\{name:myName,settings:\{\.\.\.essential\.matchSettings\(\),mode:window\.AquaModes\.selectedMode\(\)\}/);
+});
+
+test("rooms and training match approved layout using live content and existing game actions",()=>{
+ const html=read("public/index.html"),app=read("public/app.js"),css=read("public/mode-gate.css"),arenaUi=read("public/arena-ui.js");
+ const arena=html.slice(html.indexOf('id="arenaRooms"'),html.indexOf('id="resumeRoomBtn"'));
+ assert.equal((arena.match(/class="aq-arena-compact-art"/g)||[]).length,2);
+ assert.match(arena,/id="arenaDirectorySlot"/);assert.match(html,/id="fullDirectorySlot"/);
+ assert.equal((html.match(/id="worldRooms"/g)||[]).length,1);
+ assert.match(app,/slot\.append\(\$\("worldPanel"\)\)/);
+ assert.match(app,/active==="worldPlayPage"&&!\$\("arenaRooms"\)\.hidden/);
+ assert.match(arenaUi,/aq:arena-tab/);
+ assert.match(app,/\$\("openTrainingSetupBtn"\)\.addEventListener\("click",startTraining\)/);
+ assert.match(app,/\$\("trainingBtn"\)\.addEventListener\("click",startTraining\)/);
+ assert.match(app,/send\("create_training",\{settings:\{maxPlayers\},role\}\)/);
+ assert.equal((arena.match(/data-seats="/g)||[]).length,11);
+ assert.equal((arena.match(/data-training-role="/g)||[]).length,8);
+ assert.match(app,/arenaRoleMinimum=\{mafia:7,silencer:10\}/);
+ assert.match(app,/\$\("arenaCreatePrivateBtn"\)\?\.addEventListener\("click",\(\)=>showRoomSetup\("create"\)\)/);
+ assert.match(app,/\$\("arenaJoinCodeBtn"\)\?\.addEventListener\("click",\(\)=>showRoomSetup\("join"\)\)/);
+ assert.match(css,/\.aq-arena-compact-primary::after/);
+ assert.match(css,/world-room-item:nth-child\(n\+4\)/);
+ for(const name of ["role-random","role-sniper","role-mafia","role-silencer","role-doctor","role-citizen_sniper","role-elder","role-citizen","room-lock","room-key","room-door","room-gate"]){
+  const b=fs.readFileSync(path.join(__dirname,"../public/arena-art/"+name+".webp"));assert.equal(b.toString("ascii",8,12),"WEBP");assert.ok(b.length<40000);
+ }
+});
+test("inline training seat and role selections keep original minimums",()=>{
+ const app=read("public/app.js"),start=app.indexOf("  const seatNames="),end=app.indexOf('  $("playerName").value=savedName;',start);
+ const ids=new Map(),el=id=>{if(!ids.has(id))ids.set(id,{value:"",listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return ids.get(id);};
+ const seats=Array.from({length:11},(_,i)=>({dataset:{seats:String(i+6)},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;}}));
+ const roles=["random","mafia","silencer","sniper","doctor","citizen_sniper","elder","citizen"].map(role=>({dataset:{trainingRole:role},attrs:{},setAttribute(k,v){this.attrs[k]=v;}}));
+ el("maxPlayers").value="6";el("trainingRole").value="random";
+ vm.runInNewContext(app.slice(start,end),{$:el,document:{querySelectorAll:s=>s===".seat-option"?seats:roles}});
+ const pick=(id,button)=>el(id).listeners.click({target:{closest:()=>button}});
+ pick("arenaRolePicker",roles[2]);assert.equal(el("maxPlayers").value,"10");assert.equal(el("trainingRole").value,"silencer");assert.equal(roles[2].attrs["aria-pressed"],"true");
+ pick("arenaSeatPicker",seats[1]);assert.equal(el("maxPlayers").value,"7");assert.equal(el("trainingRole").value,"random");
+ pick("arenaRolePicker",roles[1]);assert.equal(el("maxPlayers").value,"7");assert.equal(el("trainingRole").value,"mafia");
+ pick("arenaSeatPicker",seats[10]);assert.equal(el("maxPlayers").value,"16");assert.equal(el("trainingRole").value,"mafia");
 });
