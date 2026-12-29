@@ -364,14 +364,14 @@
     const maintenanceButton=node("button","إدارة وضع الصيانة");maintenanceButton.type="button";el(".aq-admin-search").after(maintenanceButton);
     const maintDialog=node("dialog");maintDialog.className="aq-admin-dialog";maintDialog.dir="rtl";const maintHeader=node("header"),maintClose=node("button","إغلاق"),maintStatus=node("p"),maintForm=node("form"),maintLabel=node("label","تفعيل الصيانة للمباريات الجديدة "),maintToggle=node("input"),maintMessage=node("textarea"),maintSave=node("button","حفظ حالة الصيانة");maintToggle.type="checkbox";maintLabel.append(maintToggle);maintMessage.maxLength=240;maintMessage.rows=3;maintMessage.placeholder="رسالة الصيانة";maintMessage.setAttribute("aria-label","رسالة الصيانة");maintSave.type="submit";maintHeader.append(node("h2","وضع الصيانة"),maintClose);maintForm.append(maintLabel,maintMessage,maintSave);maintDialog.append(maintHeader,node("p","لا يقطع هذا الوضع المباريات الجارية؛ يوقف إنشاء مباريات جديدة حتى تعيد تفعيلها."),maintForm,maintStatus);document.body.append(maintDialog);
     maintenanceButton.onclick=async()=>{if(!isOwner())return;maintDialog.showModal();maintSave.disabled=true;maintStatus.textContent="جارٍ التحميل…";try{const d=await api("maintenance");maintToggle.checked=d.enabled;maintMessage.value=d.message;maintStatus.textContent=d.enabled?"الصيانة مفعّلة":"اللعب متاح";maintSave.disabled=false;}catch(e){maintStatus.textContent=e.message;}};maintClose.onclick=()=>maintDialog.close();dialog.addEventListener("close",()=>{if(maintDialog.open)maintDialog.close();});maintForm.onsubmit=async e=>{e.preventDefault();if(!isOwner()||maintSave.disabled)return;if(maintToggle.checked&&!confirm("تفعيل الصيانة؟ لن تبدأ مباريات جديدة."))return;maintSave.disabled=true;try{const d=await api("maintenance",{enabled:maintToggle.checked,message:maintMessage.value});maintStatus.textContent=d.enabled?"تم تفعيل الصيانة.":"تم إيقاف الصيانة وفتح اللعب.";window.AquaMaintenance?.update(d);}catch(e){maintStatus.textContent=e.message;}finally{maintSave.disabled=false;}};
-    const exportButton=node("button","تصدير اللاعبين إلى Excel (CSV)");exportButton.type="button";
+    const exportButton=node("button","حفظ ملف اللاعبين (Excel / CSV)");exportButton.type="button";
     el(".aq-admin-search").after(exportButton);
     exportButton.onclick=async()=>{
-      if(!isOwner()||exportButton.disabled)return;exportButton.disabled=true;
-      try{const response=await fetch("/api/admin/players-export.csv",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw Error("تعذّر تصدير البيانات.");const blob=await response.blob(),file=new File([blob],"mafia-aqua-players.csv",{type:"text/csv"});
-        if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:"إحصاءات لاعبي مافيا أكوا"});status("تم تجهيز ملف التصدير.");}
-        else{const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status("تم تجهيز ملف CSV المتوافق مع Excel.");}
-      }catch(e){if(e.name!=="AbortError")status(e.message);}finally{exportButton.disabled=false;}
+      if(!isOwner()||exportButton.disabled)return;exportButton.disabled=true;status("جارٍ تجهيز وحفظ الملف…");
+      try{
+        const result=await window.AquaAdminExport.savePlayers({cap:window.Capacitor,fetcher:window.fetch.bind(window),doc:document,urls:window.URL,delay:window.setTimeout.bind(window)});
+        if(isOwner()&&dialog.open)status(result.message);
+      }catch(e){if(isOwner()&&dialog.open)status(e.message||"تعذّر حفظ الملف.");}finally{exportButton.disabled=false;}
     };
     el("[data-admin-close]").onclick=close;
     dialog.addEventListener("close",()=>{generation++;el(".aq-admin-list").replaceChildren();el(".aq-admin-counts").replaceChildren();});

@@ -39,6 +39,17 @@ test("Android sync installs native loading screen without changing remote origin
     assert.doesNotMatch(java,/super\.onBackPressed\(|web\.goBack\(|\bfinish\(\)/);
     assert.match(fs.readFileSync(manifest,"utf8"),/android:enableOnBackInvokedCallback="true"/);
     assert.ok(java.includes("registerPlugin(AquaRefereePlugin.class);\n        super.onCreate(savedInstanceState);"));
+    assert.match(java,/registerPlugin\(AquaExportPlugin.class\)/);
+    const exporter=fs.readFileSync(path.join(path.dirname(target),"AquaExportPlugin.java"),"utf8");
+    assert.match(exporter,/@CapacitorPlugin\(name = "AquaExport"\)/);
+    assert.match(exporter,/MediaStore.Downloads.EXTERNAL_CONTENT_URI/);
+    assert.match(exporter,/Environment.DIRECTORY_DOWNLOADS/);
+    assert.match(exporter,/IS_PENDING, 1/);
+    assert.match(exporter,/IS_PENDING, 0/);
+    assert.match(exporter,/resolver.delete\(uri, null, null\)/);
+    assert.match(exporter,/Intent.ACTION_CREATE_DOCUMENT/);
+    assert.match(exporter,/stream.write\(csv.getBytes\(StandardCharsets.UTF_8\)\)/);
+    assert.doesNotMatch(exporter,/password_hash|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE/);
     const referee=fs.readFileSync(path.join(path.dirname(target),"AquaRefereePlugin.java"),"utf8");
     assert.match(referee,/@CapacitorPlugin\(name = "AquaReferee"\)/);
     assert.match(referee,/new Locale\("ar"\)/);
