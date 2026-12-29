@@ -21,6 +21,7 @@
     function choose(next){
       tab=["rank","history","daily","style"].includes(next)?next:"rank";
       page.dataset.progressActive=tab;
+      page.classList.toggle("aq-noir-community",["rank","style"].includes(tab));
       el("aqProgressHeading").textContent={rank:"ترتيب اللاعبين",history:"مبارياتي",daily:"المكافآت",style:"التخصيص"}[tab];
       el("aqProgressCityNav").hidden=!["rank","style"].includes(tab);
       el("aqOverallRankingSwitch").hidden=tab!=="rank";

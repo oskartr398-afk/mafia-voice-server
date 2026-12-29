@@ -9,7 +9,12 @@ const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefi
 const familyMarks={"♠":["wolf","الذئب"],"♛":["lion","الأسد"],"◆":["raven","الغراب"],"♜":["eagle","الصقر"]};
 function familyIcon(mark,cls="aq-family-mark"){const e=node("span",undefined,cls);e.dataset.aqIcon=(familyMarks[mark]||familyMarks["♠"])[0];e.setAttribute("aria-hidden","true");return e;}
 function familyOptions(select){for(const [mark,[,label]] of Object.entries(familyMarks)){const o=node("option",label);o.value=mark;select.append(o);}}
-function familyCard(f,sub){const e=node("article",undefined,"aq-community-card"),title=node("strong",undefined,"aq-family-title");title.append(familyIcon(f.emblem),node("span",f.name));e.append(title);if(sub)e.append(node("small",sub));return e;}
+function familyCard(f,sub,membership=false){
+ const e=node("article",undefined,"aq-community-card"+(membership?" aq-family-membership-card":""));
+ if(membership){const title=node("div",undefined,"aq-family-title"),copy=node("div",undefined,"aq-family-heading-copy");copy.append(node("strong",f.name));if(sub)copy.append(node("small",sub));title.append(familyIcon(f.emblem),copy);e.append(title);}
+ else{const title=node("strong",undefined,"aq-family-title");title.append(familyIcon(f.emblem),node("span",f.name));e.append(title);if(sub)e.append(node("small",sub));}
+ return e;
+}
 function button(text,fn,cls="aq-community-btn"){const b=node("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;}
 function card(title,sub){const e=node("article",undefined,"aq-community-card");e.append(node("strong",title));if(sub)e.append(node("small",sub));return e;}
 function input(placeholder,max=25){const e=node("input");e.placeholder=placeholder;e.maxLength=max;e.setAttribute("aria-label",placeholder);return e;}
@@ -20,6 +25,7 @@ const communityTitles={families:"العائلات",familyRank:"ترتيب الع
 function choose(next){
  tab=Object.prototype.hasOwnProperty.call(communityTitles,next)?next:"families";
  page.dataset.communityActive=tab;
+ page.classList.toggle("aq-noir-community",["families","familyRank","season"].includes(tab));
  $("communityProfileBack").hidden=!["achievement","report"].includes(tab);
  $("communityHeading").textContent=communityTitles[tab];
  const selected=tab==="familyChat"?"families":tab;
@@ -184,12 +190,12 @@ function render(){
  $("communityAdminTab").hidden=!data.admin;
  if(tab==="families"){
   if(data.membership){
-   const m=data.membership,c=familyCard(m,m.members.length+" / 30 عضو · "+(m.owner?"قائد العائلة":"عضو العائلة"));
-   c.append(button("فتح دردشة العائلة",()=>choose("familyChat"),"aq-community-btn aq-family-chat-link"));
-   for(const p of m.members){const row=node("div",undefined,"aq-community-row");row.append(node("span",(p.owner?"♛ ":"")+p.name),node("small",p.publicId));c.append(row);
+   const m=data.membership,c=familyCard(m,m.members.length+" / 30 عضو · "+(m.owner?"قائد العائلة":"عضو العائلة"),true);
+   const chat=button("فتح دردشة العائلة",()=>choose("familyChat"),"aq-community-btn aq-family-chat-link"),chatIcon=node("span");chatIcon.dataset.aqIcon="chat";chatIcon.setAttribute("aria-hidden","true");chat.prepend(chatIcon);c.append(chat);
+   for(const p of m.members){const row=node("div",undefined,"aq-community-row"),person=node("span",undefined,"aq-family-member-name"),name=node("b",p.name),id=node("small",p.publicId);name.dir="auto";id.dir="ltr";if(p.owner){const crown=node("i","♛","aq-family-owner-crown");crown.setAttribute("aria-label","قائد العائلة");person.append(crown);}person.append(name);row.append(person,id);c.append(row);
     if(m.owner&&!p.self){const actions=node("div",undefined,"aq-family-actions");actions.append(button("نقل القيادة",()=>{if(confirm("نقل قيادة العائلة إلى "+p.name+"؟"))mutate("community/clans",{action:"transfer",target:p.publicId},"تم نقل القيادة.");}),button("إزالة العضو",()=>{if(confirm("إزالة "+p.name+" من العائلة؟"))mutate("community/clans",{action:"kick",target:p.publicId},"تمت إزالة العضو.");}));c.append(actions);}}
    if(m.owner){const settings=node("details",undefined,"aq-family-settings"),heading=node("summary","إعدادات العائلة"),name=input("اسم العائلة"),emblem=node("select");name.value=m.name;familyOptions(emblem);emblem.value=m.emblem;emblem.setAttribute("aria-label","شعار العائلة");settings.append(heading,name,emblem,button("حفظ التعديلات",()=>mutate("community/clans",{action:"edit",name:name.value,emblem:emblem.value},"تم حفظ العائلة.")));c.append(settings);}
-   c.append(button("مغادرة العائلة",()=>{if(confirm("هل تريد مغادرة عائلتك؟"))mutate("community/clans",{action:"leave"},"غادرت العائلة.");}));output.append(c);
+   c.append(button("مغادرة العائلة",()=>{if(confirm("هل تريد مغادرة عائلتك؟"))mutate("community/clans",{action:"leave"},"غادرت العائلة.");},"aq-community-btn aq-family-leave"));output.append(c);
   }else{
    const c=node("div",undefined,"aq-community-card");c.append(node("small","اختر اسم العائلة وشعارها. الحد الأقصى 30 لاعباً."));
    const name=input("اسم العائلة");const emblem=node("select");

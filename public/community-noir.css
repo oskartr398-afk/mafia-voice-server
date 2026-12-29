@@ -1,0 +1,364 @@
+/* Community Noir — shared live skin for families, family rank, season/global rank and customization.
+   No data, room, profile permissions or scoring rules are changed. */
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .ambient.a1{
+  background:#060c10!important;opacity:1!important;animation:none!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .ambient.a2{opacity:0!important;animation:none!important}
+#appDashboard:has(>.aq-noir-community:not(.hidden)){
+  background:linear-gradient(180deg,#050e13a0,#06151b2e 70%,#07151a80),
+    url('/cinema/friends-cinematic-v2.webp') center bottom/100% 180% no-repeat,#06141a;
+}
+#appDashboard:has(>.aq-noir-community:not(.hidden))::before{display:none}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community{
+  --noir-gold:#f4d49a;--noir-aqua:#b0eff6;--noir-muted:#b9c7ca;
+  --noir-metal:linear-gradient(95deg,#af8050,#e3b977 16%,#9d7440 31%,#f9d99a 46%,#fff2c7 50%,#c29b61 60%,#8e704b 75%,#d5ac74 96%);
+  --noir-cyan:linear-gradient(130deg,#79e2f0,#d2ffff 24%,#3596a9 57%,#a5faff 90%);
+  --noir-panel:radial-gradient(ellipse at 52% 5%,#31566a38,transparent 75%),linear-gradient(145deg,#101e25,#071219 70%);
+  --noir-cut:polygon(0 11px,11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px));
+  --noir-cut-small:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
+  min-width:0;padding-inline:clamp(4px,1.6vw,10px);gap:10px!important;
+  color:#f4ebde;justify-content:flex-start;
+}
+/* Full-width, compact illustrated hero from the approved mockup. */
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community>.aq-destination-hero{
+  display:flex;flex:0 0 auto;align-items:flex-end;justify-content:flex-start;
+  min-height:0;height:clamp(106px,28vw,156px);padding:12px 13px 15px;
+  border:0;border-bottom:1px solid #b18e6159;border-radius:0;box-shadow:none;margin:0 -5px;
+  background:linear-gradient(0deg,#02090dc9,transparent 63%),url('/cinema/community-noir.webp') center center/cover no-repeat;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community>.aq-destination-hero h2{
+  position:relative;z-index:1;max-width:69%;margin:0;color:#f5d69c;font-weight:800;
+  font-size:clamp(24px,6.8vw,37px);line-height:1.23;letter-spacing:0;
+  text-shadow:0 2px 9px #000,0 0 14px #000;overflow-wrap:anywhere;text-align:end;
+}
+html[dir="ltr"] #appDashboard :is(#communityPage,#progressionPage).aq-noir-community>.aq-destination-hero{justify-content:flex-end}
+#appDashboard #progressionPage.aq-noir-community[data-progress-active="style"]>.aq-destination-hero{
+  margin:0;clip-path:var(--noir-cut);height:clamp(100px,28vw,148px);
+  background:linear-gradient(0deg,#02090dcc,transparent 61%) padding-box,url('/cinema/community-noir.webp') center center/cover padding-box,var(--noir-metal) border-box;
+  border:1px solid #c5a16a91;
+}
+#appDashboard #progressionPage.aq-noir-community>.elite-back{
+  flex:0 0 auto;position:relative;isolation:isolate;min-height:38px;padding:5px 11px;
+  margin:0;color:var(--noir-gold);font-size:14px;line-height:1.3;
+  clip-path:var(--noir-cut-small);border:0;border-radius:0;background:var(--noir-metal);box-shadow:none;
+}
+#appDashboard #progressionPage.aq-noir-community>.elite-back::before{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--noir-cut-small);background:var(--noir-panel);pointer-events:none;
+}
+/* Four identical faceted section tabs. */
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;
+  min-width:0;border:0;border-radius:0;background:none;box-shadow:none;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button{
+  position:relative;isolation:isolate;clip-path:var(--noir-cut-small);border:0;border-radius:0;
+  min-width:0;min-height:54px;padding:6px 3px;gap:4px;background:var(--noir-metal);box-shadow:none;
+  color:#f2d7aa;font-size:clamp(10px,3.2vw,14px);line-height:1.18;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button::before{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--noir-cut-small);pointer-events:none;
+  background:linear-gradient(160deg,#17252b,#071318 85%);
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button b{
+  color:inherit;font-size:inherit;line-height:1.2;white-space:normal;overflow-wrap:anywhere;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button span{font-size:23px;color:#e8bc76;line-height:1}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button:is(.active,[aria-current="page"]){
+  background:var(--noir-cyan);color:#c9fbff;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button:is(.active,[aria-current="page"])::before{
+  inset:1.6px;background:radial-gradient(ellipse at 50% 0%,#267b8f9a,transparent 85%),linear-gradient(155deg,#0e3c4a,#07212a 85%);box-shadow:inset 0 0 10px #5fe5f13a;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button:is(.active,[aria-current="page"]) span{color:var(--noir-aqua)}
+#appDashboard .aq-noir-community button:focus-visible{outline:2px solid #d2fcff;outline-offset:-4px}
+#appDashboard .aq-noir-community button:active:not(:disabled){filter:brightness(1.16)}
+/* Faceted metal rims used by the shared artwork and live cards. The center gold highlight
+   is part of the edge, so cards still resize with real content. */
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community :is(.aq-family-membership-card,.aq-family-rank-row,.aq-season-hero,.aq-season-personal,.aq-level-summary,.aq-style-preview-v2,.aq-unlock-tile,.aq-city-competition-link){
+  position:relative;isolation:isolate;min-width:0;
+  clip-path:var(--noir-cut);border:0;border-radius:0;background:var(--noir-metal);
+  box-shadow:none;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community :is(.aq-family-membership-card,.aq-family-rank-row,.aq-season-hero,.aq-season-personal,.aq-level-summary,.aq-style-preview-v2,.aq-unlock-tile,.aq-city-competition-link)::before{
+  content:"";position:absolute;inset:1.25px;z-index:-1;clip-path:var(--noir-cut);pointer-events:none;
+  background:var(--noir-panel);
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community :is(.aq-family-membership-card,.aq-family-rank-row,.aq-season-hero,.aq-season-personal,.aq-level-summary,.aq-style-preview-v2,.aq-unlock-tile,.aq-city-competition-link)::after{
+  content:"";pointer-events:none;position:absolute;z-index:-1;top:1px;bottom:1px;left:33%;right:33%;
+  background:linear-gradient(180deg,#f2c77828,transparent 3px,transparent calc(100% - 3px),#f2c77828);
+  border-block:1px solid transparent;border-image:linear-gradient(90deg,transparent,#ffd990b0 36%,#fff4cd 50%,#ffd99080 64%,transparent) 1;
+}
+#appDashboard #communityPage.aq-noir-community .aq-city-competition-link{
+  flex:0 0 auto;min-height:45px;padding:6px 11px;gap:9px;color:#f3d4a0;
+}
+#appDashboard #communityPage.aq-noir-community .aq-city-competition-link::before{
+  background:radial-gradient(ellipse at 12% 0%,#1e68774b,transparent 62%),linear-gradient(135deg,#0d262f,#06151d);
+}
+#appDashboard #communityPage.aq-noir-community .aq-city-competition-link>[data-aq-icon]{
+  border:0;background:none;box-shadow:none;width:31px;height:31px;flex-basis:31px;font-size:25px;color:#ebc382;
+}
+#appDashboard #communityPage.aq-noir-community .aq-city-competition-link b{font-size:clamp(13px,4.0vw,18px);line-height:1.3;color:#f6d69d}
+#appDashboard #communityPage.aq-noir-community .aq-city-competition-link i{color:#f2d298;font-size:25px}
+/* Section toolbar, admin and refresh controls exactly retain the current actions. */
+#appDashboard #communityPage.aq-noir-community .aq-destination-toolbar{min-height:38px;padding:0 1px;gap:7px}
+#appDashboard #communityPage.aq-noir-community .aq-destination-toolbar h3{
+  color:#f1d197;font-size:clamp(18px,5.1vw,23px);font-weight:800;line-height:1.2;margin:0;
+}
+#appDashboard #communityPage.aq-noir-community .aq-community-refresh{
+  position:relative;isolation:isolate;clip-path:var(--noir-cut-small);border:0;border-radius:0;
+  min-height:35px;padding:6px 12px;background:var(--noir-cyan);color:#b9f2f9;
+  font-size:clamp(12px,3.5vw,14px);font-weight:600;line-height:1.25;box-shadow:none;
+}
+#appDashboard #communityPage.aq-noir-community .aq-community-refresh::before{
+  content:"";position:absolute;inset:1.15px;z-index:-1;clip-path:var(--noir-cut-small);pointer-events:none;
+  background:linear-gradient(150deg,#11323e,#07161d 74%);
+}
+#appDashboard #communityPage.aq-noir-community .aq-community-admin-link{align-self:flex-end;margin:0;min-width:75px}
+#appDashboard #communityPage.aq-noir-community #communityContent{display:grid;gap:9px;min-width:0}
+#appDashboard #communityPage.aq-noir-community #communityContent>.aq-progress-note{margin:0 2px 3px;color:#c3cbd0;line-height:1.5;font-size:13px}
+#appDashboard #communityPage.aq-noir-community #communityContent>h3{color:#efd09a;font-size:17px;margin:6px 3px 0}
+#appDashboard #communityPage.aq-noir-community .aq-family-list{gap:8px}
+/* Families: real emblem, title, live membership count, member names and controls. */
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card{
+  align-items:stretch;padding:12px 13px;gap:7px;overflow:hidden;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-title{
+  display:flex;gap:9px;align-items:center;margin:0;min-width:0;min-height:48px;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-heading-copy{min-width:0;display:grid;gap:4px;flex:1}
+#appDashboard #communityPage.aq-noir-community .aq-family-heading-copy strong{
+  color:#f4d194;font-weight:800;font-size:clamp(20px,5.2vw,25px);line-height:1.2;overflow-wrap:anywhere;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-heading-copy small{color:#c5ccce;font-size:12px;line-height:1.35}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-mark{
+  position:relative;isolation:isolate;clip-path:var(--noir-cut-small);width:47px;height:47px;flex-basis:47px;
+  background:var(--noir-metal);border:0;border-radius:0;color:#edc988;font-size:29px;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-mark::after{
+  content:"";position:absolute;inset:1.4px;clip-path:var(--noir-cut-small);background:linear-gradient(145deg,#1c292c,#060f14);
+  z-index:-1;pointer-events:none;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card :is(.aq-family-chat-link,.aq-family-leave){
+  position:relative;isolation:isolate;clip-path:var(--noir-cut-small);
+  min-height:40px;padding:8px 9px;line-height:1.25;border:0;border-radius:0;
+  background:var(--noir-metal);color:#f4dfb7;box-shadow:none;font-size:15px;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card :is(.aq-family-chat-link,.aq-family-leave)::before{
+  content:"";position:absolute;inset:1.2px;z-index:-1;clip-path:var(--noir-cut-small);
+  background:linear-gradient(155deg,#30291e,#101413 70%,#080e12);pointer-events:none;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-chat-link{
+  color:#c2f8fc;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-chat-link::before{
+  background:radial-gradient(ellipse at 50% 0%,#237f947c,transparent 82%),linear-gradient(145deg,#0e3946,#061a24);
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-chat-link>[data-aq-icon]{font-size:20px;line-height:1}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-community-row{
+  margin:0;padding:7px 0;min-height:33px;gap:8px;border-bottom:1px solid #6a939d40;min-width:0;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-member-name{
+  display:flex;align-items:center;gap:5px;min-width:0;color:#eee7da;font-size:clamp(14px,3.8vw,18px);
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-member-name b{color:inherit;font-weight:500;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+#appDashboard #communityPage.aq-noir-community .aq-family-owner-crown{font:normal 18px/1 Georgia,serif;color:#e9bd72;flex:none}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-community-row>small{
+  font-size:clamp(10px,3.0vw,13px);color:#bfbfc1;direction:ltr;unicode-bidi:isolate;white-space:nowrap;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-membership-card .aq-family-leave{margin-top:4px;font-size:14px}
+/* Public family directory and live rank rows. */
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row{
+  gap:9px;min-height:69px;padding:12px 12px;color:#e8d0a1;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row[data-rank="1"]::before{
+  background:radial-gradient(ellipse at 0% 0%,#71532c36,transparent 72%),linear-gradient(130deg,#24251e,#08161d 83%);
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row[data-rank="2"]{background:linear-gradient(95deg,#7891a1,#d1e5ed 50%,#7891a1)}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row[data-rank="3"]{background:linear-gradient(95deg,#936b48,#e9b07b 50%,#936b48)}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row .aq-family-mark{
+  background:none;border:0;border-radius:0;flex-basis:43px;width:43px;height:43px;font-size:34px;color:#e8c27b;
+  filter:drop-shadow(0 2px 4px #0009);
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-no{
+  min-width:36px;color:#ecc380;font-size:25px;font-weight:800;line-height:1.1;text-shadow:0 2px 6px #000;
+}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row[data-rank="2"] .aq-family-rank-no{color:#d1e6f2}
+#appDashboard #communityPage.aq-noir-community .aq-family-rank-row[data-rank="3"] .aq-family-rank-no{color:#e9a87a}
+#appDashboard #communityPage.aq-noir-community .aq-family-list-copy b{font-size:clamp(16px,4.5vw,21px);line-height:1.2;color:#f3d39a;font-weight:800}
+#appDashboard #communityPage.aq-noir-community .aq-family-list-copy small{font-size:clamp(11px,3.1vw,14px);color:#c1c8c9;line-height:1.35}
+#appDashboard #communityPage.aq-noir-community .aq-family-list-row:not(.aq-family-rank-row){
+  border:1px solid #b89a6d83;border-radius:8px;background:linear-gradient(145deg,#12242d,#08151d);
+}
+/* Season and overall rankings — same live sprites, rank data and clickable player portraits. */
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-ranking-switch{gap:6px}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-ranking-switch>:is(span,button){
+  position:relative;isolation:isolate;min-height:39px;padding:6px 8px;
+  clip-path:var(--noir-cut-small);border:0!important;border-radius:0;background:#8e9ba06b!important;
+  font-size:clamp(13px,3.6vw,16px);color:#c6cbd0;box-shadow:none;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-ranking-switch>:is(span,button)::before{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--noir-cut-small);background:#0a1720;pointer-events:none;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-ranking-switch>span{
+  background:var(--noir-cyan)!important;color:#d2faff!important;box-shadow:none;font-weight:800;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-ranking-switch>span::before{
+  inset:1.5px;background:radial-gradient(ellipse at 50% 0%,#2986945c,transparent 78%),linear-gradient(145deg,#103a49,#06202a);box-shadow:inset 0 0 10px #70e6f22a;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero{
+  display:flex;align-items:center;justify-content:space-between;min-height:106px;padding:7px 9px;gap:7px;overflow:hidden;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero::before{
+  background:linear-gradient(270deg,#09171de6 25%,#07151ace),url('/cinema/community-noir.webp') center/cover;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero-copy{padding:5px 3px 5px 0;gap:5px}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero h2{
+  color:#f1cc90;font-size:clamp(19px,5.2vw,29px);font-weight:800;line-height:1.25;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero p{
+  font-size:clamp(11px,3.0vw,14px);line-height:1.4;color:#c5ced2;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-hero>.aq-season-art{
+  width:clamp(91px,29%,132px);mask-image:radial-gradient(ellipse at center,#000 72%,transparent 83%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 72%,transparent 83%);
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal{
+  padding:10px 10px;gap:9px;min-height:99px;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal .aq-season-crest{
+  width:clamp(73px,24%,104px);mask-image:radial-gradient(ellipse at center,#000 72%,transparent 83%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 72%,transparent 83%);
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal-copy{gap:4px}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-tier-name{
+  font-size:clamp(18px,5.0vw,24px);font-weight:800;color:#f2cf93;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-position{font-size:12px;color:#e9e9e3}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-meter-label b{font-size:15px;color:#f4d79c}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal progress{
+  height:8px;background:#263940;border-color:#829598;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-next{font-size:11px;line-height:1.3;color:#bbc9cc}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal[data-tier="silver"]{background:linear-gradient(95deg,#718997,#caf0fc,#81909d)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal[data-tier="gold"]{background:var(--noir-metal)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal[data-tier="platinum"]{background:linear-gradient(95deg,#4b9e91,#b0f8e9,#518e88)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal[data-tier="diamond"]{background:linear-gradient(95deg,#5489b6,#c4e9ff,#6f8fb7)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-personal[data-tier="legend"]{background:linear-gradient(95deg,#ac78bc,#f3b7f4,#a868b9)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-podium{
+  border:0;border-radius:0;background:radial-gradient(ellipse at 50% 78%,#24707c24,transparent 78%);padding:18px 3px 5px;gap:7px;
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-medallion{width:88%}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-podium-plate{background:#0a161c;border-radius:6px}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-row{
+  border-radius:7px;border-color:#b39a7470;background:linear-gradient(130deg,#10242d,#08141b);
+}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-row-self{border-color:#62cad6;background:linear-gradient(135deg,#123d47,#091a25)}
+#appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-season-prizes{
+  border-color:#b799686e;border-radius:8px;background:linear-gradient(145deg,#102027,#08151b);padding:7px 3px;
+}
+/* Customization — no extra shell around the panels, real level/tier data and all rewards. */
+#appDashboard #progressionPage.aq-noir-community .aq-progress-body{
+  min-width:0;padding:0;gap:10px;border:0;background:none;box-shadow:none;border-radius:0;
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-summary{
+  padding:12px 13px;gap:9px;
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-summary::before{
+  background:radial-gradient(ellipse at 78% 0%,color-mix(in srgb,var(--aq-tier) 13%,transparent),transparent 70%),linear-gradient(145deg,#12232b,#06141b 72%);
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-top{gap:9px}
+#appDashboard #progressionPage.aq-noir-community .aq-level-emblem{
+  flex:0 0 51px;height:51px;width:51px;border-radius:10px;color:var(--aq-tier);
+  background:linear-gradient(145deg,var(--aq-tier-bg,#312a20),#111217);
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-emblem strong{font-size:27px;line-height:1.05}
+#appDashboard #progressionPage.aq-noir-community .aq-level-info{gap:4px}
+#appDashboard #progressionPage.aq-noir-community .aq-level-info b{font-size:clamp(16px,4.3vw,21px);line-height:1.2}
+#appDashboard #progressionPage.aq-noir-community .aq-level-info small{font-size:12px;color:#c9ced0}
+#appDashboard #progressionPage.aq-noir-community .aq-level-max{
+  font-size:10px;font-weight:700;padding:6px 7px;color:#efd5a5;border-color:#c9a870;white-space:nowrap;background:#071319;
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-track{height:8px;direction:ltr;border:1px solid #c5ad765a;background:#16252c}
+#appDashboard #progressionPage.aq-noir-community .aq-level-track i{
+  background:linear-gradient(180deg,#fff4bd,var(--aq-tier) 46%,#b1813c 73%,var(--aq-tier));box-shadow:0 0 8px color-mix(in srgb,var(--aq-tier) 50%,transparent);
+}
+#appDashboard #progressionPage.aq-noir-community .aq-level-caption{font-size:11px;line-height:1.3}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-v2{padding:12px 13px;gap:10px;min-height:84px}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-v2::before{
+  background:radial-gradient(ellipse at 74% 0%,#3b58643d,transparent 70%),linear-gradient(140deg,#102029,#071219 80%);
+}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-v2 .aq-style-portrait{
+  flex:0 0 53px;width:53px;height:53px;font-size:28px;
+}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-copy b{font-size:clamp(17px,4.7vw,23px);line-height:1.25}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-copy small,
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-copy span{font-size:12px;color:#bfccd0}
+#appDashboard #progressionPage.aq-noir-community .aq-style-preview-v2 .aq-style-card{flex-basis:37px;font-size:17px;line-height:1.3}
+#appDashboard #progressionPage.aq-noir-community #aqStyleLevel{margin:8px 2px;color:#c3cbce;font-size:12px;line-height:1.5}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-list{gap:8px}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-tile{
+  padding:10px 12px;gap:9px;min-height:64px;
+  background:linear-gradient(100deg,#806649,color-mix(in srgb,var(--aq-tier) 75%,#dcb775) 48%,#967349);
+}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-tile::before{background:linear-gradient(155deg,#12232b,#06131a 80%)}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-tile[data-state="active"]{background:var(--noir-metal)}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-emblem{width:43px;height:43px;flex-basis:43px;font-size:26px}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-info b{font-size:clamp(14px,4.0vw,18px);line-height:1.3}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-info small{font-size:11px;line-height:1.4;color:#c8d0d1}
+#appDashboard #progressionPage.aq-noir-community .aq-unlock-status{font-size:11px;padding:6px 7px;background:#071619}
+/* Matching lower navigation and upper game brand — only when one of these pages is active. */
+#appDashboard:has(>.aq-noir-community:not(.hidden))>.hub-nav{
+  isolation:isolate;border:0!important;border-radius:0!important;padding:5px!important;
+  clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
+  background:linear-gradient(95deg,#946b41,#e6bb76 31%,#f9e2ac 50%,#a6814d 65%,#c9a369)!important;
+}
+#appDashboard:has(>.aq-noir-community:not(.hidden))>.hub-nav::before{
+  content:"";position:absolute;inset:1.3px;z-index:-1;clip-path:inherit;pointer-events:none;
+  background:linear-gradient(155deg,#102025,#070d12 77%,#0b171f);
+}
+#appDashboard:has(>.aq-noir-community:not(.hidden))>.hub-nav>.hub-nav-item.active{
+  background:radial-gradient(ellipse at 50% 0%,#287f906b,transparent 75%),linear-gradient(145deg,#113d4b,#071e28)!important;
+  border:1px solid #75e7ef!important;border-radius:6px!important;box-shadow:inset 0 0 12px #4ae0f23a,0 0 9px #43cfe530!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar{
+  background:linear-gradient(155deg,#101719,#080f15 72%)!important;border-bottom-color:#e8c181!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .brand b,
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .brand b i{
+  font-family:Georgia,"Times New Roman",serif!important;font-weight:900;font-style:normal;animation:none!important;
+  background-image:linear-gradient(180deg,#fff0bc,#d4a761 44%,#8e6333 52%,#ffebaf 80%,#c99d60)!important;
+  background-size:100% 100%!important;color:#eed29c!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .brand b i{
+  background-image:linear-gradient(180deg,#d5ffff,#8ddce0 48%,#33849b 55%,#b6f0f0 78%,#72c7d8)!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .brand-mark{
+  position:relative;isolation:isolate;border:0!important;border-radius:0;
+  clip-path:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px));
+  background:linear-gradient(145deg,#ffe2a6,#9e7945 50%,#f0cd8c)!important;color:#f4d699!important;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .brand-mark::before{
+  content:"";position:absolute;inset:1.4px;z-index:-1;clip-path:inherit;pointer-events:none;background:linear-gradient(145deg,#202a2d,#071015);
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar :is(.aq-essential-bell,.aq-support-open){
+  color:#eddbb5!important;border-color:#c5a16c!important;background:linear-gradient(145deg,#18242b,#071017)!important;border-radius:6px;
+}
+body:has(#appDashboard:not(.hidden)>.aq-noir-community:not(.hidden)) .topbar .server-chip{
+  border-color:#b99360b0!important;background:#071419!important;border-radius:7px;
+}
+@media(max-width:760px){
+  #appDashboard:has(>.aq-noir-community:not(.hidden)){padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:350px){
+  #appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav{gap:4px}
+  #appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button{min-height:50px;padding:5px 2px}
+  #appDashboard :is(#communityPage,#progressionPage).aq-noir-community .aq-city-nav>button span{font-size:20px}
+  #appDashboard #communityPage.aq-noir-community .aq-family-membership-card{padding:10px;gap:6px}
+  #appDashboard #progressionPage.aq-noir-community .aq-level-summary,
+  #appDashboard #progressionPage.aq-noir-community .aq-style-preview-v2{padding:10px;gap:7px}
+  #appDashboard #progressionPage.aq-noir-community .aq-level-max{padding:5px;font-size:8px}
+  #appDashboard #progressionPage.aq-noir-community .aq-level-emblem{flex-basis:45px;height:45px;width:45px}
+}
+@media(prefers-reduced-motion:reduce){
+  #appDashboard:has(>.aq-noir-community:not(.hidden))>.hub-nav>.hub-nav-item.active{animation:none!important}
+}
