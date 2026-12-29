@@ -1147,10 +1147,19 @@
     for(const audio of $("remoteAudio").querySelectorAll("audio")){audio.muted=remoteMuted||!mayHear(audio.id.slice(6));if(!audio.muted)audio.play().catch(()=>{});}
     toast(remoteMuted?"تم كتم أصوات اللاعبين":"تم تشغيل أصوات اللاعبين");
   });
-  function setHubPage(pageId,detail){
+  function setHubPage(pageId,detail,back=false){
     renderProfile();
     const allowed=["hubHomePage","profilePage","worldPlayPage","roomsPage","globalChatPage","friendsPage","gameRulesPage","progressionPage","communityPage","pactPage","cityPage","officialPage","tournamentAdminPage"];
     const target=pageId==="tournamentAdminPage"&&currentProfile?.id!=="AQ-0B4A5585"?"officialPage":allowed.includes(pageId)?pageId:"hubHomePage";
+    if(!back)rememberHubDetail();
+    const previous=hubSnapshot();
+    const next={page:target,detail:detail||hubDefaultDetail(target)};
+    if(!back){
+      if(target==="hubHomePage")hubTrail.length=0;
+      else if(previous&&!sameHub(previous,next)){
+        rememberHubVisit(previous,next);
+      }
+    }
     allowed.forEach(id=>$(id).classList.toggle("hidden",id!==target));
     document.querySelectorAll("[data-hub-page]").forEach(button=>{
       if(button.classList.contains("hub-nav-item")){
@@ -1167,7 +1176,37 @@
     if((target==="roomsPage"||target==="worldPlayPage")&&ws?.readyState===WebSocket.OPEN)send("world_list");
     if(target==="worldPlayPage"||target==="pactPage"||target==="cityPage") $("appDashboard").scrollTop=0;
 
+    hubEntry=hubSnapshot()||next;
     window.scrollTo({top:0,behavior:"instant"});
+  }
+  // In-game history is independent of the WebView's page-load history.
+  const hubTrail=[];
+  let hubEntry=null;
+  function hubDefaultDetail(page){return ({cityPage:"home",communityPage:"families",progressionPage:"rank"})[page];}
+  function hubSnapshot(){
+    const page=$("appDashboard").dataset.hubActive;
+    if(!page)return null;
+    const detailKey=({cityPage:"cityView",communityPage:"communityActive",progressionPage:"progressActive"})[page];
+    return {page,detail:detailKey?$(page).dataset[detailKey]||hubDefaultDetail(page):undefined};
+  }
+  function sameHub(a,b){return !!a&&!!b&&a.page===b.page&&a.detail===b.detail;}
+  function rememberHubVisit(previous,next){
+    if(sameHub(hubTrail.at(-1),next))hubTrail.pop();
+    else if(!sameHub(hubTrail.at(-1),previous)){hubTrail.push(previous);if(hubTrail.length>40)hubTrail.shift();}
+  }
+  function rememberHubDetail(){
+    const here=hubSnapshot();
+    if(here&&hubEntry?.page===here.page&&!sameHub(hubEntry,here)){
+      rememberHubVisit(hubEntry,here);hubEntry=here;
+    }
+  }
+  function backHub(){
+    rememberHubDetail();
+    const here=hubSnapshot();
+    if(!here||here.page==="hubHomePage")return;
+    let previous;
+    do {previous=hubTrail.pop();} while(previous&&sameHub(previous,here));
+    setHubPage(previous?.page||"hubHomePage",previous?.detail,true);
   }
   function openRankProfile(node) {
     const id=node?.dataset.profileId,sourcePage=$("appDashboard").dataset.hubActive;
@@ -1240,6 +1279,7 @@
   $("playerName").value=savedName;
   $("welcomeName").value=savedName;
   function showWelcome() {
+    hubTrail.length=0;hubEntry=null;
     progression.reset();gameFx.reset();window.AquaCommunity?.reset();roleRevealKey="";if(inviteDialog.open)inviteDialog.close();if(incomingDialog.open)incomingDialog.close();
     clearTimeout(reconnectTimer); clearInterval(pingTimer);
     const oldSocket = ws; ws = null; connecting = null;
@@ -1292,7 +1332,53 @@
   const bag=window.createAquaBag({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast,navigate:()=>showHubDestination("progressionPage","style")});
   $("openBag").onclick=()=>bag.open();
   setHubPage("hubHomePage");
+  // These existing modules switch their internal sections without setHubPage().
+  // Track their actual destinations as well, so Back works through nested tabs.
+  const hubDetailsObserver=new MutationObserver(()=>{
+    if(!$("appDashboard").classList.contains("hidden"))rememberHubDetail();
+  });
+  for(const [id,attribute] of [["cityPage","data-city-view"],["communityPage","data-community-active"],["progressionPage","data-progress-active"]]){
+    hubDetailsObserver.observe($(id),{attributes:true,attributeFilter:[attribute]});
+  }
   $("previewArrival").onclick=()=>window.rankFX.preview(currentProfile);
   const initialAccount = social.init();
   window.aqEnterFromCinema = async () => { await initialAccount; return social.resumeFromCinema(); };
+  // Called by Android's system Back gesture/button. Never reload the WebView,
+  // disconnect the socket, sign out, or abandon an ongoing match.
+  function visible(id){const e=$(id);return !!e&&!e.hidden&&!e.classList.contains("hidden");}
+  window.aqHandleBack = () => {
+    const dialogs=[...document.querySelectorAll("dialog[open]")];
+    const top=document.activeElement?.closest?.("dialog[open]")||dialogs.at(-1);
+    if(top){
+      if(typeof top.requestClose==="function")top.requestClose();
+      else if(top.dispatchEvent(new Event("cancel",{cancelable:true}))&&top.open){
+        if(typeof top.close==="function")top.close();else top.removeAttribute("open");
+      }
+      return true;
+    }
+    if(visible("cinemaIntro")){
+      if(visible("cinemaSettingsPanel"))$("cinemaSettingsClose").click();
+      else if(visible("cinemaExitPanel"))$("cinemaExitClose").click();
+      return true;
+    }
+    if(visible("aqLanguageMenu")){$("aqLanguageToggle").click();return true;}
+    if(visible("roomView")){
+      if(room?.phase==="lobby"||room?.phase==="ended"){
+        if(window.confirm("هل تريد مغادرة الغرفة والرجوع إلى القائمة؟"))$("leaveBtn").click();
+      }else toast("أنت داخل مباراة. استخدم زر مغادرة الغرفة إذا أردت الخروج منها.");
+      return true;
+    }
+    if(visible("homeView")){$("backDashboardBtn").click();return true;}
+    if(visible("appDashboard")){
+      const here=hubSnapshot();
+      if(here?.page==="friendsPage"){
+        if(visible("privateThread")){$("backToFriends").click();return true;}
+        if(visible("friendsRequestsPane")){$("friendsListTab").click();return true;}
+      }
+      backHub();
+      return true;
+    }
+    // The entrance/account screen is a safe root, not an implicit exit/logout.
+    return true;
+  };
 })();

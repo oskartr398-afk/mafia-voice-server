@@ -44,6 +44,40 @@ test("mode-specific setup and back buttons preserve the matching destination",()
  ctx.setHubPage("communityPage","familyRank");assert.deepEqual(visits.at(-1),["community",true,"familyRank"]);
  ctx.setHubPage("progressionPage","style");assert.deepEqual(visits.at(-2),["progression",true,"style"]);assert.equal(nav.find(n=>n.dataset.hubPage==="communityPage").classes.has("active"),true);
 });
+test("system Back restores hub destinations and their detail tabs without growing history",()=>{
+ const {el}=harness(),window={scrollTo(){},AquaCommunity:{visit:(on,detail)=>{if(on)el("communityPage").dataset.communityActive=detail||"families";}},AquaCity:{visit:(on,detail)=>{if(on)el("cityPage").dataset.cityView=detail||"home";}}};
+ const ctx={$:el,document:{querySelectorAll:()=>[],querySelector:()=>new Node()},window,renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit(on,detail){if(on)el("progressionPage").dataset.progressActive=detail||"rank";}},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
+ const source=app.slice(app.indexOf("  function setHubPage("),app.indexOf('  $("resumeRoomBtn").addEventListener'));
+ vm.runInNewContext(source,ctx);
+ const active=()=>el("appDashboard").dataset.hubActive;
+ ctx.setHubPage("hubHomePage");ctx.setHubPage("profilePage");ctx.setHubPage("progressionPage","style");
+ el("progressionPage").dataset.progressActive="history";
+ ctx.backHub();assert.equal(el("progressionPage").dataset.progressActive,"style");
+ ctx.backHub();assert.equal(active(),"profilePage");
+ ctx.backHub();assert.equal(active(),"hubHomePage");ctx.backHub();assert.equal(active(),"hubHomePage");
+ ctx.setHubPage("cityPage");el("cityPage").dataset.cityView="shop";ctx.setHubPage("pactPage");ctx.backHub();assert.equal(active(),"cityPage");assert.equal(el("cityPage").dataset.cityView,"shop");ctx.backHub();assert.equal(el("cityPage").dataset.cityView,"home");ctx.backHub();assert.equal(active(),"hubHomePage");
+ ctx.setHubPage("friendsPage");ctx.setHubPage("hubHomePage");ctx.backHub();assert.equal(active(),"hubHomePage");
+});
+test("Android Back dismisses layers first, stays in live matches, and never exits at root",()=>{
+ const {el}=harness(),screenIds=["cinemaIntro","cinemaSettingsPanel","cinemaExitPanel","aqLanguageMenu","roomView","homeView","appDashboard","privateThread","friendsRequestsPane"];
+ for(const id of screenIds)el(id).hidden=true;
+ const clicks=[];for(const id of ["cinemaSettingsClose","cinemaExitClose","aqLanguageToggle","leaveBtn","backDashboardBtn","backToFriends","friendsListTab"])el(id).click=()=>clicks.push(id);
+ let dialogs=[],focused=null,confirm=false,active="friendsPage",hubBacks=0;
+ let room={phase:"night"};const notices=[];
+ const ctx={$:el,document:{querySelectorAll:()=>dialogs, get activeElement(){return focused;}},window:{confirm:()=>confirm},Event,room,toast:m=>notices.push(m),hubSnapshot:()=>({page:active}),backHub:()=>hubBacks++};
+ vm.runInNewContext(app.slice(app.indexOf("  function visible(id)"),app.lastIndexOf("})();")),ctx);
+ const back=ctx.window.aqHandleBack;
+ let closed=0;const top={open:true,requestClose:()=>closed++};dialogs=[top];el("roomView").hidden=false;
+ assert.equal(back(),true);assert.equal(closed,1);assert.equal(notices.length,0);
+ dialogs=[];back();assert.equal(notices.length,1);assert.deepEqual(clicks,[]);
+ room.phase="lobby";back();assert.deepEqual(clicks,[]);confirm=true;back();assert.equal(clicks.pop(),"leaveBtn");
+ el("roomView").hidden=true;el("homeView").hidden=false;back();assert.equal(clicks.pop(),"backDashboardBtn");
+ el("homeView").hidden=true;el("appDashboard").hidden=false;el("privateThread").hidden=false;back();assert.equal(clicks.pop(),"backToFriends");
+ el("privateThread").hidden=true;el("friendsRequestsPane").hidden=false;back();assert.equal(clicks.pop(),"friendsListTab");
+ el("friendsRequestsPane").hidden=true;back();assert.equal(hubBacks,1);
+ el("appDashboard").hidden=true;el("cinemaIntro").hidden=false;el("cinemaSettingsPanel").hidden=false;back();assert.equal(clicks.pop(),"cinemaSettingsClose");
+ el("cinemaSettingsPanel").hidden=true;back();assert.deepEqual(clicks,[]);assert.equal(hubBacks,1);
+});
 const flush=()=>new Promise(setImmediate);
 test("family directory, family rankings and player season are mutually exclusive",async()=>{
  const {el}=harness(),tabs=["families","familyRank","season","admin"].map(k=>{const b=new Node();b.dataset.communityTab=k;return b;});

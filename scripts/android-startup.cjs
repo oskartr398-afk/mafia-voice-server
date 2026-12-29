@@ -13,17 +13,36 @@ const artworkSource = path.join(root, "public/cinema/intro-v9.webp");
 const artworkTarget = path.join(root, "android/app/src/main/res/drawable-nodpi/mafia_intro_cinematic.webp");
 fs.mkdirSync(path.dirname(artworkTarget), { recursive: true });
 fs.copyFileSync(artworkSource, artworkTarget);
-fs.writeFileSync(target, java.replace("__SERVER__", origin).replace("super.onCreate(savedInstanceState);","registerPlugin(AquaRefereePlugin.class);\n        super.onCreate(savedInstanceState);"), "utf8");
+// Handle both the Android system gesture and the three-button Back control in-app.
+// AndroidX dispatch also supports predictive Back on current Android versions.
+const backJava = `        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (ready && !stopped && web != null) {
+                    web.evaluateJavascript("if(location.origin === " + JSONObject.quote(SERVER) +
+                        " && typeof window.aqHandleBack === 'function') window.aqHandleBack();", null);
+                }
+                // Consume Back at the root and while loading. Never finish the Activity.
+            }
+        });
+`;
+fs.writeFileSync(target, java.replace("__SERVER__", origin)
+  .replace("import com.getcapacitor.BridgeActivity;", "import androidx.activity.OnBackPressedCallback;\nimport com.getcapacitor.BridgeActivity;")
+  .replace("super.onCreate(savedInstanceState);","registerPlugin(AquaRefereePlugin.class);\n        super.onCreate(savedInstanceState);")
+  .replace("        web = getBridge().getWebView();", "        web = getBridge().getWebView();\n" + backJava.trimEnd()), "utf8");
 const nativeRefereeJava = "package com.mafiaaqua.game;\n\nimport android.content.Context;\nimport android.media.AudioAttributes;\nimport android.os.Bundle;\nimport android.os.Handler;\nimport android.os.Looper;\nimport android.speech.tts.TextToSpeech;\nimport android.speech.tts.UtteranceProgressListener;\nimport android.speech.tts.Voice;\nimport com.getcapacitor.JSObject;\nimport com.getcapacitor.Plugin;\nimport com.getcapacitor.PluginCall;\nimport com.getcapacitor.PluginMethod;\nimport com.getcapacitor.annotation.CapacitorPlugin;\nimport java.util.Locale;\n\n@CapacitorPlugin(name = \"AquaReferee\")\npublic class AquaRefereePlugin extends Plugin {\n    private final Handler handler = new Handler(Looper.getMainLooper());\n    private TextToSpeech engine;\n    private boolean ready;\n    private PluginCall pending;\n    private String pendingId;\n    private int sequence;\n\n    @Override public void load() {\n        Context context = getContext().getApplicationContext();\n        engine = new TextToSpeech(context, status -> handler.post(() -> {\n            if (engine == null || status != TextToSpeech.SUCCESS) return;\n            int result = engine.setLanguage(new Locale(\"ar\"));\n            ready = result >= TextToSpeech.LANG_AVAILABLE;\n            if (!ready) return;\n            // Prefer an installed Arabic voice; this uses the device's own speech engine.\n            try {\n                if (engine.getVoices() != null) for (Voice voice : engine.getVoices()) {\n                    if (\"ar\".equalsIgnoreCase(voice.getLocale().getLanguage()) && !voice.isNetworkConnectionRequired()) {\n                        engine.setVoice(voice); break;\n                    }\n                }\n            } catch (Exception ignored) {}\n            engine.setSpeechRate(1.0f);\n            engine.setPitch(.92f);\n            engine.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());\n            engine.setOnUtteranceProgressListener(new UtteranceProgressListener() {\n                @Override public void onStart(String id) {}\n                @Override public void onDone(String id) { handler.post(() -> finish(id, true)); }\n                @Override public void onError(String id) { handler.post(() -> finish(id, false)); }\n                @Override public void onStop(String id, boolean interrupted) { handler.post(() -> finish(id, true)); }\n            });\n        }));\n    }\n\n    private void reply(PluginCall call, boolean spoken) {\n        JSObject response = new JSObject(); response.put(\"spoken\", spoken); call.resolve(response);\n    }\n    private void finish(String id, boolean spoken) {\n        if (pending == null || !id.equals(pendingId)) return;\n        PluginCall call = pending; pending = null; pendingId = null; reply(call, spoken);\n    }\n    private void cancel() {\n        PluginCall call = pending; pending = null; pendingId = null;\n        if (engine != null) engine.stop();\n        if (call != null) reply(call, true);\n    }\n    @PluginMethod public void speak(PluginCall call) {\n        String text = call.getString(\"text\");\n        if (text == null || text.trim().isEmpty() || text.length() > 400) { reply(call, false); return; }\n        handler.post(() -> {\n            if (!ready || engine == null) { reply(call, false); return; }\n            cancel();\n            pending = call; pendingId = \"aq-referee-\" + (++sequence);\n            String id = pendingId;\n            int result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), id);\n            if (result != TextToSpeech.SUCCESS) finish(id, false);\n            // Guard against speech engines that never emit a completion.\n            handler.postDelayed(() -> { if (pendingId != null && pendingId.equals(id)) cancel(); }, 18000);\n        });\n    }\n    @PluginMethod public void stop(PluginCall call) {\n        handler.post(() -> { cancel(); call.resolve(); });\n    }\n    @Override protected void handleOnPause() { handler.post(this::cancel); }\n    @Override protected void handleOnDestroy() {\n        handler.post(() -> { cancel(); ready = false; if (engine != null) engine.shutdown(); engine = null; });\n    }\n}\n";
 fs.writeFileSync(path.join(path.dirname(target), "AquaRefereePlugin.java"), nativeRefereeJava, "utf8");
 // Android 11+ requires package visibility for installed speech engines.
 const manifestTarget = path.join(root, "android/app/src/main/AndroidManifest.xml");
 if (fs.existsSync(manifestTarget)) {
   let manifest = fs.readFileSync(manifestTarget, "utf8");
+  const originalManifest = manifest;
+  if (!manifest.includes("android:enableOnBackInvokedCallback")) {
+    manifest = manifest.replace(/<application\b/, '<application android:enableOnBackInvokedCallback="true"');
+  }
   if (!manifest.includes("android.intent.action.TTS_SERVICE")) {
     const query = '<intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>';
     manifest = manifest.includes("<queries>") ? manifest.replace("<queries>", "<queries>"+query) : manifest.replace("</manifest>", "<queries>"+query+"</queries></manifest>");
-    fs.writeFileSync(manifestTarget, manifest, "utf8");
   }
+  if (manifest !== originalManifest) fs.writeFileSync(manifestTarget, manifest, "utf8");
 }
 console.log("Installed Mafia Aqua native startup overlay");

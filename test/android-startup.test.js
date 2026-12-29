@@ -32,6 +32,12 @@ test("Android sync installs native loading screen without changing remote origin
     const origin = new URL(require(path.join(root, "capacitor.config.json")).server.url).origin;
     assert.ok(java.includes('SERVER = "' + origin + '"'));
     assert.ok(java.includes("extends BridgeActivity"));
+    assert.match(java,/import androidx\.activity\.OnBackPressedCallback;/);
+    assert.match(java,/getOnBackPressedDispatcher\(\)\.addCallback\(this, new OnBackPressedCallback\(true\)/);
+    assert.match(java,/if \(ready && !stopped && web != null\)/);
+    assert.match(java,/typeof window\.aqHandleBack === 'function'\) window\.aqHandleBack\(\)/);
+    assert.doesNotMatch(java,/super\.onBackPressed\(|web\.goBack\(|\bfinish\(\)/);
+    assert.match(fs.readFileSync(manifest,"utf8"),/android:enableOnBackInvokedCallback="true"/);
     assert.ok(java.includes("registerPlugin(AquaRefereePlugin.class);\n        super.onCreate(savedInstanceState);"));
     const referee=fs.readFileSync(path.join(path.dirname(target),"AquaRefereePlugin.java"),"utf8");
     assert.match(referee,/@CapacitorPlugin\(name = "AquaReferee"\)/);
