@@ -39,7 +39,7 @@
    const art=node("div",undefined,"aq-bag-art");art.dataset.kind=category;
    const styleName=window.MafiaProgressionRules.STYLE_NAMES[item.style]||item.name;
    if(item.source==="shop"&&item.sku&&category==="title"&&window.AquaCity?.titlePlate){art.append(window.AquaCity.titlePlate({...item,id:item.sku}));}
-   else if(item.source==="shop"&&item.sku){const img=node("img");img.className="aq-bag-shop-art";img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";img.onerror=()=>{img.remove();art.append(icon(item.icon||icons[category]));};art.append(img);}
+   else if(item.source==="shop"&&item.sku){const img=node("img");img.className="aq-bag-shop-art";img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";const light=category==="frame"?window.AquaCity?.frameGlow(item.sku,"aq-bag-frame-glow"):null;img.onerror=()=>{img.remove();light?.remove();art.append(icon(item.icon||icons[category]));};art.append(img);if(light)art.append(light);}
    else if(category==="frame"||category==="ring"){portrait(art,item);}
    else if(category==="title"&&automatic){const emblem=node("span",undefined,"aq-bag-auto-emblem");emblem.append(icon(icons.title));art.append(emblem);}
    else if(category==="title"){

@@ -553,9 +553,9 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  await api(server.origin,"friends/"+bid+"/request",a.cookie,{},204);
  await api(server.origin,"friends/"+aid+"/accept",b.cookie,{},204);
  await api(server.origin,"city/equip",a.cookie,{category:"title",sku:"noir-title"},403);
- const bought=await api(server.origin,"city/buy",a.cookie,{sku:"noir-title"});assert.equal(bought.coins,315);
+ const bought=await api(server.origin,"city/buy",a.cookie,{sku:"noir-title"});assert.equal(bought.coins,325);
  await api(server.origin,"city/buy",a.cookie,{sku:"noir-title"},409);
- const gift=await api(server.origin,"city/buy",a.cookie,{sku:"aqua-frame",giftTo:bid});assert.equal(gift.coins,165);
+ const gift=await api(server.origin,"city/buy",a.cookie,{sku:"aqua-frame",giftTo:bid});assert.equal(gift.coins,175);
  const shop=await api(server.origin,"city/shop",b.cookie);assert.deepEqual(shop.owned,["aqua-frame"]);assert.equal(shop.coins,200);
  await api(server.origin,"city/equip",b.cookie,{category:"frame",sku:"aqua-frame"});
  const visitor=await api(server.origin,"players/"+bid,a.cookie);assert.equal(visitor.profile.city.equipped.frame.id,"aqua-frame");assert.ok(!("coins" in visitor.profile.city));
@@ -589,13 +589,22 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  await db.query("INSERT INTO aqua_city_tournament_entries(week,player_id,joined_at) VALUES((date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')::date-14),$1,(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')-interval '14 days') AT TIME ZONE 'Asia/Dubai')",[aid]);
  await db.query("INSERT INTO aqua_results(game_id,player_id,won,finished_at) VALUES($1,$2,true,(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')-interval '13 days') AT TIME ZONE 'Asia/Dubai')",[oldGame,aid]);
  const comp=await api(server.origin,"city/competition",a.cookie);assert.equal(comp.joined,true);assert.ok(Array.isArray(comp.clans));
- const after=await api(server.origin,"city",a.cookie);assert.equal(after.coins,530);
- assert.equal((await api(server.origin,"city",a.cookie)).coins,530);
- const newer=await api(server.origin,"city/buy",a.cookie,{sku:"steel-frame"});assert.equal(newer.coins,350);
+ const after=await api(server.origin,"city",a.cookie);assert.equal(after.coins,540);
+ assert.equal((await api(server.origin,"city",a.cookie)).coins,540);
+ const newer=await api(server.origin,"city/buy",a.cookie,{sku:"steel-frame"});assert.equal(newer.coins,360);
  await api(server.origin,"city/equip",a.cookie,{category:"frame",sku:"steel-frame"});
  const ownedAfter=(await api(server.origin,"city/shop",a.cookie)).owned;
  assert.ok(ownedAfter.includes("noir-title")&&ownedAfter.includes("steel-frame"));
  assert.equal((await api(server.origin,"me",a.cookie)).profile.city.equipped.frame.id,"steel-frame");
+ // New collection cosmetics use the same server-owned inventory, balances, and equipment.
+ const catalog=(await api(server.origin,"city/shop",a.cookie)).items;
+ for(const type of ["title","frame","entry"])assert.equal(catalog.filter(i=>i.type===type).length,12);
+ const newEntry=await api(server.origin,"city/buy",a.cookie,{sku:"alley-entry"});assert.equal(newEntry.coins,300);
+ await api(server.origin,"city/equip",a.cookie,{category:"entry",sku:"alley-entry"});
+ const newFrame=await api(server.origin,"city/buy",a.cookie,{sku:"bronze-frame"});assert.equal(newFrame.coins,255);
+ await api(server.origin,"bag/equip",a.cookie,{category:"frame",choice:"shop:bronze-frame"});
+ const expandedProfile=(await api(server.origin,"me",a.cookie)).profile;
+ assert.equal(expandedProfile.city.equipped.entry.id,"alley-entry");assert.equal(expandedProfile.city.equipped.frame.id,"bronze-frame");
 
  const ratings=await api(server.origin,"city/ratings",a.cookie);assert.ok(ratings.players.length);
  const rating=ratings.players.find(x=>x.id===bid);

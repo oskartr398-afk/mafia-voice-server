@@ -3,7 +3,7 @@ const rules=require("../public/progression-rules");
 const source=fs.readFileSync(path.join(__dirname,"../public/progression-ui.js"),"utf8");
 const markup=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
 class Node{
-  constructor(tag="div"){this.tag=tag;this.textContent="";this.children=[];this.dataset={};this.style={};this.attributes={};this.hidden=false;this.disabled=false;}
+  constructor(tag="div"){this.tag=tag;this.textContent="";this.children=[];this.dataset={};this.style={};this.attributes={};this.hidden=false;this.disabled=false;const classes=new Set();this.classList={toggle(name,force){const on=force===undefined?!classes.has(name):Boolean(force);if(on)classes.add(name);else classes.delete(name);return on;},contains:name=>classes.has(name)};}
   append(...n){this.children.push(...n);}
   replaceChildren(...n){this.children=n;}
   setAttribute(k,v){this.attributes[k]=v;}
@@ -29,6 +29,7 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   vm.createContext(c);vm.runInContext(source,c);
   const panel=c.window.createProgressionPanel({getProfile:()=>({id:"test",xp}),refreshProfile:async()=>{},notify:x=>notes.push(x)});
   panel.visit(true);await flush();
+  assert.equal(el("progressionPage").classList.contains("aq-noir-community"),true);
   assert.equal(el("aqLevelNumber").textContent,45);
   assert.equal(el("aqLevelFill").style.width,"50%");
   assert.equal(el("aqRewardList").children.length,3);

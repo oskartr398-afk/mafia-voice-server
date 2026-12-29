@@ -49,7 +49,7 @@ test("The compact title market preserves existing SKUs with new tiered title pri
  const fs=require("node:fs"),path=require("node:path");
  const byId=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
  for(const [id,price] of Object.entries({"noir-title":70,"raven-title":90,"identity-title":120,"council-title":190,"aqua-frame":150,"ruby-frame":190,"imperial-frame":280,"aqua-entry":180,"crimson-entry":230,"council-entry":320}))assert.equal(byId[id].price,price,id);
- assert.equal(ITEMS.length,19);
+ assert.equal(ITEMS.length,36);
  assert.deepEqual(ITEMS.filter(x=>x.type==='title').map(x=>x.price),[25,35,50,70,90,120,150,190,230,280,350,450]);
  assert.equal(byId["steel-frame"].price,180);
  assert.equal(byId["identity-title"].type,"title");
@@ -65,7 +65,14 @@ test("The compact title market preserves existing SKUs with new tiered title pri
  assert.match(ui,/closeShopDialog\(\);mutate\("\/buy",\{sku:item\.id\}\)/);
  assert.match(ui,/function frame\(host,id\)/);
  assert.match(ui,/function titlePlate\(item\)/);
- assert.match(ui,/shopTab==="frame"&&i===0/);
+ assert.match(ui,/items\.forEach\(item=>grid\.append\(product\(item,false\)\)\)/);
+ assert.deepEqual(ITEMS.filter(x=>x.type==="frame").map(x=>x.price),[45,65,90,120,150,180,190,230,280,340,420,500]);
+ assert.deepEqual(ITEMS.filter(x=>x.type==="entry").map(x=>x.price),[60,90,120,150,180,205,230,270,320,380,450,550]);
+ assert.match(ui,/function frameGlow\(id,/);
+ assert.match(ui,/function entryLook\(host,id\)/);
+ const arrival=fs.readFileSync(path.join(__dirname,"../public/arrival.js"),"utf8");
+ assert.match(arrival,/AquaCity\?\.entryLook\(card,cityEntry\?\.id\)/);
+ assert.match(arrival,/AquaCity\?\.markFrame\(seat,p\.cityEquipped\?\.frame\?\.id\)/);
  assert.match(ui,/items\.sort\(\(a,b\)=>a\.price-b\.price\)/);
  const css=fs.readFileSync(path.join(__dirname,"../public/market-noir.css"),"utf8");
  assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);

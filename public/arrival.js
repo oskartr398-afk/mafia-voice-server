@@ -137,7 +137,7 @@ function rankLabel(node,id,tier,fallback){
 function play(){
  if(card||!queue.length||document.hidden)return;
  const p=queue.shift(),tier=p.entryStyle,n=Math.max(0,tiers.indexOf(tier));
- card=document.createElement('aside');card.className='aq-entrance';card.dataset.tier=tier;const cityEntry=p.cityEquipped?.entry;if(["aqua-entry","crimson-entry","council-entry"].includes(cityEntry?.id))card.dataset.cityEntry=cityEntry.id;card.setAttribute('role','status');
+ card=document.createElement('aside');card.className='aq-entrance';card.dataset.tier=tier;const cityEntry=p.cityEquipped?.entry;window.AquaCity?.entryLook(card,cityEntry?.id);card.setAttribute('role','status');
  const portrait=document.createElement('div'),img=document.createElement('img'),title=document.createElement('strong'),rank=document.createElement('b'),label=document.createElement('small');
  portrait.className='aq-medallion';portrait.textContent=p.name.slice(0,1);
  img.src=p.id==='AQ-0B4A5585'?'/svqpro-royal-cover-v2.png':'/api/players/'+encodeURIComponent(p.id)+'/avatar';img.alt='';img.onerror=()=>img.remove();portrait.append(img);
@@ -163,7 +163,7 @@ function play(){
    crest.append(spark);
   }
  }
- caption.append(label,title,rank);if(card.dataset.cityEntry){const extra=document.createElement("small");extra.className="aq-city-entry-name";extra.textContent=window.AquaCity?.labelItem(cityEntry)||cityEntry.name;caption.append(extra);}card.append(crest,caption);
+ caption.append(label,title,rank);if(card.dataset.cityEntry){const extra=document.createElement("small");extra.className="aq-city-entry-name";extra.textContent=window.AquaCity?.labelItem(cityEntry)||cityEntry.name;caption.append(extra);}if(card.dataset.cityEntry){const atmosphere=document.createElement("i");atmosphere.className="aq-entry-atmosphere";atmosphere.setAttribute("aria-hidden","true");card.append(atmosphere);}card.append(crest,caption);
  (p.previewHost || document.body).append(card);mount(portrait,p.ringStyle||p.ring_style||p.frameStyle||p.frame_style||tier,p.id,p.frameStyle||p.frame_style||tier,p.cityEquipped?.frame?.id);window.AquaCity?.frame(portrait,p.cityEquipped?.frame?.id);
  if(!reduce.matches&&portrait.animate)portrait.animate([{transform:['scale(.7)','translateY(-22px)','rotate(35deg) scale(.5)','scale(1.35)','scaleY(.4)','translateY(25px)','rotate(-70deg)','rotate(120deg) scale(.4)','skew(18deg)','scale(1.45) rotate(-12deg)'][n]},{transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'});
  timer=setTimeout(()=>{card?.remove();card=null;play()},3000);impact(n,founder);
@@ -178,7 +178,7 @@ window.rankFX={
   const online=r.players.filter(p=>!p.bot&&p.connected);
   for(const p of online){
    const seat=document.getElementById('video-'+p.id)?.closest('.player-card');
-   if(seat){mount(seat,p.ringStyle||p.frameStyle,p.id,p.frameStyle,p.cityEquipped?.frame?.id);window.AquaCity?.frame(seat.querySelector(".avatar"),p.cityEquipped?.frame?.id);seat.dataset.cityFrame=["aqua-frame","ruby-frame","imperial-frame","steel-frame"].includes(p.cityEquipped?.frame?.id)?p.cityEquipped.frame.id:"";}
+   if(seat){mount(seat,p.ringStyle||p.frameStyle,p.id,p.frameStyle,p.cityEquipped?.frame?.id);window.AquaCity?.frame(seat.querySelector(".avatar"),p.cityEquipped?.frame?.id);window.AquaCity?.markFrame(seat,p.cityEquipped?.frame?.id);}
    if(r.phase==='lobby'&&!document.hidden&&(fresh?p.id===id:!present.has(p.id)))queue.push(p);
   }
   roomId=r.id;present=new Set(online.map(p=>p.id));play();

@@ -50,20 +50,58 @@ const localItems={
  "shadow-boss-title":["زعيم الظلال","Shadow Boss","Gölgelerin Lideri","Chef des ombres","Schattenboss"],
  "city-crown-title":["تاج المدينة","City Crown","Şehrin Tacı","Couronne de la ville","Stadtkrone"],
  "shadow-legend-title":["أسطورة الظلال","Legend of Shadows","Gölgelerin Efsanesi","Légende des ombres","Schattenlegende"],
+ "bronze-frame":["طوق البرونز","Bronze Halo","Bronz Hale","Halo bronze","Bronzehalo"],
+ "silver-frame":["طوق الفضة","Silver Halo","Gümüş Hale","Halo argent","Silberhalo"],
+ "emerald-frame":["نبض الزمرد","Emerald Pulse","Zümrüt Nabzı","Pouls émeraude","Smaragdpuls"],
+ "amethyst-frame":["سر الجمشت","Amethyst Secret","Ametist Sırrı","Secret d’améthyste","Amethystgeheimnis"],
  "aqua-frame":["طوق الحارس","Guardian Halo","Muhafız Halkası","Halo du gardien","Wächterring"],
- "ruby-frame":["ختم القرمز","Crimson Seal","Kızıl Mühür","Sceau pourpre","Purpursiegel"],
- "imperial-frame":["هيبة العرّاب","Godfather's Prestige","Baba'nın İhtişamı","Prestige du parrain","Patenprestige"],
  "steel-frame":["درع أكوا","Aqua Shield","Aqua Kalkanı","Bouclier Aqua","Aqua-Schild"],
+ "ruby-frame":["ختم القرمز","Crimson Seal","Kızıl Mühür","Sceau pourpre","Purpursiegel"],
+ "storm-frame":["برق العاصفة","Storm Lightning","Fırtına Şimşeği","Éclair de tempête","Sturmblitz"],
+ "imperial-frame":["هيبة العرّاب","Godfather's Prestige","Baba'nın İhtişamı","Prestige du parrain","Patenprestige"],
+ "obsidian-frame":["أفعى السبج","Obsidian Serpent","Obsidyen Yılanı","Serpent d’obsidienne","Obsidianschlange"],
+ "phoenix-frame":["لهيب العنقاء","Phoenix Flame","Anka Alevi","Flamme du phénix","Phönixflamme"],
+ "royal-frame":["تاج الإمبراطورية","Imperial Crown","İmparatorluk Tacı","Couronne impériale","Kaiserkrone"],
+ "alley-entry":["دخول زقاق الليل","Midnight Alley Entrance","Gece Sokağı Girişi","Entrée ruelle de nuit","Mitternachtsgasse"],
+ "motorcade-entry":["دخول الموكب الفضي","Silver Motorcade Entrance","Gümüş Konvoy Girişi","Entrée cortège argent","Silberkorso-Auftritt"],
+ "speakeasy-entry":["دخول النادي السري","Secret Club Entrance","Gizli Kulüp Girişi","Entrée club secret","Geheimclub-Auftritt"],
+ "phantom-entry":["دخول شبح الظلال","Shadow Phantom Entrance","Gölge Hayaleti Girişi","Entrée fantôme des ombres","Schattengeist-Auftritt"],
  "aqua-entry":["دخول صدى الليل","Night Echo Entrance","Gece Yankısı Girişi","Entrée écho nocturne","Nachtecho-Auftritt"],
+ "elevator-entry":["دخول المصعد الملكي","Royal Elevator Entrance","Kraliyet Asansörü Girişi","Entrée ascenseur royal","Königsaufzug-Auftritt"],
  "crimson-entry":["دخول الموكب القرمزي","Crimson Procession","Kızıl Alay Girişi","Cortège pourpre","Purpur-Auftritt"],
- "council-entry":["دخول مجلس الظلال","Shadow Council Entrance","Gölge Konseyi Girişi","Entrée du conseil des ombres","Schattenrat-Auftritt"]
+ "storm-entry":["دخول عاصفة أكوا","Aqua Storm Entrance","Aqua Fırtınası Girişi","Entrée tempête Aqua","Aqua-Sturm-Auftritt"],
+ "council-entry":["دخول مجلس الظلال","Shadow Council Entrance","Gölge Konseyi Girişi","Entrée du conseil des ombres","Schattenrat-Auftritt"],
+ "vault-entry":["دخول الخزنة الذهبية","Golden Vault Entrance","Altın Kasa Girişi","Entrée coffre doré","Goldtresor-Auftritt"],
+ "phoenix-entry":["دخول العنقاء","Phoenix Entrance","Anka Girişi","Entrée du phénix","Phönix-Auftritt"],
+ "throne-entry":["دخول عرش المافيا","Mafia Throne Entrance","Mafya Tahtı Girişi","Entrée trône de la mafia","Mafiathron-Auftritt"]
 };
 const shopNames={
  title:["خزنة أكوا","Aqua Vault","Aqua Kasası","Coffre Aqua","Aqua-Tresor"],
  frame:["التحف السرية","Secret Collection","Gizli Koleksiyon","Collection secrète","Geheime Kollektion"],
  entry:["نادي الظلال","Shadow Club","Gölge Kulübü","Club des ombres","Schattenclub"]
 };
-const frameIds=new Set(["aqua-frame","ruby-frame","imperial-frame","steel-frame"]);
+const frameSpecs=Object.freeze({"bronze-frame":{"color":"#c08b61","seconds":5.8},"silver-frame":{"color":"#dce8f4","seconds":5.5},"emerald-frame":{"color":"#54e0aa","seconds":5.2},"amethyst-frame":{"color":"#b69bff","seconds":5},"aqua-frame":{"color":"#6de9ef","seconds":4.8},"steel-frame":{"color":"#80d7f4","seconds":4.7},"ruby-frame":{"color":"#ff7c91","seconds":4.6},"storm-frame":{"color":"#74b9ff","seconds":4.5},"imperial-frame":{"color":"#f6d486","seconds":4.3},"obsidian-frame":{"color":"#f6c371","seconds":4.1},"phoenix-frame":{"color":"#ff9564","seconds":3.9},"royal-frame":{"color":"#e4b9ff","seconds":3.7}}); 
+const entrySpecs=Object.freeze({"alley-entry":{"color":"#c7a275","fx":"mist"},"motorcade-entry":{"color":"#a6ccdf","fx":"sweep"},"speakeasy-entry":{"color":"#6bcaa6","fx":"mist"},"phantom-entry":{"color":"#b79cf8","fx":"mist"},"aqua-entry":{"color":"#63eafa","fx":"rain"},"elevator-entry":{"color":"#c3dcf0","fx":"sweep"},"crimson-entry":{"color":"#fc7891","fx":"ember"},"storm-entry":{"color":"#72caff","fx":"storm"},"council-entry":{"color":"#f6c978","fx":"royal"},"vault-entry":{"color":"#f4cb83","fx":"royal"},"phoenix-entry":{"color":"#ff9564","fx":"ember"},"throne-entry":{"color":"#cfadff","fx":"royal"}}); 
+const isFrame=id=>Object.hasOwn(frameSpecs,id);
+const isEntry=id=>Object.hasOwn(entrySpecs,id);
+function entryLook(host,id){
+ if(!isEntry(id))return false;
+ const meta=entrySpecs[id];host.dataset.cityEntry=id;host.dataset.entryFx=meta.fx;
+ host.style.setProperty("--city-entry-art",'url("'+asset(id)+'")');host.style.setProperty("--city-entry",meta.color);return true;
+}
+function frameGlow(id,cls="aq-city-frame-glow"){
+ if(!isFrame(id))return null;
+ const light=el("span",undefined,"aq-frame-sheen "+cls);light.setAttribute("aria-hidden","true");
+ light.style.setProperty("--frame-mask",'url("'+asset(id)+'")');
+ light.style.setProperty("--frame-ink",frameSpecs[id].color);light.style.setProperty("--frame-cycle",frameSpecs[id].seconds+"s");
+ return light;
+}
+function markFrame(host,id){
+ if(!host)return "";
+ const valid=isFrame(id)?id:"";host.dataset.cityFrame=valid;
+ if(valid)host.style.setProperty("--city-frame",frameSpecs[valid].color);
+ else host.style.removeProperty("--city-frame");return valid;
+}
 const asset=id=>Object.hasOwn(localItems,id)?"/shop/"+id+".webp":"";
 const localMissions={
  "day-play":["أكمل مباراتين","Complete two matches","İki maç tamamla","Terminer deux parties","Zwei Spiele beenden"],
@@ -95,11 +133,14 @@ function art(id,cls="aq-shop-art"){
 }
 function frame(host,id){
  if(!host)return;
- const valid=frameIds.has(id)?id:"";host.dataset.cityFrame=valid;
- const old=host.querySelector(":scope > .aq-city-frame-art");
- if(!valid){old?.remove();return;}
- if(old?.dataset.sku===valid)return;
- old?.remove();const image=art(valid,"aq-city-frame-art");image.dataset.sku=valid;image.setAttribute("aria-hidden","true");host.append(image);
+ const valid=markFrame(host,id);
+ const old=host.querySelector(":scope > .aq-city-frame-art"),glow=host.querySelector(":scope > .aq-city-frame-glow");
+ if(!valid){old?.remove();glow?.remove();return;}
+ if(old?.dataset.sku===valid&&glow?.dataset.sku===valid)return;
+ old?.remove();glow?.remove();
+ const image=art(valid,"aq-city-frame-art"),light=frameGlow(valid);
+ image.dataset.sku=valid;image.setAttribute("aria-hidden","true");light.dataset.sku=valid;
+ image.addEventListener("error",()=>light.remove(),{once:true});host.append(image,light);
 }
 function titlePlate(item){
  const plate=el("span",undefined,"aq-market-title-plate");
@@ -215,7 +256,8 @@ function itemArt(item,preview=false){
  if(item.type==="frame"){
   const portrait=el("div",undefined,"aq-shop-avatar");portrait.textContent=owner?.name?.slice(0,1)||"M";
   if(owner?.avatar||owner?.id==="AQ-0B4A5585"){const img=el("img",undefined,"aq-shop-avatar-photo");img.alt="";img.src=owner.avatar||"/svqpro-royal-cover-v2.png";img.onerror=()=>img.remove();portrait.append(img);}
-  visual.append(portrait,art(item.id,"aq-shop-frame-visual"));
+  const image=art(item.id,"aq-shop-frame-visual"),light=frameGlow(item.id,"aq-shop-frame-glow");
+  visual.append(portrait,image);if(light){image.addEventListener("error",()=>light.remove(),{once:true});visual.append(light);}
  }else if(item.type==="title"){visual.append(titlePlate(item));}
  else visual.append(art(item.id));
  return visual;
@@ -241,8 +283,8 @@ function renderShop(){
  content.append(nav);
  const title=el("div",undefined,"aq-shop-section-title");title.append(el("h3",t(...shopNames[shopTab])),refreshButton());content.append(title);
  const items=model.items.filter(x=>x.type===shopTab),grid=el("div",undefined,"aq-shop-grid");grid.dataset.category=shopTab;grid.setAttribute("role","tabpanel");
- if(shopTab==="title")items.sort((a,b)=>a.price-b.price);
- items.forEach((item,i)=>grid.append(product(item,shopTab==="frame"&&i===0)));content.append(grid);
+ items.sort((a,b)=>a.price-b.price);
+ items.forEach(item=>grid.append(product(item,false)));content.append(grid);
  content.append(note(t("الفوز 15 أكوا · الخسارة المكتملة 8 · مقتنيات تجميلية فقط.","Win 15 Aqua · completed loss 8 · cosmetic items only.","Galibiyet 15 · tamamlanan mağlubiyet 8 · yalnızca kozmetik.","Victoire 15 · défaite terminée 8 · cosmétiques uniquement.","Sieg 15 · beendete Niederlage 8 · nur Kosmetik.")));
 }
 function rankRow(p,detail){const e=el("div",undefined,"aq-city-rank");e.dataset.self=String(!!p.self);e.append(el("strong","#"+p.rank),el("b",p.name),el("small",detail));return e;}
@@ -308,5 +350,5 @@ function render(){if(!active||!model)return;content.replaceChildren();({home:ren
 function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){model=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden){if(watchId)refreshWatch();else if(!writing)load();}});
-window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate};
+window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,frameGlow,markFrame,isFrame,isEntry,entryLook};
 })();
