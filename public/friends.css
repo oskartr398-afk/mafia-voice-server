@@ -223,3 +223,200 @@ body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .ambient.a2{opaci
   #appDashboard #friendsPage .aq-friends-head{padding-block-start:28px}
   #appDashboard #friendsPage .aq-friend-card{min-height:86px}
 }
+
+/* Friends visual approval pass: faceted gold metal, exact hero spacing and cleaner controls. */
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .ambient.a1{
+  background:#060c10!important;
+}
+/* Artwork starts below the app toolbar, not behind the status bar. */
+#appDashboard:has(>#friendsPage:not(.hidden)){
+  background-color:#051318;
+  background-image:url('/cinema/friends-cinematic-v2.webp');
+  background-position:center calc(-1 * clamp(34px,12.5vw,60px));
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+#appDashboard #friendsPage{
+  --friend-metal:linear-gradient(95deg,#826448 0%,#c49b60 10%,#756044 31%,#f9d998 48%,#fff0bd 51%,#b38b53 62%,#82674b 86%,#d2ab6d 100%);
+  --friend-cut:polygon(0 12px,12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px));
+  gap:10px!important;
+}
+#appDashboard #friendsPage .aq-friends-head{
+  grid-template-columns:minmax(0,.62fr) minmax(0,1fr) minmax(0,1.2fr);
+  padding:15px 2px 0;gap:4px 4px;
+}
+#appDashboard #friendsPage .aq-friends-heading{
+  padding-inline-start:clamp(12px,5.4vw,24px);padding-block-start:7px;gap:14px;
+  min-height:clamp(65px,8.9dvh,85px);
+}
+#appDashboard #friendsPage .aq-friends-heading h2{
+  font-size:clamp(26px,7.7vw,41px);
+  color:#edd09a;
+  font-weight:800;line-height:1.16;
+  text-shadow:0 2px 8px #000b,0 0 14px #d2ad6a18;
+}
+#appDashboard #friendsPage .aq-friends-emblem{
+  position:relative;isolation:isolate;flex-basis:42px;min-height:42px;width:42px;height:42px;
+  border:0;border-radius:0;
+  clip-path:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
+  background:linear-gradient(140deg,#fff0bc,#9d753f 31%,#e8c486 64%,#96703d);color:#edca88;
+}
+#appDashboard #friendsPage .aq-friends-emblem::before{
+  content:"";position:absolute;z-index:-1;inset:1.4px;clip-path:inherit;
+  background:linear-gradient(145deg,#252b2b,#080d12 71%,#202122);
+  box-shadow:inset 0 0 9px #eace8826;pointer-events:none;
+}
+#appDashboard #friendsPage .aq-friends-hero-count{
+  position:relative;justify-content:center;gap:6px;margin-top:5px;padding-top:9px;
+  border:0;color:#ded9cc;font-size:14px;font-weight:500;line-height:1.2;
+}
+#appDashboard #friendsPage .aq-friends-hero-count::before{
+  content:"";position:absolute;inset-inline:-8px;top:2px;height:1px;
+  background:linear-gradient(90deg,transparent,#d8ad61 35%,#ffe2a2 50%,#d8ad61 65%,transparent);
+}
+#appDashboard #friendsPage .aq-friends-hero-count::after{
+  content:"◆";font-size:8px;line-height:1;color:#f8d99b;position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+  text-shadow:0 0 4px #e5bf78;
+}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools{
+  grid-column:2;grid-row:2;justify-content:stretch;margin:0;
+}
+#appDashboard #friendsPage .aq-friends-watch{
+  grid-column:3;grid-row:2;
+}
+#appDashboard #friendsPage .aq-friends-watch,
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools button{
+  flex-direction:row-reverse;min-height:35px;gap:7px;padding:2px 4px;font-weight:500;
+}
+#appDashboard #friendsPage .aq-friends-watch b{font-weight:600;font-size:clamp(11px,3.25vw,14px)}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools button{font-size:clamp(11px,3.25vw,14px)}
+#appDashboard #friendsPage .aq-friends-watch>[data-aq-icon]{font-size:19px;color:#e8bb75}
+#appDashboard #friendsPage #socialDirectory:not([hidden]){gap:12px}
+#appDashboard #friendsPage .aq-friends-search>div{
+  min-height:43px;border:1px solid #c3a377ab;border-radius:12px;
+  background:linear-gradient(130deg,#0d1a1de6,#061015e6);
+}
+#appDashboard #friendsPage .aq-friends-search input{
+  min-height:43px;padding:9px 12px;font-size:clamp(13px,3.6vw,16px);
+  text-align:start;
+}
+html[dir="rtl"] #appDashboard #friendsPage .aq-friends-search input:placeholder-shown{direction:rtl;text-align:right}
+html[dir="ltr"] #appDashboard #friendsPage .aq-friends-search input:placeholder-shown{direction:ltr;text-align:left}
+#appDashboard #friendsPage .aq-friends-search button{
+  min-width:47px;width:47px;background:transparent!important;border:0!important;
+  color:#e1d0ac!important;
+}
+#appDashboard #friendsPage .aq-friends-search button::before{
+  content:"";width:21px;height:21px;border:0;transform:none;border-radius:0;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m15.7 15.7 5 5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m15.7 15.7 5 5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#appDashboard #friendsPage .aq-friends-search button::after{display:none}
+#appDashboard #friendsPage .aq-friends-tabs{
+  min-height:44px;border-radius:11px;gap:0;border-color:#b99b6eaa;background:linear-gradient(130deg,#0d171b,#050b10);
+}
+#appDashboard #friendsPage .aq-friends-tab{position:relative;isolation:isolate;min-height:44px;padding:5px 7px}
+#appDashboard #friendsPage .aq-friends-tab.active{
+  border:0;border-radius:0;background:linear-gradient(160deg,#deb77d,#7acfd2 42%,#2da6b4 80%,#b2e7e8);
+  color:#b4f4f9;box-shadow:none;
+}
+#appDashboard #friendsPage .aq-friends-tab.active::before{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at 40% 0%,#267d966d,transparent 74%),linear-gradient(150deg,#104253,#08262e 78%);
+}
+#appDashboard #friendsPage .aq-friends-tab.active::after{
+  content:"";position:absolute;bottom:0;left:27%;right:27%;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#c6fbff,transparent);box-shadow:0 0 5px #6deaf6;
+}
+html[dir="rtl"] #appDashboard #friendsPage #friendsListTab.active,
+html[dir="ltr"] #appDashboard #friendsPage #friendsRequestsTab.active{
+  clip-path:polygon(14px 0,100% 0,100% 100%,0 100%);
+}
+html[dir="rtl"] #appDashboard #friendsPage #friendsRequestsTab.active,
+html[dir="ltr"] #appDashboard #friendsPage #friendsListTab.active{
+  clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);
+}
+#appDashboard #friendsPage .aq-friends-tab.active:focus-visible{outline:2px solid #d4faff;outline-offset:-4px}
+#appDashboard #friendsPage .aq-friends-pane,#appDashboard #friendsPage .aq-friends-list{gap:10px}
+/* Faceted cards: a continuous outline around all eight edges with a real metal glint. */
+#appDashboard #friendsPage .aq-friend-card{
+  isolation:isolate;clip-path:var(--friend-cut);border:0;border-radius:0;
+  background:var(--friend-metal);box-shadow:none;min-height:78px;
+  padding:11px 12px;
+}
+#appDashboard #friendsPage .aq-friend-card::before{
+  content:"";position:absolute;inset:1.15px;z-index:-1;clip-path:var(--friend-cut);pointer-events:none;
+  background:
+    linear-gradient(135deg,transparent 8%,#cfb48113 8.3%,transparent 8.8%,transparent 52%,#e6e5d608 53%,transparent 54%),
+    radial-gradient(ellipse at 42% 0%,#54899f35,transparent 66%),
+    linear-gradient(150deg,#152b36,#0b1b24 65%,#0b171e);
+}
+#appDashboard #friendsPage .aq-friend-card::after{
+  content:"";position:absolute;left:31%;right:31%;top:1px;bottom:1px;z-index:-1;pointer-events:none;
+  border-block:1px solid transparent;
+  border-image:linear-gradient(90deg,transparent,#ffdb89a0 34%,#fff4c8 50%,#ffce8266 66%,transparent) 1;
+  background:linear-gradient(180deg,#efbf742b 0,transparent 3px,transparent calc(100% - 3px),#eec26b20 100%);
+}
+#appDashboard #friendsPage .aq-friend-card[data-relation="friend"] .friend-actions{
+  gap:10px;padding-inline-start:11px;border-inline-start:1px solid #b1c0bf4a;
+}
+#appDashboard #friendsPage .aq-friend-avatar{border:2px solid #dab677;box-shadow:0 0 0 1px #3b3b32,0 0 7px #d1a06035}
+#appDashboard #friendsPage .friend-actions .aq-friend-action{
+  border-radius:9px;background:linear-gradient(145deg,#15252c,#081319);
+  color:#efcf8f;box-shadow:inset 0 1px #ffeeac13;
+}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="chat"]{
+  color:#bdffff;background:radial-gradient(ellipse at 50% 0%,#29687972,transparent 80%),linear-gradient(145deg,#0c3443,#071a23);
+  border-color:#5ebdce;box-shadow:inset 0 1px #b3f5ff30,0 0 8px #45d6e71c;
+}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="request"],#appDashboard #friendsPage .aq-friend-action[data-social-action="accept"]{color:#a0f3d3;background:#123f3a}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="decline"],#appDashboard #friendsPage .aq-friend-action[data-social-action="cancel"]{color:#efb9b3;background:#352630}
+/* Matching metalwork on the friends view's existing shared navigation and toolbar. */
+#appDashboard:has(>#friendsPage:not(.hidden))>.hub-nav{
+  isolation:isolate;border:0!important;border-radius:0!important;
+  clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
+  background:linear-gradient(95deg,#8d704b,#e5bd7a 29%,#f9d99a 48%,#a17b48 60%,#c69d66 85%,#92734e)!important;
+  padding:5px!important;
+}
+#appDashboard:has(>#friendsPage:not(.hidden))>.hub-nav::before{
+  content:"";position:absolute;inset:1.25px;z-index:-1;clip-path:inherit;
+  background:linear-gradient(145deg,#101e26,#070d12 69%,#0a1720);pointer-events:none;
+}
+#appDashboard:has(>#friendsPage:not(.hidden))>.hub-nav>.hub-nav-item.active{
+  background:radial-gradient(ellipse at 50% 0%,#225d7070,transparent 80%),linear-gradient(145deg,#103e4d,#071b26)!important;
+  border-color:#64cbdf!important;box-shadow:inset 0 1px #abf6fc48,inset 0 -7px 15px #3cdaef18,0 0 10px #2fcee738!important;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar{
+  background:linear-gradient(155deg,#101719,#081016 55%,#080c11)!important;
+  border-bottom-color:#e1b878!important;box-shadow:0 1px 8px #0008;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .brand b,
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .brand b i{
+  font-family:Georgia,"Times New Roman",serif!important;font-weight:900;
+  font-style:italic;letter-spacing:.02em!important;animation:none!important;
+  background-image:linear-gradient(180deg,#fff0b9 3%,#d9ad64 45%,#845c2c 51%,#fff0bb 79%,#c39a5f 98%)!important;
+  background-size:100% 100%!important;
+  color:#efd091!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .brand b i{
+  background-image:linear-gradient(180deg,#d6ffff 4%,#91e4e7 42%,#317e98 55%,#b5edf1 77%,#72c7da 100%)!important;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .brand-mark{
+  position:relative;isolation:isolate;border:0;border-radius:0;clip-path:polygon(50% 0,94% 23%,94% 77%,50% 100%,6% 77%,6% 23%);
+  background:linear-gradient(150deg,#fae1ae,#a97940 52%,#f9db9a)!important;color:#f3d599!important;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .brand-mark::before{
+  content:"";position:absolute;inset:1.6px;z-index:-1;clip-path:inherit;background:linear-gradient(145deg,#202b30,#070e13);pointer-events:none;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .aq-essential-bell,
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .topbar .aq-support-open{
+  color:#e7d7b5!important;border-color:#b89e70!important;background:linear-gradient(145deg,#17242b,#090f15)!important;
+  border-radius:9px;box-shadow:inset 0 1px #ffdf9e16;
+}
+@media(max-width:350px){
+  #appDashboard #friendsPage .aq-friends-head{grid-template-columns:minmax(0,.24fr) minmax(0,1fr) minmax(0,1.15fr)}
+  #appDashboard #friendsPage .aq-friends-heading{padding-inline-start:12px;gap:10px}
+  #appDashboard #friendsPage .aq-friend-card{padding:9px 8px;gap:7px}
+  #appDashboard #friendsPage .aq-friend-card[data-relation="friend"] .friend-actions{gap:5px;padding-inline-start:6px}
+}
+#appDashboard #friendsPage:has(#socialDirectory[hidden]) .aq-friends-heading{min-height:40px}
