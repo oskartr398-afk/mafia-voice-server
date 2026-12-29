@@ -36,7 +36,7 @@ test("golden gate tiles retain every mode, selection and server level requiremen
 });
 test("golden gate artwork is original compact WebP media and compact arena artwork and animated skin remain outside the game table",()=>{
  const html=read("public/index.html"),css=read("public/mode-gate.css"),app=read("public/app.js");
- assert.match(html,/arena-art\/mode-gate\.webp/);assert.match(html,/mode-gate\.css\?v=3/);
+ assert.match(html,/arena-art\/mode-gate\.webp/);assert.match(html,/mode-gate\.css\?v=4/);
  for(const name of ["gate","classic","quick","pro","chaos","official","ground","rooms","training"]){
   const bytes=fs.readFileSync(path.join(__dirname,"../public/arena-art/mode-"+name+".webp"));
   assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<100000);
@@ -81,4 +81,14 @@ test("inline training seat and role selections keep original minimums",()=>{
  pick("arenaSeatPicker",seats[1]);assert.equal(el("maxPlayers").value,"7");assert.equal(el("trainingRole").value,"random");
  pick("arenaRolePicker",roles[1]);assert.equal(el("maxPlayers").value,"7");assert.equal(el("trainingRole").value,"mafia");
  pick("arenaSeatPicker",seats[10]);assert.equal(el("maxPlayers").value,"16");assert.equal(el("trainingRole").value,"mafia");
+});
+
+test("training digits use the original dark digital seat style and the role art fills the card",()=>{
+ const html=read("public/index.html"),css=read("public/mode-gate.css");
+ assert.match(html,/data-seats="6" aria-pressed="true"><span class="seat-number">06<\/span>/);
+ assert.match(html,/data-seats="9" aria-pressed="false"><span class="seat-number">09<\/span>/);
+ assert.match(css,/#arenaSeatPicker \.aq-training-seat::before\{\s*display:none!important;transform:none!important/);
+ assert.match(css,/#arenaSeatPicker \.aq-training-seat>\.seat-number\{\s*font-family:Orbitron/);
+ assert.match(css,/#arenaRolePicker \.aq-training-role img\{[\s\S]*?width:53%;[\s\S]*?mask-image:linear-gradient/);
+ assert.match(css,/mix-blend-mode:normal/);
 });

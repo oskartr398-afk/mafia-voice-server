@@ -408,3 +408,68 @@ html[dir="ltr"] #appDashboard #worldPlayPage .aq-arena-compact-hero::after{backg
 @media(prefers-reduced-motion:reduce){
  #appDashboard #worldPlayPage :is(.aq-training-seat,.aq-training-role)[aria-pressed="true"]{animation:none!important}
 }
+
+/* Training polish: the same Orbitron numbers as the original private-room
+   selector, with dark faces rather than a moving metallic fill. */
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat{
+ clip-path:none!important;border:1px solid #b99a64!important;border-radius:7px!important;
+ background:linear-gradient(145deg,#14232d,#080f17 80%)!important;
+ min-height:33px!important;gap:0!important;box-shadow:inset 0 1px 6px #ffdc9420!important;
+ filter:none!important;animation:none!important;
+}
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat::before{
+ display:none!important;transform:none!important;animation:none!important;
+}
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat>.seat-number{
+ font-family:Orbitron,'IBM Plex Sans Arabic',sans-serif!important;font-size:clamp(17px,5.0vw,25px)!important;
+ font-weight:800!important;color:#f2e3bf!important;letter-spacing:.5px;text-shadow:0 2px 7px #0009;line-height:1.1;
+}
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat[aria-pressed="true"]{
+ border-color:#b4f6ff!important;background:linear-gradient(150deg,#155b78,#0a2130)!important;
+ box-shadow:0 0 8px #36bffeaa,inset 0 0 10px #65eaff55!important;
+}
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat[aria-pressed="true"]>.seat-number{
+ color:#e7fdff!important;text-shadow:0 0 12px #49d9ff!important;
+}
+#appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat[aria-pressed="true"]::after{
+ content:"";position:absolute;pointer-events:none;inset:0;
+ border-radius:6px;border:1px solid #b9faff;animation:aqTrainingDigitGlow 3.2s ease-in-out infinite;
+}
+@keyframes aqTrainingDigitGlow{0%,100%{opacity:.28}50%{opacity:.95}}
+/* Let the cinematic artwork bleed across the left portion of the card,
+   instead of looking like a square thumbnail placed on top. */
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role{
+ min-height:clamp(54px,16.3vw,78px);padding:4px 8px!important;
+ justify-content:flex-start;isolation:isolate;
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role img{
+ position:absolute;inset-block:1.5px;inset-inline-end:1.5px;
+ height:calc(100% - 3px);width:53%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:center;
+ mix-blend-mode:normal;pointer-events:none;z-index:0;
+ mask-image:linear-gradient(to right,#000 0%,#000 66%,#0009 82%,transparent 100%);
+ filter:brightness(1.07) saturate(1.08);
+}
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaRolePicker .aq-training-role img{
+ mask-image:linear-gradient(to left,#000 0%,#000 66%,#0009 82%,transparent 100%);
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role span{
+ position:relative;z-index:1;flex:0 0 57%;max-width:57%;display:grid;justify-items:start;gap:4px;
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role b{
+ color:#fbe0a6!important;font-weight:850!important;font-size:clamp(11px,3.5vw,16px);line-height:1.3;
+ text-shadow:0 2px 6px #000,0 0 12px #071015;
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role[aria-pressed="true"] b{
+ color:#ecfdff!important;
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role small{
+ justify-self:start;line-height:1;color:#e1d4b8;margin:0;font-size:10px;
+}
+#appDashboard #worldPlayPage #arenaRolePicker .aq-training-role[aria-pressed="true"]::after{z-index:2;inset-inline-end:5px;top:5px;text-shadow:0 1px 5px #000}
+@media(max-width:345px){
+ #appDashboard #worldPlayPage #arenaRolePicker .aq-training-role{padding-inline:5px!important}
+ #appDashboard #worldPlayPage #arenaRolePicker .aq-training-role b{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat[aria-pressed="true"]::after{animation:none!important}
+}
