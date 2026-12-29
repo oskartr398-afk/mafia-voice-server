@@ -44,6 +44,49 @@ async function httpWave(users,route,parallel=100){
  const codes={};for(const r of results)codes[r.status]=(codes[r.status]||0)+1;
  return {attempted:results.length,codes,latency:stats(results.filter(x=>x.status===200).map(x=>x.ms)),elapsedMs:Math.round(performance.now()-started),parallel,rssMB:rss()};
 }
+// Optional realistic lobby/game pressure after the identical connection test.
+function awaitRoom(ws,predicate,send){
+ return new Promise(resolve=>{
+  const started=performance.now();
+  if(ws.readyState!==WebSocket.OPEN){resolve({ok:false,reason:"closed"});return;}
+  let timer;
+  const finish=(result)=>{clearTimeout(timer);ws.off("message",read);ws.off("close",closed);resolve({...result,ms:performance.now()-started});};
+  function closed(){finish({ok:false,reason:"closed"});}
+  function read(data){
+    if(!data.subarray(0,50).toString().includes('"room_state"')&&!data.subarray(0,50).toString().includes('"error"'))return;
+    try{const msg=JSON.parse(data);if(msg.type==="error")finish({ok:false,reason:msg.code||msg.message});else if(msg.type==="room_state"&&predicate(msg.room))finish({ok:true,roomId:msg.room.id});}catch{}
+  }
+  ws.on("message",read);ws.once("close",closed);
+  timer=setTimeout(()=>finish({ok:false,reason:"timeout"}),25000);
+  if(send)ws.send(JSON.stringify(send));
+ });
+}
+async function matchPressure(active){
+ const groups=Array.from({length:Math.floor(active.length/6)},(_,i)=>active.slice(i*6,i*6+6));
+ const runStage=async(label,items,work)=>{
+   const began=performance.now(),before=messages,oldBytes=bytes;
+   const results=await Promise.all(items.map(work));
+   report(label,{attempted:items.length,ok:results.filter(x=>x.ok).length,failed:results.filter(x=>!x.ok).length,errors:[...new Set(results.filter(x=>!x.ok).map(x=>x.reason))].slice(0,4),latency:stats(results.filter(x=>x.ok).map(x=>x.ms)),elapsedMs:Math.round(performance.now()-began),messages:messages-before,receivedMiB:Math.round((bytes-oldBytes)/1048576*100)/100,rssMB:rss()});
+   return results;
+ };
+ const made=await runStage("match-create-rooms",groups,g=>awaitRoom(g[0].ws,r=>r.phase==="lobby"&&r.players.length===1,{type:"create_room",settings:{maxPlayers:6,private:false,mode:"classic"}}));
+ const lobbies=groups.flatMap((g,i)=>made[i].ok?[{g,id:made[i].roomId}]:[]);
+ const filled=await runStage("match-fill-rooms",lobbies,async({g,id})=>{
+   const result=awaitRoom(g[0].ws,r=>r.id===id&&r.players.length===6);
+   for(const x of g.slice(1))x.ws.send(JSON.stringify({type:"join_room",roomId:id}));
+   return result;
+ });
+ const ready=lobbies.filter((_,i)=>filled[i].ok);
+ const confirmed=await runStage("match-ready",ready,async({g,id})=>{
+   const result=awaitRoom(g[0].ws,r=>r.id===id&&r.players.length===6&&r.players.every(p=>p.ready));
+   for(const x of g)x.ws.send(JSON.stringify({type:"set_ready",ready:true}));
+   return result;
+ });
+ const startable=ready.filter((_,i)=>confirmed[i].ok);
+ await runStage("match-start",startable,({g,id})=>awaitRoom(g[0].ws,r=>r.id===id&&r.phase!=="lobby",{type:"start_game"}));
+ const pings=await Promise.all(active.map(x=>ping(x.ws)));
+ report("match-active-ping",{active:active.filter(x=>x.ws.readyState===WebSocket.OPEN).length,pongLatency:stats(pings.filter(x=>x!==null)),timeouts:pings.filter(x=>x===null).length,rssMB:rss()});
+}
 (async()=>{
  await admin.query("CREATE SCHEMA "+schema);
  child=spawn(process.execPath,[path.join(root,"server.js")],{cwd:root,env:{...process.env,DATABASE_URL:target.toString(),PORT:"0",RENDER:"",NODE_PATH:path.join(__dirname,"../node_modules"),NODE_ENV:"production"},stdio:["ignore","pipe","pipe"]});
@@ -62,6 +105,7 @@ async function httpWave(users,route,parallel=100){
  }
  report("http-notifications-1000",await httpWave(users,"/api/notifications",100));
  report("final",{active:sockets.filter(x=>x.readyState===WebSocket.OPEN).length,receivedMiB:Math.round(bytes/1048576*100)/100,messages,serverRssMB:rss(),childErrors});
+ if(process.env.LOAD_TEST_MATCHES==="1")await matchPressure(connected.filter(x=>x.ws.readyState===WebSocket.OPEN));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(async()=>{
  for(const ws of sockets)ws.terminate();
  if(child&&child.exitCode===null&&!child.signalCode){const stop=once(child,"exit");child.kill("SIGKILL");await stop;}

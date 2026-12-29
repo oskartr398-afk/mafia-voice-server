@@ -2,6 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const markup=read("public/index.html"),app=read("public/app.js"),community=read("public/community-ui.js"),progression=read("public/progression-ui.js");
+const worldSubscriptionCode=app.slice(app.indexOf("  function currentWorldSubscription("),app.indexOf('  document.addEventListener("visibilitychange",updateWorldSubscription)'));
 class Node{
  constructor(){this.dataset={};this.classes=new Set();this.children=[];this.attributes={};this.hidden=false;this.disabled=false;this.classList={add:k=>this.classes.add(k),remove:k=>this.classes.delete(k),contains:k=>this.classes.has(k),toggle:(k,v)=>{const on=v===undefined?!this.classes.has(k):v;on?this.classes.add(k):this.classes.delete(k);return on;}};}
  append(...n){this.children.push(...n);}
@@ -33,7 +34,7 @@ test("mode-specific setup and back buttons preserve the matching destination",()
  const nav=pages.filter(p=>["hubHomePage","communityPage","globalChatPage","friendsPage"].includes(p)).map(p=>{const e=new Node();e.dataset.hubPage=p;e.classes.add("hub-nav-item");return e;});
  const visits=[],ctx={$:el,document:{querySelectorAll:()=>nav,querySelector:()=>new Node()},window:{scrollTo(){},AquaCommunity:{visit:(...args)=>visits.push(["community",...args])}},renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit:(...args)=>visits.push(["progression",...args])},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
  const src=app.slice(app.indexOf("  function setHubPage("),app.indexOf('  $("resumeRoomBtn").addEventListener'));
- vm.runInNewContext(app.slice(app.indexOf("  function clearRoomPasswords("),app.indexOf("  function checkRoomPassword("))+src,ctx);
+ vm.runInNewContext(worldSubscriptionCode+app.slice(app.indexOf("  function clearRoomPasswords("),app.indexOf("  function checkRoomPassword("))+src,ctx);
  el("openLobbyBtn").click();assert.equal(el("appDashboard").dataset.hubActive,"worldPlayPage");
  el("openPrivateRoomBtn").click();assert.equal(el("roomCapacityPanel").hidden,false);assert.equal(el("setupCreatePanel").hidden,false);assert.equal(el("setupJoinPanel").hidden,true);assert.equal(el("setupTrainingPanel").hidden,true);
  el("roomCreatePassword").value="A1B2";el("backDashboardBtn").click();assert.equal(el("roomCreatePassword").value,"");assert.equal(el("appDashboard").dataset.hubActive,"roomsPage");assert.equal(nav.find(n=>n.dataset.hubPage==="hubHomePage").classes.has("active"),true);
@@ -48,7 +49,7 @@ test("system Back restores hub destinations and their detail tabs without growin
  const {el}=harness(),window={scrollTo(){},AquaCommunity:{visit:(on,detail)=>{if(on)el("communityPage").dataset.communityActive=detail||"families";}},AquaCity:{visit:(on,detail)=>{if(on)el("cityPage").dataset.cityView=detail||"home";}}};
  const ctx={$:el,document:{querySelectorAll:()=>[],querySelector:()=>new Node()},window,renderProfile(){},social:{visit(){},refreshProfile(){}},progression:{visit(on,detail){if(on)el("progressionPage").dataset.progressActive=detail||"rank";}},currentProfile:null,ws:null,WebSocket:{OPEN:1},send(){}};
  const source=app.slice(app.indexOf("  function setHubPage("),app.indexOf('  $("resumeRoomBtn").addEventListener'));
- vm.runInNewContext(source,ctx);
+ vm.runInNewContext(worldSubscriptionCode+source,ctx);
  const active=()=>el("appDashboard").dataset.hubActive;
  ctx.setHubPage("hubHomePage");ctx.setHubPage("profilePage");ctx.setHubPage("progressionPage","style");
  el("progressionPage").dataset.progressActive="history";
@@ -101,4 +102,17 @@ test("progression destinations display only the requested ranking, reward, histo
  vm.runInNewContext(progression,ctx);
  const panel=ctx.window.createProgressionPanel({getProfile:()=>null});
  for(const kind of ["rank","style","daily","history"]){panel.visit(true,kind);assert.deepEqual(panels.filter(x=>!x.hidden).map(x=>x.dataset.progressPanel),[kind]);assert.equal(el("aqProgressCityNav").hidden,!["rank","style"].includes(kind));assert.equal(el("aqOverallRankingSwitch").hidden,kind!=="rank");}
+});
+test("world updates follow the active page and stop sending unused lists",()=>{
+ const {el}=harness(),sent=[],doc={hidden:false};
+ const ctx={$:el,document:doc,ws:{readyState:1},WebSocket:{OPEN:1},send:(type,payload)=>sent.push([type,payload.subscription])};
+ vm.runInNewContext(worldSubscriptionCode,ctx);
+ el("roomView").classList.add("hidden");
+ for(const page of ["hubHomePage","roomsPage","globalChatPage","globalChatPage","profilePage"]){el("appDashboard").dataset.hubActive=page;ctx.updateWorldSubscription();}
+ assert.deepEqual(sent.map(x=>x[1]),["summary","rooms","chat","summary"]);
+ el("appDashboard").dataset.hubActive="globalChatPage";ctx.updateWorldSubscription();
+ doc.hidden=true;ctx.updateWorldSubscription();
+ doc.hidden=false;ctx.updateWorldSubscription();
+ el("roomView").classList.remove("hidden");ctx.updateWorldSubscription();
+ assert.deepEqual(sent.slice(-4).map(x=>x[1]),["chat","summary","chat","summary"]);
 });
