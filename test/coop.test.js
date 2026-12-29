@@ -37,6 +37,7 @@ test("solo training fills every seat with a unique named bot and balanced roles"
 });
 test("picker contains all eleven capacities and its accessible options match",()=>{
  const html=require("node:fs").readFileSync(__dirname+"/../public/index.html","utf8");
- const options=[...html.matchAll(/data-seats="(\d+)"/g)].map(m=>Number(m[1]));
- assert.deepEqual(options,Array.from({length:11},(_,i)=>i+6));
+ const expected=Array.from({length:11},(_,i)=>i+6);
+ for(const id of ["seatPicker","arenaSeatPicker"]){const start=html.indexOf('id="'+id+'"'),end=html.indexOf("</div>",start);assert.ok(start>=0&&end>start);const options=[...html.slice(start,end).matchAll(/data-seats="(\d+)"/g)].map(m=>Number(m[1]));assert.deepEqual(options,expected);}
+ assert.equal((html.match(/data-seats="\d+"/g)||[]).length,22);
 });

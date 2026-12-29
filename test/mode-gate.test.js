@@ -119,3 +119,15 @@ test("paste is opt-in, fills only the room code and handles unavailable clipboar
  clipboard.readText=async()=>{throw Error("denied")};await handlers.joinPasteCode();assert.match(messages.at(-1),/اضغط مطولاً/);
  handlers.joinBrowseRooms();assert.equal(navigated,"roomsPage");handlers.joinCreateRoom();assert.equal(navigated,"create");
 });
+
+test("cinema intro has a standalone responsive stylesheet before external assets are needed",()=>{
+ const html=read("public/index.html");
+ const from=html.indexOf('<style id="aq-intro-critical">'),to=html.indexOf('</style>',from);
+ assert.ok(from>=0&&to>from);const css=html.slice(from,to);
+ assert.match(css,/#cinemaIntro:not\(\[hidden\]\)\{[^}]*display:flex!important;flex-direction:column/);
+ assert.match(css,/intro-v9\.webp/);assert.match(css,/data:image\/webp;base64,/);assert.match(html,/coreReady[\s\S]*?window\.location\.reload\(\)/);
+ assert.match(css,/#cinemaIntro \.cinema-controls\{[^}]*flex-direction:column[^}]*width:min\(100%,300px\)/);
+ assert.match(css,/#cinemaIntro \[hidden\]|#cinemaIntro\[hidden\]/);
+ assert.match(css,/@media\(max-height:600px\)/);
+ assert.match(css,/#cinemaIntro \.aq-cinema-modal\[hidden\]/);
+});
