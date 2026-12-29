@@ -25,7 +25,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
   api.get("/players/:id", route(async (req, res) => {
     limited("search:" + req.session.profile.id, 60, 60000);
     const ids = participants(req);
-    const { rows } = await pool.query(`SELECT p.id, p.name, p.xp, p.wins, p.losses, p.avatar_jpeg, p.frame_style, p.royal_vip, c.name AS clan_name,c.emblem AS clan_emblem, f.requested_by, f.accepted
+    const { rows } = await pool.query(`SELECT p.id, p.name, p.xp, p.wins, p.losses, p.avatar_jpeg, p.frame_style, p.bag_frame, p.bag_ring, p.bag_title, p.bag_entry, p.royal_vip, c.name AS clan_name,c.emblem AS clan_emblem, f.requested_by, f.accepted
       FROM aqua_players p LEFT JOIN aqua_friends f ON ${pair}
       LEFT JOIN aqua_clan_members m ON m.player_id=p.id LEFT JOIN aqua_clans c ON c.id=m.clan_id
       WHERE p.id=$2 AND p.login_name IS NOT NULL`, ids);
@@ -33,7 +33,9 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const { id, name, accepted, requested_by, xp, wins, losses, avatar_jpeg } = rows[0];
     const royal = publicIdFor(id) === "AQ-SVQPRO" ? { royalProfile: { xp, wins, losses } } : {};
     const tournamentAward=await require("./tournament").awardFor(pool,id);
-    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,...(tournamentAward?{tournamentAward}:{}),pact:await pactProfile(pool,id),city:await cityProfile(pool,id),royalVip:rows[0].royal_vip===true,avatar:avatar_jpeg||null,frameStyle:cosmeticsFor(rows[0]).frameStyle, family:rows[0].clan_name?{name:rows[0].clan_name,emblem:rows[0].clan_emblem}:null}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
+    const selected=cosmeticsFor(rows[0]);
+    const selectedExtras={...(selected.ringStyle&&selected.ringStyle!==selected.frameStyle?{ringStyle:selected.ringStyle}:{}),...(selected.entryStyle!==selected.frameStyle?{entryStyle:selected.entryStyle}:{}),...(selected.titleStyle?{titleStyle:selected.titleStyle}:{})};
+    res.json({ id, publicId: publicIdFor(id), name, profile:{xp,wins,losses,...(tournamentAward?{tournamentAward}:{}),pact:await pactProfile(pool,id),city:await cityProfile(pool,id),royalVip:rows[0].royal_vip===true,avatar:avatar_jpeg||null,frameStyle:selected.frameStyle,...selectedExtras, family:rows[0].clan_name?{name:rows[0].clan_name,emblem:rows[0].clan_emblem}:null}, ...royal, relation: accepted ? "friend" : requested_by === ids[0] ? "outgoing" : requested_by ? "incoming" : "none" });
   }));
   api.get("/players/:id/avatar", route(async(req,res)=>{
     const id=resolvePublicId(req.params.id);

@@ -73,7 +73,7 @@
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
       preview.querySelector(".aq-style-portrait span").dataset.aqIcon=marks[progress.style]||marks.classic;
       preview.querySelector(".aq-style-preview-copy span").textContent="دخول "+arrivals[progress.style]+" · إطار وبطاقة متطابقان";
-      el("aqStyleLevel").textContent="عاين الإطار والدخولية حتى لو الرتبة مقفلة. تتفعّل تلقائياً عند بلوغ مستواها.";
+      el("aqStyleLevel").textContent="عاين المستويات هنا. اختر العناصر التي اكتسبتها من حقيبتي.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
         const unlocked=progress.level>=min,current=style===progress.style;
@@ -168,7 +168,7 @@
       if(demo){
         const tier=demo.dataset.previewTier,p=getProfile();
         if(active&&p&&Object.prototype.hasOwnProperty.call(rules.STYLE_LEVELS,tier))
-          window.rankFX.preview({...p,frame_style:tier});
+          window.rankFX.preview({...p,frame_style:tier,entry_style:tier,ring_style:tier,cityEquipped:{}});
         return;
       }
       const b=e.target.closest("[data-progress-tab]");if(b){choose(b.dataset.progressTab);return;}

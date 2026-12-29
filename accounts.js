@@ -12,7 +12,7 @@ const cookieName = "mafia_session";
 const ttl = 30 * 24 * 60 * 60 * 1000;
 const publicId = /^AQ-[0-9A-F]{8}$/;
 const attempts = new Map();
-const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.royal_vip, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.ranked_until, p.avatar_jpeg AS avatar, p.frame_style, p.card_style, p.entry_style";
+const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.royal_vip, p.wins, p.losses, p.xp, p.play_banned, p.suspended, p.ranked_until, p.avatar_jpeg AS avatar, p.frame_style, p.card_style, p.entry_style, p.bag_frame, p.bag_ring, p.bag_title, p.bag_entry";
 let hashing = 0;
 
 class ApiError extends Error {
@@ -124,7 +124,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   function profileResult(profile) {
     if(!profile)return {profile:null,roomId:null};
     const cosmetics=cosmeticsFor(profile);
-    return {profile:withPublicId({...profile,progress:progressFor(profile.xp),frame_style:cosmetics.frameStyle,card_style:cosmetics.cardStyle,entry_style:cosmetics.entryStyle}),roomId:lastRoom(profile.id)};
+    return {profile:withPublicId({...profile,progress:progressFor(profile.xp),frame_style:cosmetics.frameStyle,card_style:cosmetics.cardStyle,entry_style:cosmetics.entryStyle,ring_style:cosmetics.ringStyle||cosmetics.frameStyle,title_style:cosmetics.titleStyle||null}),roomId:lastRoom(profile.id)};
   }
   function enforceReservedName(name, req) {
     if (!canUseName(name, req.session?.profile.id)) fail(409, "هذا الاسم محجوز لحساب آخر. اختر اسماً مختلفاً.");
@@ -199,6 +199,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   require("./community").install(api,{route,fail,limited,notify});
   installPact(api,{route,fail,limited,notify});
   installCity(api,{route,fail,limited,notify,watch});
+  require("./bag").installBag(api,{route,fail,limited,notify});
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
   require("./friends")(api, { route, fail, limited, publicId, notify });

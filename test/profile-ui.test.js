@@ -29,7 +29,7 @@ test("compact own profile retains all live controls, data bindings and settings"
  assert.match(app,/profileAvatarPicker"\)\.onclick=/);
  assert.match(app,/eliteCopy"\)\.onclick\s*=/);
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.ok(html.indexOf("/profile-ui.css")<html.indexOf("/app.js?v=compact-profile-v1"));
+ assert.ok(html.indexOf("/profile-ui.css")<html.indexOf("/app.js?v="));
 });
 test("only the canonical registered founder gets founder badge, not VIP or name matches",()=>{
  const ids=new Map(),el=id=>{if(!ids.has(id))ids.set(id,new Node());return ids.get(id);};

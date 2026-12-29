@@ -366,7 +366,12 @@
     const { xp = 0, wins = 0, losses = 0 } = currentProfile || {};
     const progress=progressionRules.progressFor(xp),level=progress.level;
     $("eliteRank").dataset.rank=progress.style;
-    document.querySelector(".elite-avatar").dataset.frameStyle=safeStyle(currentProfile?.frame_style);
+    const portrait=document.querySelector(".elite-avatar");
+    portrait.dataset.frameStyle=safeStyle(currentProfile?.frame_style);
+    portrait.dataset.bagRing=safeStyle(currentProfile?.ring_style||currentProfile?.frame_style);
+    const badge=$("profileBagTitle"),selectedTitle=currentProfile?.title_style;
+    badge.hidden=!selectedTitle||!!currentProfile?.city?.equipped?.title;
+    badge.textContent=progressionRules.STYLE_NAMES[selectedTitle]||"";
     window.rankFX.rankLabel($("eliteRank"),currentProfile?.id,progress.style,progress.rank);
     $("eliteProgress").style.width = progress.percent + "%";
     $("eliteWins").textContent = wins;
@@ -1250,6 +1255,7 @@
   }
   function updateProfile(profile, savedRoom) {
     profile = profile?.registered ? profile : null;
+    if(currentProfile?.id!==profile?.id)window.AquaBag?.close();
     currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";essential.profile();
     if (profile) {
       if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
@@ -1283,6 +1289,8 @@
   setInterval(()=>{if(room?.phase==="lobby"&&mediaReady&&!document.hidden&&Date.now()-lastLobbyInteraction<120000)send("lobby_keepalive");},30000);
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
   const progression=window.createProgressionPanel({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast});
+  const bag=window.createAquaBag({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast,navigate:()=>showHubDestination("progressionPage","style")});
+  $("openBag").onclick=()=>bag.open();
   setHubPage("hubHomePage");
   $("previewArrival").onclick=()=>window.rankFX.preview(currentProfile);
   const initialAccount = social.init();

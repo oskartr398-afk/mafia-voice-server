@@ -25,13 +25,13 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
     const id=req.session.profile.id;limited("progression:"+id,30,60000);
     const [leaderboard,history,me]=await Promise.all([
       database.query(`WITH ranked AS (
-        SELECT id,name,wins,losses,xp,row_number() OVER (ORDER BY wins DESC,xp DESC,id ASC)::int AS rank
+        SELECT id,name,wins,losses,xp,bag_frame,bag_ring,bag_title,bag_entry,row_number() OVER (ORDER BY wins DESC,xp DESC,id ASC)::int AS rank
         FROM aqua_players WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned
       ), top_players AS (SELECT * FROM ranked ORDER BY rank LIMIT 100)
       SELECT * FROM top_players UNION ALL SELECT * FROM ranked WHERE id=$1 AND rank>100 ORDER BY rank`,[id]),
       database.query(`SELECT game_id::text AS game_id,won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned,EXISTS(SELECT 1 FROM aqua_match_archive a WHERE a.game_id=aqua_results.game_id) AS archived FROM aqua_results
         WHERE player_id=$1 ORDER BY finished_at DESC NULLS LAST,game_id DESC LIMIT 50`,[id]),
-      database.query(`SELECT p.xp, CASE WHEN p.daily_reward_date >= ${day}-1 THEN greatest(p.daily_reward_streak,1) ELSE 0 END AS daily_streak,
+      database.query(`SELECT p.xp,p.bag_frame,p.bag_ring,p.bag_title,p.bag_entry, CASE WHEN p.daily_reward_date >= ${day}-1 THEN greatest(p.daily_reward_streak,1) ELSE 0 END AS daily_streak,
         ${Object.entries(REWARDS).map(([key,r])=>`COALESCE(p.${r.column}=${r.start},false) AS ${key}_claimed, (${r.start})::text AS ${key}_day, (${endOf(r)})::text AS ${key}_reset`).join(",\n")},
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.weekly)}) AS weekly_games,
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.monthly)}) AS monthly_games
@@ -62,7 +62,7 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
       const args=r.required?[id,r.xp,r.required]:[id,r.xp];
       const update=`UPDATE aqua_players p SET xp=p.xp+$2,${r.column}=${r.start}${key==="daily"?`,daily_reward_streak=CASE WHEN p.daily_reward_date=${day}-1 THEN greatest(p.daily_reward_streak,1)+1 ELSE 1 END`:""}
         WHERE p.id=$1 AND p.login_name IS NOT NULL AND NOT p.suspended AND p.${r.column} IS DISTINCT FROM ${r.start}
-        ${requirement} RETURNING p.xp,p.${r.column}::text AS day${key==="daily"?",p.daily_reward_streak AS streak,p.id":""}`;
+        ${requirement} RETURNING p.xp,p.bag_frame,p.bag_ring,p.bag_title,p.bag_entry,p.${r.column}::text AS day${key==="daily"?",p.daily_reward_streak AS streak,p.id":""}`;
       // The daily XP, streak and earned Aqua Coins commit together, including concurrent requests.
       const sql=key==="daily"?`WITH claimed AS (${update}), coins AS (
         INSERT INTO aqua_city_ledger(player_id,ref,delta)
@@ -79,11 +79,11 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
   // Old clients must not be able to equip arbitrary styles through the old API.
   api.post("/progression/cosmetics",route(async(req,res)=>{
     const id=req.session.profile.id;limited("cosmetics:"+id,30,60000);
-    const result=await database.query("SELECT xp FROM aqua_players WHERE id=$1 AND login_name IS NOT NULL AND NOT suspended",[id]);
+    const result=await database.query("SELECT xp,bag_frame,bag_ring,bag_title,bag_entry FROM aqua_players WHERE id=$1 AND login_name IS NOT NULL AND NOT suspended",[id]);
     if(!result.rowCount)fail(401,"سجّل الدخول من جديد.");
     const cosmetics=cosmeticsFor(result.rows[0]);
     const {frame,card,entry}=req.body||{};
-    if(frame!==cosmetics.frameStyle||card!==cosmetics.cardStyle||entry!==cosmetics.entryStyle)fail(403,"التصاميم تُفعّل تلقائياً حسب مستواك ولا يمكن تغييرها يدوياً.");
+    if(frame!==cosmetics.frameStyle||card!==cosmetics.cardStyle||entry!==cosmetics.entryStyle)fail(403,"غيّر التصاميم المكتسبة من حقيبتي.");
     res.json({cosmetics});
   }));
 }

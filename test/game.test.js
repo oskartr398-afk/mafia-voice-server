@@ -559,6 +559,30 @@ test("Aqua City real database: durable rewards, cosmetics, gifts, ratings and we
  const shop=await api(server.origin,"city/shop",b.cookie);assert.deepEqual(shop.owned,["aqua-frame"]);assert.equal(shop.coins,200);
  await api(server.origin,"city/equip",b.cookie,{category:"frame",sku:"aqua-frame"});
  const visitor=await api(server.origin,"players/"+bid,a.cookie);assert.equal(visitor.profile.city.equipped.frame.id,"aqua-frame");assert.ok(!("coins" in visitor.profile.city));
+ // New wardrobe uses the same purchased inventory, permits only earned level tiers,
+ // and persists independent ring/entry/title selections without charging coins.
+ await api(server.origin,"bag",null,undefined,401);
+ const bagBefore=await api(server.origin,"bag",b.cookie);assert.equal(bagBefore.slots.frame.active,"shop:aqua-frame");
+ assert.ok(bagBefore.slots.frame.items.some(x=>x.id==="shop:aqua-frame"));
+ await api(server.origin,"bag/equip",a.cookie,{category:"frame",choice:"shop:aqua-frame"},403);
+ await api(server.origin,"bag/equip",b.cookie,{category:"ring",choice:"level:legendary"},403);
+ await api(server.origin,"bag/equip",b.cookie,{category:"ring",choice:"shop:aqua-frame"},400);
+ await db.query("UPDATE aqua_players SET xp=$2 WHERE id=$1",[bid,require("../public/progression-rules").xpForLevel(45)]);
+ await api(server.origin,"bag/equip",b.cookie,{category:"frame",choice:"level:gold"});
+ await api(server.origin,"bag/equip",b.cookie,{category:"ring",choice:"level:aqua"});
+ await api(server.origin,"bag/equip",b.cookie,{category:"title",choice:"level:classic"});
+ await api(server.origin,"bag/equip",b.cookie,{category:"entry",choice:"level:crimson"});
+ const bagProfile=(await api(server.origin,"me",b.cookie)).profile;
+ assert.equal(bagProfile.frame_style,"gold");assert.equal(bagProfile.ring_style,"aqua");assert.equal(bagProfile.title_style,"classic");assert.equal(bagProfile.entry_style,"crimson");
+ const bagVisitor=(await api(server.origin,"players/"+bid,a.cookie)).profile;
+ assert.equal(bagVisitor.ringStyle,"aqua");assert.equal(bagVisitor.entryStyle,"crimson");assert.equal(bagVisitor.titleStyle,"classic");
+ assert.ok(!("bag_ring" in bagVisitor));
+ const bagAfter=await api(server.origin,"bag",b.cookie);assert.equal(bagAfter.slots.ring.active,"level:aqua");assert.equal(bagAfter.slots.title.active,"level:classic");
+ for(const category of ["ring","title","entry"])await api(server.origin,"bag/equip",b.cookie,{category,choice:"auto"});
+ await api(server.origin,"bag/equip",b.cookie,{category:"frame",choice:"shop:aqua-frame"});
+ await db.query("UPDATE aqua_players SET xp=0 WHERE id=$1",[bid]);
+ assert.equal((await api(server.origin,"city/shop",b.cookie)).coins,200);
+
  await api(server.origin,"city/tournament",a.cookie,{});
  await api(server.origin,"city/tournament",a.cookie,{},409);
  const oldGame=randomUUID();

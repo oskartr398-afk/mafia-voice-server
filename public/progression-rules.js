@@ -29,9 +29,19 @@
     return Object.keys(STYLE_LEVELS).filter(style=>STYLE_LEVELS[style]<=level).at(-1)||"classic";
   }
   function availableStyle(style,xp){return typeof style==="string"&&Object.hasOwn(STYLE_LEVELS,style)&&levelOf(xp)>=STYLE_LEVELS[style];}
+  const BAG_CATEGORIES=Object.freeze(["frame","ring","title","entry"]);
+  function bagSelections(profile){
+    return Object.fromEntries(BAG_CATEGORIES.map(key=>["bag_"+key,availableStyle(profile?.["bag_"+key],profile?.xp)?profile["bag_"+key]:null]));
+  }
   function cosmeticsFor(profile){
-    const style=styleFor(profile?.xp);
-    return {frameStyle:style,cardStyle:style,entryStyle:style};
+    const style=styleFor(profile?.xp),bag=bagSelections(profile);
+    const base={frameStyle:bag.bag_frame||style,cardStyle:style,entryStyle:bag.bag_entry||style};
+    // Legacy clients/data still get the original defaults; explicit wardrobe state is independent.
+    if(BAG_CATEGORIES.some(key=>Object.hasOwn(profile||{},"bag_"+key))){
+      base.ringStyle=bag.bag_ring||style;
+      base.titleStyle=bag.bag_title;
+    }
+    return base;
   }
   function rankName(level){
     return STYLE_NAMES[styleFor(xpForLevel(level))];
@@ -41,5 +51,5 @@
     const next=maxed?floor:xpForLevel(level+1),needed=maxed?0:next-floor,earned=maxed?0:points-floor;
     return {level,maxLevel:MAX_LEVEL,xp:points,levelStart:floor,nextLevelXp:maxed?null:next,earned,needed,remaining:maxed?0:next-points,percent:maxed?100:Math.max(0,Math.min(100,earned/needed*100)),maxed,style:styleFor(points),rank:rankName(level)};
   }
-  return Object.freeze({MAX_LEVEL,STYLE_LEVELS,STYLE_NAMES,xpForLevel,levelOf,styleFor,availableStyle,cosmeticsFor,progressFor,rankName});
+  return Object.freeze({MAX_LEVEL,STYLE_LEVELS,STYLE_NAMES,xpForLevel,levelOf,styleFor,availableStyle,BAG_CATEGORIES,bagSelections,cosmeticsFor,progressFor,rankName});
 });

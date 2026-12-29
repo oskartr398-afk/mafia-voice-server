@@ -7,7 +7,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 
 const db = require("./database");
 const accounts = require("./accounts");
-const { cosmeticsFor } = require("./progression");
+const { cosmeticsFor, bagSelections } = require("./progression");
 const app = express();
 app.disable("x-powered-by");
 if (process.env.RENDER) app.set("trust proxy", 1);
@@ -186,7 +186,7 @@ function publicRoom(room, viewerId) {
     defenseCandidates:room.phase==="defense"?(room.defenseCandidates||[]):[], canDefendText:room.phase==="defense"&&me?.alive&&room.speakerId===viewerId,
     voteCounts:room.phase==="day"?votes:room.phase==="defense"?room.defenseCounts||{}:{}, referee: { name: "الحكم الإلكتروني", automatic: true, notice: room.refereeNotice || "", living: alive(room).length },
     players: room.players.map(p => ({
-      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot, frameStyle:p.frameStyle||"classic", entryStyle:p.entryStyle||"classic", tournamentAward:p.tournamentAward&&Date.parse(p.tournamentAward.expiresAt)>Date.now()?p.tournamentAward:null, cityEquipped:p.cityEquipped||{},
+      id: p.id, name: p.name, seat: p.seat, alive: p.alive, connected: p.connected, bot:!!p.bot, frameStyle:p.frameStyle||"classic", ringStyle:p.ringStyle||p.frameStyle||"classic", titleStyle:p.titleStyle||null, entryStyle:p.entryStyle||"classic", tournamentAward:p.tournamentAward&&Date.parse(p.tournamentAward.expiresAt)>Date.now()?p.tournamentAward:null, cityEquipped:p.cityEquipped||{},
       role: p.id === viewerId && room.phase !== "lobby" ? p.role : undefined,
       revealedRole: room.phase==="ended"||(!p.alive&&room.phase!=="lobby")||room.elderRevealed===p.id ? p.role : undefined,
       teammateRole: mafiaIds.includes(p.id)?p.role:undefined, silenced:["discussion","defense","day"].includes(room.phase)&&room.silencedId===p.id,
@@ -217,20 +217,24 @@ function notifyPlayer(id, payload) {
   if(Number.isFinite(payload.xp)){
     // XP only increases. Protect against overlapping match and reward notifications.
     for(const ws of wss.clients)if(ws.identity?.id===id)payload.xp=Math.max(payload.xp,Number(ws.identity.xp)||0);
-    payload.cosmetics=cosmeticsFor({xp:payload.xp});
+    const identity=[...wss.clients].find(ws=>ws.identity?.id===id)?.identity;
+    const seated=[...rooms.values()].map(room=>player(room,id)).find(Boolean);
+    payload.cosmetics=cosmeticsFor({...bagSelections({...identity||seated,xp:payload.xp}),xp:payload.xp});
   }
   for (const ws of wss.clients) if (ws.identity?.id === id) {
     if(Number.isFinite(payload.xp))ws.identity.xp=payload.xp;
     if(payload.ranked_until!==undefined)ws.identity.ranked_until=payload.ranked_until;
     if(payload.cityEquipped)ws.identity.cityEquipped=payload.cityEquipped;
     if(payload.tournamentAward!==undefined)ws.identity.tournamentAward=payload.tournamentAward;
-    if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.cosmetics.frameStyle,card_style:payload.cosmetics.cardStyle,entry_style:payload.cosmetics.entryStyle});
+    if(payload.bagSelection)Object.assign(ws.identity,payload.bagSelection);
+    if(payload.cosmetics)Object.assign(ws.identity,{frame_style:payload.cosmetics.frameStyle,card_style:payload.cosmetics.cardStyle,entry_style:payload.cosmetics.entryStyle,ring_style:payload.cosmetics.ringStyle,title_style:payload.cosmetics.titleStyle});
     send(ws, payload);
   }
   if(payload.tournamentAward!==undefined)for(const room of rooms.values()){const p=player(room,id);if(p&&JSON.stringify(p.tournamentAward||null)!==JSON.stringify(payload.tournamentAward||null)){p.tournamentAward=payload.tournamentAward;broadcast(room);}}
   if(payload.cityEquipped)for(const room of rooms.values()){const p=player(room,id);if(p){p.cityEquipped=payload.cityEquipped;broadcast(room);}}
   if(payload.cosmetics)for(const room of rooms.values()){
     const p=player(room,id);if(!p)continue;
+    if(payload.bagSelection)Object.assign(p,payload.bagSelection);
     if(Object.keys(payload.cosmetics).some(key=>p[key]!==payload.cosmetics[key])){
       Object.assign(p,payload.cosmetics);broadcast(room);
     }
@@ -769,7 +773,7 @@ function handle(ws, data) {
   const type = data.type;
   if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
   const { id: pid, name } = ws.identity;
-  const cosmetics={...cosmeticsFor(ws.identity),cityEquipped:ws.identity.cityEquipped||{},tournamentAward:ws.identity.tournamentAward||null};
+  const cosmetics={...bagSelections(ws.identity),...cosmeticsFor(ws.identity),cityEquipped:ws.identity.cityEquipped||{},tournamentAward:ws.identity.tournamentAward||null};
   const flags = moderationCache.get(pid) || ws.identity;
   if (flags.suspended) return ws.close(4001, "Account suspended");
   if (flags.play_banned && (["create_room","create_training","join_room","quick_match","join_official","join_champions"].includes(type) || ws.roomId)) {
@@ -1062,13 +1066,13 @@ async function start() {
   await db.initialize();
   const savedRooms=await db.readRooms();
   const savedPlayers=[...new Set(savedRooms.flatMap(state=>state.players.map(p=>p.id)))];
-  const registeredPlayers=new Map(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id,xp FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>[p.id,p]):[]);
+  const registeredPlayers=new Map(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id,xp,bag_frame,bag_ring,bag_title,bag_entry FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>[p.id,p]):[]);
   for (const state of savedRooms) {
     restoreRoom(state);
     const room = rooms.get(state.id);
     // Do not restore a running match that contains a guest who can no longer reconnect.
     if (room.phase === "lobby"&&!room.official&&!room.champions || room.players.some(p=>!registeredPlayers.has(p.id))) dropRoom(room);
-    else for(const p of room.players)Object.assign(p,cosmeticsFor(registeredPlayers.get(p.id)));
+    else for(const p of room.players)Object.assign(p,bagSelections(registeredPlayers.get(p.id)),cosmeticsFor(registeredPlayers.get(p.id)));
   }
   const port = Number(process.env.PORT ?? 3000);
   server.listen(port, () => console.log("Mafia Aqua listening on " + server.address().port));

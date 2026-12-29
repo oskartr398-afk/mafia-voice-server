@@ -86,6 +86,10 @@ async function initialize() {
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS frame_style text NOT NULL DEFAULT 'classic';
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS card_style text NOT NULL DEFAULT 'classic';
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS entry_style text NOT NULL DEFAULT 'classic';
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_frame text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_ring text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_title text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_entry text;
       CREATE TABLE IF NOT EXISTS aqua_admin_actions (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         actor_id text NOT NULL REFERENCES aqua_players(id),
