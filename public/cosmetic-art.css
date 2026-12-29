@@ -1,6 +1,6 @@
 /* One actual artwork per category, shared by the inventory and equipped appearance. */
 .aq-cosmetic-host{position:relative;isolation:isolate}
-.aq-cosmetic-layer{position:absolute!important;display:block!important;pointer-events:none!important;aspect-ratio:1;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);max-width:none!important;max-height:none!important;flex:none!important;inset-inline-end:auto!important;bottom:auto!important}
+.aq-cosmetic-layer{position:absolute!important;display:block!important;pointer-events:none!important;aspect-ratio:1;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;margin:0!important;max-width:none!important;max-height:none!important;flex:none!important}
 .aq-cosmetic-frame{width:142%!important;height:142%!important;z-index:6;filter:drop-shadow(0 2px 2px #02080c8c)}
 .aq-cosmetic-ring{width:151%!important;height:151%!important;z-index:7;filter:drop-shadow(0 0 2px #91e8f526)}
 /* Do not obscure voting, camera visibility, eliminated or concealed seats. */
