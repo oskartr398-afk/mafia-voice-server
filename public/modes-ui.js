@@ -12,7 +12,9 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  const modeButtons=new Map();
  for(const m of ["classic","quick","pro","chaos","official"]){
   const d=defs[m],b=button("",()=>{if(m==="official")return navigate("officialPage");if(!unlocked(m))return toast("يفتح "+d.name+" عند المستوى "+d.min+".");selected=m;updateModes();},"aq-mode-tile aq-mode-"+m);
-  const icon=node("span",d.icon,"aq-mode-icon");icon.setAttribute("aria-hidden","true");const label=node("div");label.append(node("b",d.name),node("small",d.detail));const lock=node("em","");b.append(icon,label,lock);selector.append(b);modeButtons.set(m,{b,lock});
+  b.dataset.matchMode=m;
+  const artwork=node("img",null,"aq-mode-card-art");artwork.src="/arena-art/mode-"+m+".webp";artwork.alt="";artwork.decoding="async";artwork.setAttribute("aria-hidden","true");artwork.onerror=()=>{artwork.hidden=true;};
+  const icon=node("span",d.icon,"aq-mode-icon");icon.setAttribute("aria-hidden","true");const label=node("div",null,"aq-mode-label"),heading=node("span",null,"aq-mode-label-title");heading.append(icon,node("b",d.name));label.append(heading,node("small",d.detail));const lock=node("em","");b.append(artwork,label,lock);selector.append(b);modeButtons.set(m,{b,lock});
  }
  $("quickMatchBtn").before(selector);
  const rankBtn=button("ترتيب المحترفين",()=>openRank());rankBtn.hidden=true;selector.after(rankBtn);

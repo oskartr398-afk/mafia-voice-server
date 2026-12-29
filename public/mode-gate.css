@@ -1,0 +1,219 @@
+/* Golden city gate: approved Mafia Aqua quick-match skin.
+   Scope all presentation changes to this selector; room rules and other arena tabs stay intact. */
+@property --aq-gate-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes aqGateRimOrbit{from{--aq-gate-angle:0deg}to{--aq-gate-angle:360deg}}
+@keyframes aqGateLineTravel{from{background-position:0% 50%}to{background-position:200% 50%}}
+@keyframes aqGateButtonShine{0%,17%{transform:translateX(-115%);opacity:0}27%{opacity:.85}64%{opacity:.35}80%,100%{transform:translateX(115%);opacity:0}}
+@keyframes aqGateCheckPulse{0%,100%{opacity:.83}50%{opacity:1}}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .ambient.a1{background:#050b10!important;opacity:1!important;animation:none!important}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .ambient.a2{opacity:0!important;animation:none!important}
+#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])){
+ background:linear-gradient(180deg,#031015 6%,#061217e5 43%,#051218e0 70%,#031015d1),url('/arena-art/mode-ground.webp') center bottom/cover no-repeat,#061116;
+}
+#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))::before{display:none}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])){
+ --gate-cut:polygon(0 9px,9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px));
+ --gate-cut-small:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px));
+ --gate-gold-rim:conic-gradient(from var(--aq-gate-angle),#80603d 0deg,#d8b578 36deg,#ffedbc 55deg,#ab8650 84deg,#775733 150deg,#caa36a 205deg,#f5d69a 229deg,#8c693f 257deg,#80603d 360deg);
+ --gate-cyan-rim:conic-gradient(from var(--aq-gate-angle),#267d91 0deg,#5ae9f2 45deg,#e6ffff 65deg,#28bbcc 92deg,#145c70 175deg,#39d9e5 229deg,#c9ffff 248deg,#267d91 285deg,#267d91 360deg);
+ --gate-panel:linear-gradient(145deg,#10232e,#07151d 80%);
+ padding:0 0 8px;gap:6px!important;isolation:isolate;position:relative;
+}
+/* Keep the live online counter without adding a second large title above the art. */
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-heading{
+ position:absolute!important;top:49px;inset-inline-end:11px;width:auto;min-height:0;padding:0;z-index:5;pointer-events:none;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-heading h2{
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online{
+ min-height:20px;padding:3px 6px!important;border-radius:6px!important;background:#06151bd9!important;border-color:#a4cebc77!important;gap:4px;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online strong,
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-online small{font-size:10px}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs{
+ position:relative;isolation:isolate;clip-path:var(--gate-cut);border:0;border-radius:0;background:var(--gate-gold-rim);margin:5px 9px 0!important;padding:1px;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs::before{
+ content:"";position:absolute;inset:1px;clip-path:var(--gate-cut);background:var(--gate-panel);z-index:-1;pointer-events:none;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button{min-height:37px;padding:5px 3px!important;gap:5px}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs [data-aq-icon]{color:#efca88;font-size:19px}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button[aria-selected="true"]::after{
+ height:2px;background:linear-gradient(90deg,#27798d,#62f3f6,#e8ffff,#44e8ef,#27798d);background-size:200% 100%;animation:aqGateLineTravel 3.6s linear infinite;
+ box-shadow:0 0 7px #55eafa;
+}
+#appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-stage{margin-top:0!important}
+#appDashboard #worldPlayPage #arenaQuick>.aq-arena-art{
+ height:clamp(150px,23dvh,245px);width:100%;object-fit:cover;object-position:center 47%;
+ mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);margin:0;
+}
+#appDashboard #worldPlayPage #arenaQuick>.aq-arena-copy{
+ align-items:stretch;gap:8px;padding:0 9px 10px;margin-top:clamp(-46px,-6vw,-26px);position:relative;text-align:start;
+}
+#appDashboard #worldPlayPage #arenaQuick>.aq-arena-copy>h3{
+ align-self:flex-start;max-width:90%;font-size:clamp(22px,6.4vw,36px);line-height:1.2;text-align:start;
+ color:#ffdb94;text-shadow:0 2px 9px #000,0 0 14px #02090f;
+ padding-inline-start:5px;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-arena-divider{
+ align-self:flex-start;width:min(48%,230px);margin:3px 12px 3px 0;
+ background:linear-gradient(90deg,transparent,#d1a660 18%,#fae1a6 40%,transparent 40%,transparent 60%,#fae1a6 60%,#d1a660 82%,transparent);
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-arena-divider::after{box-shadow:0 0 9px #50f4f9}
+#appDashboard #worldPlayPage #arenaQuick .aq-essential-tools{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,240px);margin:3px auto 2px;gap:7px;justify-items:stretch;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-essential-tools>button{
+ position:relative;isolation:isolate;clip-path:var(--gate-cut-small);background:var(--gate-cyan-rim)!important;
+ border:0!important;border-radius:0!important;min-height:32px;margin:0!important;padding:5px 6px!important;line-height:1.25;
+ color:#e1f9fc!important;font-size:clamp(11px,3.4vw,14px);overflow-wrap:anywhere;animation:aqGateRimOrbit 9s linear infinite;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-essential-tools>button::before{
+ content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:linear-gradient(145deg,#112b35,#07161f 80%);pointer-events:none;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-essential-tools>button:nth-child(2){animation-delay:-4.5s}
+/* Define gradient variables at the animated element, so the registered angle
+   is evaluated on that element on every frame rather than inherited statically. */
+#appDashboard #worldPlayPage #arenaQuick :is(.aq-mode-tile,.aq-essential-tools>button,#quickMatchBtn){
+ --gate-gold-rim:conic-gradient(from var(--aq-gate-angle),#80603d 0deg,#d8b578 36deg,#ffedbc 55deg,#ab8650 84deg,#775733 150deg,#caa36a 205deg,#f5d69a 229deg,#8c693f 257deg,#80603d 360deg);
+ --gate-cyan-rim:conic-gradient(from var(--aq-gate-angle),#267d91 0deg,#5ae9f2 45deg,#e6ffff 65deg,#28bbcc 92deg,#145c70 175deg,#39d9e5 229deg,#c9ffff 248deg,#267d91 285deg,#267d91 360deg);
+}
+/* Live choices — artwork only, labels and selections remain actual HTML buttons. */
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;margin:3px 0 0;direction:inherit;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile{
+ --aq-gate-angle:0deg;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-start;overflow:hidden;
+ min-width:0;min-height:clamp(86px,25.5vw,125px);margin:0!important;padding:10px 7px!important;
+ padding-inline-end:37%!important;gap:0;clip-path:var(--gate-cut);border:0!important;border-radius:0!important;
+ color:#e1e9eb!important;background:var(--gate-gold-rim)!important;box-shadow:none!important;text-align:start;
+ animation:aqGateRimOrbit 11s linear infinite;cursor:pointer;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-match-mode="quick"]{animation-delay:-2.4s}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-match-mode="pro"]{animation-delay:-5s}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-match-mode="chaos"]{animation-delay:-7.5s}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile>.aq-mode-card-art{
+ position:absolute;inset:1.2px;width:calc(100% - 2.4px);height:calc(100% - 2.4px);max-width:none;
+ clip-path:var(--gate-cut);object-fit:cover;object-position:left center;z-index:-2;pointer-events:none;display:block;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile>.aq-mode-card-art[hidden]{display:none!important}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile::before{
+ content:"";position:absolute;inset:1.2px;clip-path:var(--gate-cut);z-index:-1;pointer-events:none;
+ background:linear-gradient(to left,#041016ed 3%,#041016b3 34%,#04101636 53%,transparent 69%);
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile:has(>.aq-mode-card-art[hidden])::before{background:var(--gate-panel)}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile>.aq-mode-label{
+ position:relative;z-index:1;display:grid;min-width:0;flex:1;gap:8px;align-content:center;justify-items:start;text-align:start;
+ text-shadow:0 1px 5px #000;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-label-title{display:flex;align-items:center;gap:4px;min-width:0;width:100%}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-label-title .aq-mode-icon{
+ min-width:0;flex:none;display:grid;font-size:clamp(14px,4.4vw,21px);line-height:1;color:#8eedf3;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-label-title b{
+ color:#ffdfa1;font-size:clamp(11.5px,3.4vw,17px);font-weight:850;line-height:1.2;overflow-wrap:anywhere;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-label>small{
+ position:relative;font-size:clamp(9.5px,2.6vw,12px);font-weight:550;color:#d8e2e6;line-height:1.4;
+ overflow-wrap:anywhere;text-wrap:pretty;border-top:1px solid #c9a66b55;padding-top:4px;width:100%;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]{
+ background:var(--gate-cyan-rim)!important;animation:aqGateRimOrbit 4.8s linear infinite;
+ filter:drop-shadow(0 0 4px #55e9ff80);
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]>.aq-mode-card-art,
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]::before{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]::before{
+ background:linear-gradient(to left,#031015ed 3%,#07242acb 34%,#12617224 55%,transparent 70%),linear-gradient(165deg,#24eff21a,transparent 30%,#51eff025);
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile>em{
+ position:absolute;z-index:2;top:0;inset-inline-end:0;color:#b8faff;font-size:14px;font-weight:850;font-style:normal;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]>em{
+ min-width:26px;height:23px;display:grid;place-items:center;padding:1px 4px;background:linear-gradient(150deg,#237c88,#0c2734);
+ border-block-end:1px solid #7bfbff;border-inline-start:1px solid #7bfbff;border-end-start-radius:6px;animation:aqGateCheckPulse 3s ease-in-out infinite;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-locked="true"]{opacity:.77;animation:none}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-locked="true"]>em{
+ inset-inline-end:2px;top:3px;padding:3px 5px;border-radius:4px;background:#050e17e8;color:#f1cf8f;border:1px solid #ba945e;font-size:9px;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-tile:active{filter:brightness(1.12)}
+/* Official tournament is a shallow wide premium crown tile. */
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official{
+ grid-column:1/-1;min-height:60px;padding-inline-end:47%!important;
+ background:conic-gradient(from var(--aq-gate-angle),#a88142,#fce4a9,#b38441,#f0ca7d,#a88142)!important;
+ animation:aqGateRimOrbit 7s linear infinite;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official>.aq-mode-card-art{
+ width:58%;height:calc(100% - 2.4px);inset-inline-start:auto;inset-inline-end:1.2px;object-position:left 51%;clip-path:none;
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official::before{
+ background:linear-gradient(to left,#141711 4%,#121910f7 36%,#1520228c 51%,transparent 68%);
+}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official .aq-mode-label-title .aq-mode-icon{color:#f3d482}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official>.aq-mode-label{gap:4px}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official>.aq-mode-label>small{border:0;padding-top:0}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-official>em{font-size:21px;top:50%;transform:translateY(-50%);inset-inline-end:10px;color:#ffe4aa}
+/* Active primary control: moving icy edge and a gentle light pass behind its real label. */
+#appDashboard #worldPlayPage #arenaQuick #quickMatchBtn{
+ position:relative;isolation:isolate;align-self:center;display:flex;justify-content:center;align-items:center;gap:8px;
+ width:min(78%,340px);min-height:47px;margin:9px auto 4px!important;padding:8px 14px!important;
+ overflow:hidden;clip-path:var(--gate-cut);border:0!important;border-radius:0!important;color:#edffff!important;
+ background:var(--gate-cyan-rim)!important;box-shadow:none!important;filter:drop-shadow(0 0 6px #3ce8f699);animation:aqGateRimOrbit 4.2s linear infinite;
+}
+#appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::before{
+ content:"";position:absolute;inset:2px;z-index:-1;clip-path:inherit;pointer-events:none;
+ background:radial-gradient(ellipse at 50% -30%,#2d91a9cc,transparent 78%),linear-gradient(155deg,#0b3743,#082933 75%);
+}
+#appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::after{
+ content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;background:linear-gradient(108deg,transparent 28%,#5fe7f02a 45%,#dcffff55 50%,#4ed6e31a 55%,transparent 72%);
+ animation:aqGateButtonShine 6s ease-in-out infinite;
+}
+#appDashboard #worldPlayPage #arenaQuick #quickMatchBtn>b{font-size:clamp(16px,5vw,23px);font-weight:850;text-shadow:0 1px 4px #001016}
+#appDashboard #worldPlayPage #arenaQuick #quickMatchBtn>i{color:#acf7fc}
+#appDashboard #worldPlayPage #arenaQuick .aq-mode-button:not([hidden]){align-self:center;min-height:32px;border:1px solid #bda36b;background:#0c202b;color:#f3d29b}
+#appDashboard #worldPlayPage #arenaQuick button:focus-visible{outline:2px solid #f5ffff!important;outline-offset:-3px}
+#appDashboard #worldPlayPage #arenaQuick button:disabled{animation:none!important;opacity:.6;cursor:not-allowed}
+/* Same original live top and bottom navigation, gold framing only on this page. */
+#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav{
+ isolation:isolate;border:0!important;border-radius:0!important;padding:5px!important;
+ clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
+ background:linear-gradient(95deg,#946b41,#e6bb76 31%,#f9e2ac 50%,#a6814d 65%,#c9a369)!important;
+}
+#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav::before{
+ content:"";position:absolute;inset:1.3px;z-index:-1;clip-path:inherit;pointer-events:none;
+ background:linear-gradient(155deg,#102025,#070d12 77%,#0b171f);
+}
+#appDashboard:has(>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden]))>.hub-nav>.hub-nav-item.active{
+ background:radial-gradient(ellipse at 50% 0%,#287f907d,transparent 75%),linear-gradient(145deg,#113d4b,#071e28)!important;
+ border:1px solid #75e7ef!important;border-radius:6px!important;box-shadow:inset 0 0 10px #4ae0f23a,0 0 8px #43cfe530!important;
+}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .topbar{
+ background:linear-gradient(155deg,#101719,#080f15 72%)!important;border-bottom-color:#e8c181!important;
+}
+body:has(#appDashboard:not(.hidden)>#worldPlayPage:not(.hidden) #arenaQuick:not([hidden])) .topbar .server-chip{border-color:#b99360b0!important;background:#071419!important}
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick>.aq-arena-art,
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-card-art{transform:scaleX(-1)}
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-tile::before{background:linear-gradient(to right,#041016ed 3%,#041016b3 34%,#04101636 53%,transparent 69%)}
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-tile[data-selected="true"]::before{background:linear-gradient(to right,#031015ed 3%,#07242acb 34%,#12617224 55%,transparent 70%)}
+html[dir="ltr"] #appDashboard #worldPlayPage #arenaQuick .aq-mode-official::before{background:linear-gradient(to right,#141711 4%,#121910f7 36%,#1520228c 51%,transparent 68%)}
+@media(max-width:345px){
+ #appDashboard #worldPlayPage #arenaQuick>.aq-arena-copy{padding-inline:6px;gap:6px}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-grid{gap:5px}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-tile{padding-inline-start:5px!important;padding-inline-end:35%!important;min-height:91px}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-official{min-height:62px;padding-inline-end:42%!important}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-label-title .aq-mode-icon{font-size:12px}
+}
+@media(max-height:710px){
+ #appDashboard #worldPlayPage #arenaQuick>.aq-arena-art{height:clamp(130px,21dvh,178px)}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-tile{min-height:83px}
+ #appDashboard #worldPlayPage #arenaQuick .aq-mode-official{min-height:56px}
+ #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn{margin-top:5px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #appDashboard #worldPlayPage:has(#arenaQuick:not([hidden])) .aq-arena-tabs button::after,
+ #appDashboard #worldPlayPage #arenaQuick :is(.aq-mode-tile,.aq-essential-tools>button,#quickMatchBtn,.aq-mode-tile>em),
+ #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::after{animation:none!important}
+ #appDashboard #worldPlayPage #arenaQuick #quickMatchBtn::after{opacity:0}
+}
