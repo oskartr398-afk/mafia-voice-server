@@ -127,7 +127,7 @@ function seasonRender(){
  const current=node("span","ترتيب الموسم");current.setAttribute("aria-current","page");
  const overall=node("button","الترتيب العام");overall.type="button";overall.dataset.hubPage="progressionPage";overall.dataset.progressTarget="rank";
  navigation.append(current,overall);output.append(navigation);
- const date=new Date(data.season.end).toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dubai"});
+ const date=window.AquaTime?.display(data.season.end,document.documentElement.lang||"ar")||new Date(data.season.end).toLocaleString("ar");
  const hero=node("header",undefined,"aq-season-hero");
  const heroCopy=node("div",undefined,"aq-season-hero-copy");heroCopy.append(node("h2","الموسم الشهري"),node("p","ينتهي "+date));
  const trophy=node("span",undefined,"aq-season-art aq-season-trophy");trophy.setAttribute("aria-hidden","true");
@@ -197,9 +197,10 @@ function render(){
    emblem.setAttribute("aria-label","شعار العائلة");c.append(name,emblem,button("إنشاء العائلة",()=>mutate("community/clans",{action:"create",name:name.value,emblem:emblem.value},"تم إنشاء عائلتك.")));const create=node("details",undefined,"aq-community-card aq-family-creation");create.open=!data.clans.length;create.append(node("summary","تأسيس عائلة"),c);output.append(create);
   }
   output.append(node("h3","دليل العائلات"));
+  const filters=node("div",undefined,"aq-list-filters"),search=input("ابحث عن عائلة",40),sort=node("select");sort.setAttribute("aria-label","ترتيب العائلات");for(const [v,label] of [["name","حسب الاسم"],["members","حسب عدد الأعضاء"],["points","حسب نقاط الموسم"]]){const opt=node("option",label);opt.value=v;sort.append(opt);}sort.value="name";filters.append(search,sort);output.append(filters);
   const directory=node("div",undefined,"aq-family-list");output.append(directory);
-  if(!data.clans.length)directory.append(card("لا توجد عائلات بعد","كن أول من يؤسس عائلته."));
-  for(const family of [...data.clans].sort((a,b)=>a.name.localeCompare(b.name)))directory.append(familyRow(family));
+  const draw=()=>{directory.replaceChildren();const families=window.AquaSearch?window.AquaSearch.families(data.clans,search.value||"",sort.value):[...data.clans].sort((a,b)=>a.name.localeCompare(b.name));if(!families.length)directory.append(card("لا توجد عائلات مطابقة"));for(const family of families)directory.append(familyRow(family));};
+  search.addEventListener("input",draw);sort.addEventListener("change",draw);draw();
  }else if(tab==="familyRank"){
   output.append(node("p","مراكز العائلات حسب نقاط الموسم","aq-progress-note"));
   const ranking=node("div",undefined,"aq-family-list");output.append(ranking);

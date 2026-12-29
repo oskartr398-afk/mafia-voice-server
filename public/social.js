@@ -15,6 +15,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   let pendingRestore = null;
   let sessionVersion = 0;
   let lastResult = null;
+  let searchMatches=[];
   let directoryTab = "friends";
   const rows = new Map();
 
@@ -84,7 +85,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   function clearSocial() {
     closeRoyalProfile();
     searchVersion++; directoryVersion++; threadVersion++;
-    rows.clear(); thread = null; lastResult = null; firstMessage = null; pendingMessage = null;
+    rows.clear(); thread = null; lastResult = null;searchMatches=[]; firstMessage = null; pendingMessage = null;
     for (const id of ["friendResult","friendRequests","friendOutgoing","friendList","directMessages"]) el(id).replaceChildren();
     setDirectoryCounts({friends:[],incoming:[],outgoing:[]});setDirectoryTab("friends");
     el("friendId").value = ""; el("directText").value = ""; status();
@@ -92,6 +93,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   function resetSession() {
     clearSocial();
     if(el("accountSettingsDialog").open)el("accountSettingsDialog").close();
+    if(el("firstRunDialog").open)el("firstRunDialog").close();
     active = false;
     adopt({ profile: null, roomId: null });
     showWelcome();
@@ -104,17 +106,41 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   el("switchAccount").onclick = logout;
   el("logoutAccount").onclick = logout;
+  const firstRun=el("firstRunDialog"),steps=[
+    ["ابدأ من ساحة اللعب","اختر مباراة سريعة، غرفة خاصة أو تدريباً فردياً قبل دخول المنافسة."],
+    ["دورك سرّك","استمع للحكم في الليل، واستخدم قدرة دورك حين يحين وقتها. نهاراً ناقش وصوّت مع اللاعبين."],
+    ["العب مع أصدقائك","أضف أصدقاءك بمعرّف AQ، وراجع إعدادات الميكروفون والسماعة قبل المباراة. يمكنك الرجوع إلى دليل اللعبة في أي وقت."]
+  ];let firstStep=0;
+  function showFirstStep(){el("firstRunStep").textContent=(firstStep+1)+" / "+steps.length;el("firstRunTitle").textContent=steps[firstStep][0];el("firstRunText").textContent=steps[firstStep][1];el("firstRunNext").textContent=firstStep===steps.length-1?"ابدأ اللعب":"التالي";}
+  function openFirstRun(){firstStep=0;showFirstStep();if(!firstRun.open)firstRun.showModal();}
+  el("firstRunNext").onclick=()=>{if(firstStep+1===steps.length)firstRun.close();else{firstStep++;showFirstStep();}};
+  el("firstRunSkip").onclick=()=>firstRun.close();
+  const replayGuide=document.createElement("button");replayGuide.type="button";replayGuide.className="aq-community-btn";replayGuide.textContent="دليل البداية السريع";replayGuide.onclick=openFirstRun;el("gameRulesPage").querySelector("header").after(replayGuide);
   const accountDialog=el("accountSettingsDialog");
   const settingsStatus=message=>{el("accountSettingsStatus").textContent=message||"";};
   el("accountSettingsBtn").onclick=()=>{
     if(!profile?.registered)return;
-    el("accountDeleteForm").reset();settingsStatus("");
+    el("accountDeleteForm").reset();el("accountPasswordForm").reset();settingsStatus("");
     el("accountDeleteSection").hidden=profile.id==="AQ-0B4A5585";
     if(el("accountDeleteSection").hidden)settingsStatus("حساب المؤسس محمي من الحذف الذاتي.");
     accountDialog.showModal();
   };
   el("accountSettingsClose").onclick=()=>accountDialog.close();
-  accountDialog.addEventListener("close",()=>el("accountDeleteForm").reset());
+  accountDialog.addEventListener("close",()=>{el("accountDeleteForm").reset();el("accountPasswordForm").reset();});
+  el("logoutAllDevices").onclick=async()=>{
+    const button=el("logoutAllDevices");if(button.disabled||!profile?.registered||!window.confirm("تسجيل خروج حسابك من جميع الأجهزة، بما فيها هاتفك الحالي؟"))return;
+    button.disabled=true;settingsStatus("جارٍ إغلاق الجلسات…");
+    try{await request("account/logout-all",{confirm:true});resetSession();el("accountStatus").textContent="تم تسجيل الخروج من جميع الأجهزة.";notify("تم تسجيل الخروج من جميع الأجهزة.");}
+    catch(error){settingsStatus(error.message);}finally{button.disabled=false;}
+  };
+  el("accountPasswordForm").onsubmit=async e=>{
+    e.preventDefault();const button=el("changeAccountPassword"),currentPassword=el("currentAccountPassword").value,newPassword=el("newAccountPassword").value;
+    if(button.disabled||!profile?.registered)return;
+    if(newPassword!==el("confirmAccountPassword").value){settingsStatus("تأكيد كلمة المرور غير مطابق.");return;}
+    button.disabled=true;settingsStatus("جارٍ تحديث كلمة المرور…");
+    try{await request("account/password",{currentPassword,newPassword});resetSession();el("accountStatus").textContent="تم تغيير كلمة المرور. سجّل الدخول بكلمتك الجديدة.";notify("تم تغيير كلمة المرور بنجاح.");}
+    catch(error){settingsStatus(error.message);}finally{button.disabled=false;el("accountPasswordForm").reset();}
+  };
   el("accountDeleteForm").onsubmit=async e=>{
     e.preventDefault();const button=el("deleteAccountSubmit"),password=el("deleteAccountPassword").value;
     if(button.disabled||!profile?.registered||!el("deleteAccountConfirm").checked)return;
@@ -167,6 +193,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     try {
       const name = el("welcomeName").value.trim();
       validateAccountInput(mode, name, el("accountPassword").value);
+      const wasRegistration=mode==="register";
       const result = mode === "resume" ? await request("me")
         : await request(mode, { name, password: el("accountPassword").value });
       if(result.deletionPending){
@@ -178,6 +205,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       clearSocial();
       adopt(result); setMode("resume");
       await enterGame();
+      if(wasRegistration){notify("أهلاً بك "+result.profile.name+" في مدينة أكوا! تم إنشاء حسابك بنجاح.");openFirstRun();}
       return true;
     } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; return false; }
     finally { authBusy = false; el("enterAppBtn").disabled = false; }
@@ -385,10 +413,12 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("friendRequests").replaceChildren(...(data.incoming.length ? data.incoming.map(p => friendRow(p, "incoming")) : [note("لا توجد طلبات واردة.")]));
     el("friendOutgoing").replaceChildren(...(data.outgoing.length ? data.outgoing.map(p => friendRow(p, "outgoing")) : [note("لا توجد طلبات صادرة.")]));
     el("friendList").replaceChildren(...(data.friends.length ? data.friends.map(p => friendRow(p, "friend")) : [note("ابحث عن صاحبك بمعرّفه لتضيفه هنا.")]));
-    if (lastResult) {
-      const id = lastResult.id;
-      const relation = data.friends.some(p => p.id === id) ? "friend" : data.incoming.some(p => p.id === id) ? "incoming" : data.outgoing.some(p => p.id === id) ? "outgoing" : "none";
-      el("friendResult").replaceChildren(friendRow(lastResult, relation));
+    if(lastResult||searchMatches.length){
+      const found=lastResult?[lastResult]:searchMatches;
+      el("friendResult").replaceChildren(...found.map(person=>{
+        const id=person.id,relation=data.friends.some(p=>p.id===id)?"friend":data.incoming.some(p=>p.id===id)?"incoming":data.outgoing.some(p=>p.id===id)?"outgoing":"none";
+        return friendRow(person,relation);
+      }));
     }
   }
   function views() {
@@ -407,11 +437,16 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   el("friendSearchForm").onsubmit = async event => {
     event.preventDefault(); status();
     const version = ++searchVersion;
-    el("friendResult").replaceChildren(); lastResult = null;
+    el("friendResult").replaceChildren(); lastResult = null;searchMatches=[];
     try {
-      const person = await request("players/" + encodeURIComponent(el("friendId").value.trim().toUpperCase()));
-      if (version !== searchVersion || !active) return;
-      lastResult = person; el("friendResult").replaceChildren(friendRow(person, person.relation));
+      const query=el("friendId").value.trim(),code=query.toUpperCase();
+      if(/^AQ-[0-9A-F]{8}$/.test(code)||code==="AQ-SVQPRO"){
+        const person=await request("players/"+encodeURIComponent(code));if(version!==searchVersion||!active)return;
+        lastResult=person;el("friendResult").replaceChildren(friendRow(person,person.relation));
+      }else{
+        const result=await request("players/search?q="+encodeURIComponent(query));if(version!==searchVersion||!active)return;
+        searchMatches=result.players;el("friendResult").replaceChildren(...(searchMatches.length?searchMatches.map(p=>friendRow(p,p.relation)):[note("لا توجد نتائج مطابقة.")]));
+      }
     } catch (error) { if (version === searchVersion) status(error.message); }
   };
   el("friendsPage").addEventListener("click", async event => {
@@ -435,7 +470,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       views(); await loadMessages().catch(e => status(e.message)); return;
     }
     button.disabled = true;
-    try { await request("friends/" + person.id + "/" + action, {}); await loadFriends(); }
+    try { await request("friends/" + person.id + "/" + action, {}); await loadFriends(); notify(({request:"تم إرسال طلب الصداقة.",accept:"تم قبول طلب الصداقة.",decline:"تم رفض الطلب.",cancel:"تم إلغاء الطلب."})[action]||"تم تنفيذ الطلب."); }
     catch (error) { status(error.message); }
     finally { button.disabled = false; }
   });
@@ -487,7 +522,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       if (thread?.id === peer) {
         if (el("directText").value.trim() === text) el("directText").value = "";
         pendingMessage = null;
-        await loadMessages(); el("directMessages").scrollTop = el("directMessages").scrollHeight;
+        await loadMessages(); el("directMessages").scrollTop = el("directMessages").scrollHeight;status("تم إرسال الرسالة.");
       }
     } catch (error) { if (thread?.id === peer) status(error.message); }
     finally { sending = false; el("directForm").querySelector("button").disabled = false; }

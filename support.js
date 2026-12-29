@@ -49,6 +49,7 @@ module.exports = function installSupport(api, { route, fail, limited, notify }) 
       if (!thread.rowCount) fail(404,"المحادثة غير موجودة.");
       const result = await client.query("INSERT INTO aqua_support_messages(player_id,from_admin,topic,client_id,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id",[id,admin,topic,clientId,body.trim()]);
       if (result.rowCount) await client.query("UPDATE aqua_support_threads SET updated_at=now() WHERE player_id=$1",[id]);
+      if(result.rowCount&&admin)await require("./audit-log").record(client,{actor:OWNER,target:id,action:"support_reply",after:{topic}});
       return result.rowCount;
     });
     if (inserted) notify(admin?id:OWNER,{type:"support_changed"});

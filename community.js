@@ -168,8 +168,8 @@ function install(api,{route,fail,limited,notify,database=pool,transact=transacti
  api.get("/community/admin",route(async(req,res)=>{owner(req);limited("community-admin:"+idof(req),20,60000);const q=await database.query("SELECT r.id,r.reason,r.body,r.created_at,p.name AS reporter,t.name AS target,r.target_id FROM aqua_reports r JOIN aqua_players p ON p.id=r.reporter_id JOIN aqua_players t ON t.id=r.target_id WHERE r.closed_at IS NULL ORDER BY r.created_at LIMIT 50");res.json({reports:q.rows.map(r=>({...r,target_id:publicIdFor(r.target_id)}))});}));
  api.post("/community/admin",route(async(req,res)=>{
   owner(req);limited("community-admin-write:"+idof(req),15,60000);
-  if(req.body?.action==="announce"){const body=cleanText(req.body?.body,300);if(body.length<3)fail(400,"اكتب الإعلان.");await database.query("INSERT INTO aqua_announcements(body) VALUES($1)",[body]);}
-  else if(req.body?.action==="close"){const id=String(req.body?.id||"");if(!/^\d{1,16}$/.test(id))fail(400,"بلاغ غير صالح.");await database.query("UPDATE aqua_reports SET closed_at=now() WHERE id=$1",[id]);}
+  if(req.body?.action==="announce"){const body=cleanText(req.body?.body,300);if(body.length<3)fail(400,"اكتب الإعلان.");await transact(async c=>{const r=await c.query("INSERT INTO aqua_announcements(body) VALUES($1) RETURNING id",[body]);await require("./audit-log").record(c,{actor:idof(req),target:"announcement:"+r.rows[0].id,action:"announce",after:{published:true}});});}
+  else if(req.body?.action==="close"){const id=String(req.body?.id||"");if(!/^\d{1,16}$/.test(id))fail(400,"بلاغ غير صالح.");await transact(async c=>{const r=await c.query("UPDATE aqua_reports SET closed_at=now() WHERE id=$1 AND closed_at IS NULL RETURNING id",[id]);if(!r.rowCount)fail(404,"البلاغ غير موجود أو مغلق.");await require("./audit-log").record(c,{actor:idof(req),target:"report:"+id,action:"report_close",before:{closed:false},after:{closed:true}});});}
   else fail(400,"طلب غير صالح.");res.json({ok:true});
  }));
 }

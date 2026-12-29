@@ -96,15 +96,17 @@ async function insertPlayer(client, name) {
   }
   fail(503, "تعذّر إنشاء معرّف الآن. حاول مجدداً.");
 }
-async function issueSession(client, profile, oldHash) {
+async function issueSession(client, profile, oldHash, expectedPasswordHash) {
   const token = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const expires = Date.now() + ttl;
   if (client) {
-    const locked = await client.query("SELECT play_banned, suspended, delete_after FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
+    const locked = await client.query("SELECT play_banned, suspended, delete_after, password_hash FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
     if (!locked.rows.length || locked.rows[0].suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
     if(locked.rows[0].delete_after)fail(409,"الحساب بانتظار الحذف. استعده أولاً.");
-    profile = { ...profile, ...locked.rows[0] };
+    if(expectedPasswordHash&&locked.rows[0].password_hash!==expectedPasswordHash)fail(401,"تغيّرت كلمة المرور. أعد تسجيل الدخول.");
+    const {password_hash,delete_after,...flags}=locked.rows[0];
+    profile = { ...profile, ...flags };
     if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
     await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
       [hash, profile.id, new Date(expires)]);
@@ -187,7 +189,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
       return res.json({deletionPending:true,deleteAfter:record.delete_after});
     }
     const { password_hash, delete_after, ...profile } = record;
-    await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
+    await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash,password_hash)));
   }));
   // Restoration rechecks credentials; knowing the public player ID is never enough.
   api.post("/account/restore",route(async(req,res)=>{
@@ -225,6 +227,30 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
     });
     for(const s of result.sessions)revoke(s.token_hash);
     res.clearCookie(cookieName,options(req)).json({ok:true,deleteAfter:result.deleteAfter});
+  }));
+  api.post("/account/logout-all",route(async(req,res)=>{
+    const id=req.session.profile.id;limited("logout-all:"+id,5,600000);
+    if(req.body?.confirm!==true)fail(400,"أكّد تسجيل الخروج من جميع الأجهزة.");
+    const rows=await transaction(async c=>{
+      await c.query("SELECT id FROM aqua_players WHERE id=$1 FOR UPDATE",[id]);
+      return (await c.query("DELETE FROM aqua_sessions WHERE player_id=$1 RETURNING token_hash",[id])).rows;
+    });
+    for(const s of rows)revoke(s.token_hash);
+    res.clearCookie(cookieName,options(req)).json({ok:true});
+  }));
+  api.post("/account/password",route(async(req,res)=>{
+    const id=req.session.profile.id,{currentPassword,newPassword}=req.body||{};
+    if(typeof currentPassword!=="string"||!currentPassword||currentPassword.length>128||typeof newPassword!=="string"||newPassword.length<6||newPassword.length>128||newPassword===currentPassword)fail(400,"اختر كلمة مرور جديدة مختلفة، من 6 إلى 128 حرفاً.");
+    limited("change-password:"+id,5,600000);
+    const hashes=await transaction(async c=>{
+      const {rows:[p]}=await c.query("SELECT password_hash,suspended,delete_after FROM aqua_players WHERE id=$1 FOR UPDATE",[id]);
+      if(!(await verifyPassword(currentPassword,p?.password_hash)))fail(401,"كلمة المرور الحالية غير صحيحة.");
+      if(p.suspended||p.delete_after)fail(403,"الحساب غير متاح.");
+      await c.query("UPDATE aqua_players SET password_hash=$2 WHERE id=$1",[id,await passwordHash(newPassword)]);
+      return (await c.query("DELETE FROM aqua_sessions WHERE player_id=$1 RETURNING token_hash",[id])).rows;
+    });
+    for(const s of hashes)revoke(s.token_hash);
+    res.clearCookie(cookieName,options(req)).json({ok:true});
   }));
   api.post("/profile/avatar", route(async(req,res)=>{
     limited("avatar:"+req.session.profile.id,10,600000);

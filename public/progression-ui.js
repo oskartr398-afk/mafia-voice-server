@@ -132,7 +132,7 @@
         const row=text("div","","aq-progress-row");
         const detail=text("div","","aq-progress-detail");
         const info=[r.side?(r.side==="mafia"?"المافيا":"أهل المدينة"):null,r.player_count?r.player_count+" لاعب":null,r.rounds?"الجولة "+r.rounds:null].filter(Boolean).join(" · ");
-        detail.append(text("b",info||"مباراة سابقة"),text("small",r.finished_at?new Date(r.finished_at).toLocaleString("ar",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"}):"التاريخ غير مسجّل"));
+        detail.append(text("b",info||"مباراة سابقة"),text("small",r.finished_at?(window.AquaTime?.display(r.finished_at,document.documentElement.lang||"ar")||new Date(r.finished_at).toLocaleString("ar")):"التاريخ غير مسجّل"));
         if(r.mvp)detail.append(text("small","♛ نجم المباراة","aq-history-mvp"));
         row.append(text("span",r.won?"🏆":"◈","aq-history-icon"),detail,text("strong",r.abandoned?"انسحاب":r.won?"انتصار":"خسارة",r.won?"aq-win-count":"aq-loss-count"));
         if(r.archived&&r.game_id){const b=text("button","التفاصيل","aq-history-detail-btn");b.type="button";b.addEventListener("click",()=>window.AquaCommunity?.openArchive(r.game_id));row.append(b);}

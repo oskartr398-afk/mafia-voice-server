@@ -26,7 +26,7 @@ window.createAquaEssential=function({getProfile,getRoom,send,toast,navigate,trai
   const lang=select("لغة الغرفة",Object.entries(languages),config.language);
   const level=select("مستوى الخصوم",[["true","مستويات متقاربة"],["false","جميع المستويات"]],config.similarLevel);
   body.append(el("p","البحث يجمع اللاعبين حسب اللغة والمقاعد والمستوى المختار. تُنشأ غرفة إذا لم توجد مباراة مناسبة."));
-  body.append(btn("حفظ الاختيارات",()=>{matchExplicit=true;config={maxPlayers:Number(seats.value),language:lang.value,similarLevel:level.value==="true"};matchButton.textContent=config.maxPlayers+" لاعبين · "+languages[config.language]+" · "+(config.similarLevel?"مستوى متقارب":"أي مستوى");dialog.close();},true));
+  body.append(btn("حفظ الاختيارات",()=>{matchExplicit=true;config={maxPlayers:Number(seats.value),language:lang.value,similarLevel:level.value==="true"};matchButton.textContent=config.maxPlayers+" لاعبين · "+languages[config.language]+" · "+(config.similarLevel?"مستوى متقارب":"أي مستوى");dialog.close();toast("تم حفظ خيارات المطابقة.");},true));
  }
  const matchButton=btn("خيارات المطابقة",openMatch);const audioButton=btn("فحص الصوت",openAudio);
  tools.append(matchButton,audioButton);$("quickMatchBtn").before(tools);
@@ -81,7 +81,7 @@ window.createAquaEssential=function({getProfile,getRoom,send,toast,navigate,trai
   body.append(el("p","الحظر يوقف طلبات الصداقة والرسائل الخاصة والدعوات في الاتجاهين، ويلغي الصداقة الحالية."));
   const label=el("label","معرّف اللاعب"),input=el("input");input.placeholder="AQ-1234ABCD";input.dir="ltr";input.value=typeof prefill==="string"?prefill:"";label.append(input);body.append(label);
   const message=status("جاري تحميل القائمة…"),list=el("div");
-  async function change(target,action){try{await api("blocks",{target,action});if(g===generation)openBlocks();}catch(e){message.textContent=e.message;}}
+  async function change(target,action){try{await api("blocks",{target,action});if(g===generation){openBlocks();toast(action==="block"?"تم حظر اللاعب.":"تم فك الحظر.");}}catch(e){message.textContent=e.message;}}
   body.append(btn("حظر اللاعب",()=>{if(input.value.trim())change(input.value.trim(),"block");},true),list);
   try{const d=await api("blocks");if(g!==generation)return;message.textContent=d.players.length?"":"لا يوجد لاعبون محظورون.";for(const p of d.players)list.append(row(p.name,p.publicId,btn("إلغاء الحظر",()=>change(p.publicId,"unblock"))));}catch(e){if(g===generation)message.textContent=e.message;}
  }
@@ -97,8 +97,14 @@ window.createAquaEssential=function({getProfile,getRoom,send,toast,navigate,trai
   for(const e of notice.events)body.append(row((e.read_at?"":"● ")+(kinds[e.kind]||"إشعار"),(e.name||"")+" · "+new Date(e.created_at).toLocaleString("ar"),btn(e.kind==="invite"?"ساحة اللعب":"فتح",()=>inboxAction(e.kind))));
   if(!notice.events.length&&!notice.pending.length)status("لا توجد إشعارات جديدة.");
   if(notice.events.some(e=>e.kind==="invite"))body.append(el("p","يمكن قبول الدعوات من نافذة الدعوة عند وصولها؛ الإشعار يحتفظ بسجلها فقط."));
-  if(notice.unread)body.append(btn("قراءة الرسائل والتنبيهات",async()=>{try{await api("notifications/read",{});refreshInbox();}catch(e){toast(e.message);}}));
-  body.append(btn("تحديث",()=>refreshInbox()));
+  if(notice.unread)body.append(btn("قراءة الرسائل والتنبيهات",async()=>{try{await api("notifications/read",{});refreshInbox();toast("تم تعليم الإشعارات كمقروءة.");}catch(e){toast(e.message);}}));
+  body.append(btn("إعدادات الإشعارات",openNotificationPreferences),btn("تحديث",()=>refreshInbox()));
+ }
+ function openNotificationPreferences(){
+  open("noticePreferences","إعدادات الإشعارات");const current=notice?.preferences||{},inputs={};
+  body.append(el("p","خصّص التنبيهات التي تظهر في مركز الإشعارات. هذا لا يوقف الرسائل أو دعوات اللاعبين نفسها."));
+  for(const [kind,label] of Object.entries(kinds)){const check=el("input");check.type="checkbox";check.checked=current[kind]!==false;inputs[kind]=check;const field=el("label",label);field.append(check);body.append(field);}
+  const save=btn("حفظ الإعدادات",async()=>{if(save.disabled)return;save.disabled=true;try{await api("notifications/preferences",{preferences:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.checked]))});toast("تم حفظ إعدادات الإشعارات.");openInbox();}catch(e){toast(e.message);}finally{save.disabled=false;}},true);body.append(save,btn("رجوع",openInbox));
  }
  async function refreshInbox(){
   const id=getProfile()?.id;if(!id||noticeBusy)return;

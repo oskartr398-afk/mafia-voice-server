@@ -39,7 +39,7 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  const publicContent=page("officialPage","البطولة الرسمية","worldPlayPage"),adminContent=page("tournamentAdminPage","إدارة البطولة","profilePage");
  const nightEvent=node("p",null,"aq-mode-night-event");nightEvent.hidden=true;$("nightCurtain").querySelector(".aq-night-message").append(nightEvent);
  const modeInfo=node("div",null,"aq-mode-room-info");modeInfo.hidden=true;$("roomView").querySelector(".aq-room-strip").after(modeInfo);
- const escDate=d=>new Date(d).toLocaleString("ar",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"});
+ const escDate=d=>window.AquaTime.display(d,document.documentElement.lang||"ar");
  const api=async(path,payload)=>{const r=await fetch("/api/"+path,payload===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"تعذر تنفيذ الطلب.");return d;};
  function card(title,detail){const c=node("section",null,"aq-official-card");c.append(node("h3",title));if(detail)c.append(node("p",detail));return c;}
  function formField(form,label,tag="input",type="text",value=""){
@@ -47,7 +47,7 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  }
  function actionRow(parent){const r=node("div",null,"aq-official-actions");parent.append(r);return r;}
  async function change(path,body,b){
-  b.disabled=true;try{await api(path,body);await load();}catch(e){toast(e.message);}finally{b.disabled=false;}
+  b.disabled=true;try{await api(path,body);await load();toast("تم تنفيذ الإجراء بنجاح.");}catch(e){toast(e.message);}finally{b.disabled=false;}
  }
  const activeAward=a=>!!a&&Date.parse(a.expiresAt)>Date.now();
  const labels={scheduled:"مجدولة",released:"المباراة متاحة",finished:"انتهت البطولة",cancelled:"ملغاة"};
@@ -89,13 +89,13 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
   if(t.canJoin&&!admin)c.append(button("دخول غرفة البطولة",()=>join("join_official",t.id),"aq-mode-button aq-primary"));
   return c;
  }
- function dubaiInput(ms){return new Date(ms+4*60*60*1000).toISOString().slice(0,16);}
+
  function adminForm(){
-  const c=card("جدولة بطولة جديدة","المواعيد بتوقيت الإمارات (UTC+4). التسجيل لفريقين متساويين.");
+  const c=card("جدولة بطولة جديدة","المواعيد حسب توقيت جهازك. التسجيل لفريقين متساويين.");
   const f=node("form",null,"aq-official-form"),name=formField(f,"اسم البطولة"),reward=formField(f,"لقب الفريق الفائز لمدة أسبوع");name.maxLength=50;reward.maxLength=40;
   const seats=formField(f,"عدد المقاعد","select");for(let i=6;i<=16;i+=2){const o=node("option",i+" مقعد · "+i/2+" ضد "+i/2);o.value=i;seats.append(o);}seats.value="12";
-  const now=Date.now(),opens=formField(f,"فتح التسجيل","input","datetime-local",dubaiInput(now)),closes=formField(f,"إغلاق التسجيل","input","datetime-local",dubaiInput(now+3600000)),starts=formField(f,"موعد بداية المنافسة","input","datetime-local",dubaiInput(now+7200000));
-  const submit=node("button","إنشاء البطولة","aq-mode-button aq-primary");submit.type="submit";f.append(submit);f.onsubmit=e=>{e.preventDefault();change("official/admin",{action:"create",name:name.value,rewardTitle:reward.value,seats:Number(seats.value),opens:opens.value+"+04:00",closes:closes.value+"+04:00",starts:starts.value+"+04:00"},submit);};c.append(f);return c;
+  const now=Date.now(),opens=formField(f,"فتح التسجيل","input","datetime-local",window.AquaTime.input(now)),closes=formField(f,"إغلاق التسجيل","input","datetime-local",window.AquaTime.input(now+3600000)),starts=formField(f,"موعد بداية المنافسة","input","datetime-local",window.AquaTime.input(now+7200000));
+  const submit=node("button","إنشاء البطولة","aq-mode-button aq-primary");submit.type="submit";f.append(submit);f.onsubmit=e=>{e.preventDefault();change("official/admin",{action:"create",name:name.value,rewardTitle:reward.value,seats:Number(seats.value),opens:window.AquaTime.toInstant(opens.value),closes:window.AquaTime.toInstant(closes.value),starts:window.AquaTime.toInstant(starts.value)},submit);};c.append(f);return c;
  }
  async function load(){
   if(!["officialPage","tournamentAdminPage"].includes(active))return;

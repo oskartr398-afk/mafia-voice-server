@@ -83,6 +83,7 @@
           const field=$(msg.roomId?"roomJoinPassword":"roomCreatePassword");
           field.setAttribute("aria-invalid","true");field.focus();toast(msg.message);return;
         }
+        if(msg.type==="error"&&msg.code==="MAINTENANCE"){window.AquaMaintenance?.show(msg.message);return;}
         if (msg.type === "error") { setNightCurtainVisible(!!room&&room.phase==="night"&&!room.nightVisible&&!room.spectator); if (String(msg.message).includes("الغرفة غير موجودة")) { setNightCurtainVisible(false);resetMedia();room=null;window.AquaModes?.room(null);localStorage.removeItem(roomKey());$("roomCode").value="";showHubDestination("roomsPage");toast("انتهت صلاحية الغرفة. أنشئ غرفة جديدة أو أدخل رمزاً صالحاً.");return;} toast(msg.message); if (localStorage.getItem(roomKey()) && $("welcomeView").classList.contains("hidden") && $("roomView").classList.contains("hidden")) { localStorage.removeItem(roomKey()); showHubDestination("roomsPage"); } }
         if (msg.type === "play_moderation") {
           if (msg.blocked) {
@@ -122,13 +123,16 @@
     $("arenaOnline").dataset.live = String(live);
     $("worldOnlineCount").textContent = live ? String(count) : "—";
   }
-  function renderWorld(world) {
-    if (!world) return;
-    updateArenaOnline(world.onlineCount);
-    const rooms = world.publicRooms || [];
+  let latestPublicRooms=[];
+  function renderRoomDirectory(){
+    const rooms=window.AquaSearch.rooms(latestPublicRooms,{language:$("roomLanguageFilter").value,seats:$("roomCapacityFilter").value,order:$("roomOrderFilter").value});
     $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
       '<button type="button" class="world-room-item" data-world-room="'+esc(item.id)+'"><span class="world-room-icon">♟</span><span><b>'+esc(window.AquaModes?.modeName(item.mode)||"غرفة عامة")+'</b><small>'+item.players+'/'+item.maxPlayers+' لاعبين · '+esc(({ar:'العربية',en:'English',tr:'Türkçe',fr:'Français',de:'Deutsch'})[item.language]||'العربية')+(item.matchBand!=null?' · مستوى '+(item.matchBand*20+1)+'–'+(item.matchBand*20+20):'')+' · بانتظار لاعبين</small></span><strong>دخول ←</strong></button>'
-    ).join("") : '<div class="world-empty">لا توجد غرف عامة حالياً. ابدأ مباراة سريعة من ساحة اللعب.</div>';
+    ).join("") : '<div class="world-empty">لا توجد غرف مطابقة للاختيارات الحالية.</div>';
+  }
+  for(const id of ["roomLanguageFilter","roomCapacityFilter","roomOrderFilter"])$(id).addEventListener("change",renderRoomDirectory);
+  function renderWorld(world) {
+    if(!world)return;updateArenaOnline(world.onlineCount);latestPublicRooms=world.publicRooms||[];renderRoomDirectory();
     const messages = world.messages || [];
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
       '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble '+(item.playerId==="AQ-0B4A5585"?"imperial-msg":"")+'"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
@@ -322,7 +326,7 @@
             if(mutating||!isOwner()||!dialog.open)return;
             if(danger&&!window.confirm(label+" — "+p.name+"؟"))return;
             mutating=true; b.disabled=true;
-            try { await api("players/"+encodeURIComponent(p.id)+"/moderate",{action}); if(dialog.open)await load(); }
+            try { await api("players/"+encodeURIComponent(p.id)+"/moderate",{action}); if(dialog.open){await load();status("تم تنفيذ الإجراء بنجاح.");} }
             catch(e){if(dialog.open)status(e.message);}
             finally {mutating=false;b.disabled=false;}
           };
@@ -348,6 +352,27 @@
         status(data.players.length?"":"لا توجد حسابات مطابقة.");
       }catch(e){if(version===generation&&dialog.open)status(e.message);}
     }
+    const auditButton=node("button","سجل تعديلات الإدارة");auditButton.type="button";el(".aq-admin-search").after(auditButton);
+    const auditDialog=node("dialog");auditDialog.className="aq-admin-dialog";auditDialog.dir="rtl";const auditHeader=node("header"),auditTitle=node("h2","سجل التعديلات"),auditClose=node("button","إغلاق"),auditList=node("div"),auditPaging=node("div"),auditPrev=node("button","السابق"),auditNext=node("button","التالي");auditPaging.className="aq-admin-paging";auditHeader.append(auditTitle,auditClose);auditPaging.append(auditPrev,auditNext);auditDialog.append(auditHeader,auditList,auditPaging);document.body.append(auditDialog);let auditPage=0;
+    const auditActions={ban_play:"حظر اللعب",unban_play:"فك حظر اللعب",suspend:"إيقاف الحساب",restore:"إعادة تفعيل الحساب",announce:"نشر إعلان",report_close:"إغلاق بلاغ",tournament_create:"إنشاء بطولة",tournament_close:"إغلاق تسجيل البطولة",tournament_reopen:"إعادة فتح التسجيل",tournament_cancel:"إلغاء البطولة",tournament_launch:"تفعيل البطولة",maintenance:"تغيير حالة الصيانة"};
+    async function loadAudit(){if(!isOwner()||!auditDialog.open)return;auditList.replaceChildren(node("p","جارٍ تحميل السجل…"));try{const d=await api("audit?page="+auditPage);if(!isOwner()||!auditDialog.open)return;auditList.replaceChildren();if(!d.entries.length)auditList.append(node("p","لا توجد تعديلات مسجلة في هذه الصفحة."));for(const e of d.entries){const row=node("article");row.className="aq-admin-player";row.append(node("strong",auditActions[e.action]||e.action),node("small","المنفّذ: "+e.actor_id+" · الهدف: "+e.target_ref),node("small",window.AquaTime.display(e.created_at,document.documentElement.lang||"ar")));if(e.before_state||e.after_state)row.append(node("small","قبل: "+JSON.stringify(e.before_state||{})),node("small","بعد: "+JSON.stringify(e.after_state||{})));auditList.append(row);}auditPrev.disabled=auditPage===0;auditNext.disabled=!d.hasMore;}catch(e){auditList.replaceChildren(node("p",e.message));}}
+    auditButton.onclick=()=>{if(!isOwner())return;auditPage=0;auditDialog.showModal();loadAudit();};auditClose.onclick=()=>auditDialog.close();auditPrev.onclick=()=>{if(auditPage>0){auditPage--;loadAudit();}};auditNext.onclick=()=>{auditPage++;loadAudit();};dialog.addEventListener("close",()=>{if(auditDialog.open)auditDialog.close();});
+    const usageButton=node("button","إحصاءات الزيارات");usageButton.type="button";el(".aq-admin-search").after(usageButton);
+    const usageDialog=node("dialog");usageDialog.className="aq-admin-dialog";usageDialog.dir="rtl";const usageHeader=node("header"),usageClose=node("button","إغلاق"),usageBody=node("div");usageHeader.append(node("h2","إحصاءات الاستخدام"),usageClose);usageDialog.append(usageHeader,node("p","آخر 30 يوماً · بيانات مجمعة اختيارية. المغادرة تعني إغلاق التطبيق أو انتقاله للخلفية، وليست عدداً فريداً للاعبين."),usageBody);document.body.append(usageDialog);
+    const pageNames={hubHomePage:"الرئيسية",profilePage:"ملفي",worldPlayPage:"ساحة اللعب",roomsPage:"الغرف",globalChatPage:"الدردشة",friendsPage:"الأصدقاء",gameRulesPage:"دليل اللعبة",progressionPage:"التقدم والترتيب",communityPage:"العائلات والموسم",pactPage:"عهد أكوا",cityPage:"مدينة أكوا",officialPage:"البطولة",tournamentAdminPage:"إدارة البطولة",homeView:"إنشاء أو دخول غرفة",roomView:"المباراة"};
+    usageButton.onclick=async()=>{if(!isOwner())return;usageDialog.showModal();usageBody.replaceChildren(node("p","جارٍ تحميل الإحصاءات…"));try{const d=await api("usage");if(!isOwner()||!usageDialog.open)return;usageBody.replaceChildren();if(!d.pages.length)usageBody.append(node("p","لا توجد بيانات اختيارية بعد."));for(const p of d.pages){const row=node("div");row.className="aq-admin-player";row.append(node("strong",pageNames[p.page]||p.page),node("small",p.views+" فتح · "+p.exits+" مغادرة"));usageBody.append(row);}}catch(e){usageBody.replaceChildren(node("p",e.message));}};usageClose.onclick=()=>usageDialog.close();dialog.addEventListener("close",()=>{if(usageDialog.open)usageDialog.close();});
+    const maintenanceButton=node("button","إدارة وضع الصيانة");maintenanceButton.type="button";el(".aq-admin-search").after(maintenanceButton);
+    const maintDialog=node("dialog");maintDialog.className="aq-admin-dialog";maintDialog.dir="rtl";const maintHeader=node("header"),maintClose=node("button","إغلاق"),maintStatus=node("p"),maintForm=node("form"),maintLabel=node("label","تفعيل الصيانة للمباريات الجديدة "),maintToggle=node("input"),maintMessage=node("textarea"),maintSave=node("button","حفظ حالة الصيانة");maintToggle.type="checkbox";maintLabel.append(maintToggle);maintMessage.maxLength=240;maintMessage.rows=3;maintMessage.placeholder="رسالة الصيانة";maintMessage.setAttribute("aria-label","رسالة الصيانة");maintSave.type="submit";maintHeader.append(node("h2","وضع الصيانة"),maintClose);maintForm.append(maintLabel,maintMessage,maintSave);maintDialog.append(maintHeader,node("p","لا يقطع هذا الوضع المباريات الجارية؛ يوقف إنشاء مباريات جديدة حتى تعيد تفعيلها."),maintForm,maintStatus);document.body.append(maintDialog);
+    maintenanceButton.onclick=async()=>{if(!isOwner())return;maintDialog.showModal();maintSave.disabled=true;maintStatus.textContent="جارٍ التحميل…";try{const d=await api("maintenance");maintToggle.checked=d.enabled;maintMessage.value=d.message;maintStatus.textContent=d.enabled?"الصيانة مفعّلة":"اللعب متاح";maintSave.disabled=false;}catch(e){maintStatus.textContent=e.message;}};maintClose.onclick=()=>maintDialog.close();dialog.addEventListener("close",()=>{if(maintDialog.open)maintDialog.close();});maintForm.onsubmit=async e=>{e.preventDefault();if(!isOwner()||maintSave.disabled)return;if(maintToggle.checked&&!confirm("تفعيل الصيانة؟ لن تبدأ مباريات جديدة."))return;maintSave.disabled=true;try{const d=await api("maintenance",{enabled:maintToggle.checked,message:maintMessage.value});maintStatus.textContent=d.enabled?"تم تفعيل الصيانة.":"تم إيقاف الصيانة وفتح اللعب.";window.AquaMaintenance?.update(d);}catch(e){maintStatus.textContent=e.message;}finally{maintSave.disabled=false;}};
+    const exportButton=node("button","تصدير اللاعبين إلى Excel (CSV)");exportButton.type="button";
+    el(".aq-admin-search").after(exportButton);
+    exportButton.onclick=async()=>{
+      if(!isOwner()||exportButton.disabled)return;exportButton.disabled=true;
+      try{const response=await fetch("/api/admin/players-export.csv",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw Error("تعذّر تصدير البيانات.");const blob=await response.blob(),file=new File([blob],"mafia-aqua-players.csv",{type:"text/csv"});
+        if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:"إحصاءات لاعبي مافيا أكوا"});status("تم تجهيز ملف التصدير.");}
+        else{const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status("تم تجهيز ملف CSV المتوافق مع Excel.");}
+      }catch(e){if(e.name!=="AbortError")status(e.message);}finally{exportButton.disabled=false;}
+    };
     el("[data-admin-close]").onclick=close;
     dialog.addEventListener("close",()=>{generation++;el(".aq-admin-list").replaceChildren();el(".aq-admin-counts").replaceChildren();});
     el(".aq-admin-search").onsubmit=e=>{e.preventDefault();query=el(".aq-admin-search input").value.trim();page=0;load();};
@@ -1296,7 +1321,7 @@
   function updateProfile(profile, savedRoom) {
     profile = profile?.registered ? profile : null;
     if(currentProfile?.id!==profile?.id)window.AquaBag?.close();
-    currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";essential.profile();
+    currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";essential.profile();window.AquaAnalytics?.account(profile?.id||null);
     if (profile) {
       if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {
         localStorage.setItem("mafiaLegacyOwner", playerId);

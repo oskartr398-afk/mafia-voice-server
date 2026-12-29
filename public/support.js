@@ -102,7 +102,7 @@ function createSupportPanel({getProfile}) {
     const gen=generation, destination=path();
     if(!nonce||nonce.body!==body||nonce.topic!==topic)nonce={body,topic,clientId:crypto.randomUUID()};
     submitting=true;form.querySelector('button[type="submit"]').disabled=true;setStatus("جارٍ الإرسال...");
-    try{await api(destination,nonce);if(gen!==generation)return;if(form.elements.body.value.trim()===body)form.elements.body.value="";nonce=null;await loadThread();}
+    try{await api(destination,nonce);if(gen!==generation)return;if(form.elements.body.value.trim()===body)form.elements.body.value="";nonce=null;await loadThread();if(gen===generation)setStatus("تم إرسال رسالتك بنجاح.");}
     catch(e){if(gen===generation)setStatus(e.message);}
     finally{if(gen===generation){submitting=false;form.querySelector('button[type="submit"]').disabled=false;}}
   };

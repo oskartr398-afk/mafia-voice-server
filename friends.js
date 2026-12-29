@@ -4,6 +4,7 @@ const { resolvePublicId, publicIdFor } = require("./identity");
 const { cosmeticsFor } = require("./progression");
 const {pactProfile}=require("./pact");
 const {cityProfile}=require("./city");
+const search=require("./public/search-rules");
 
 module.exports = function installFriends(api, { route, fail, limited, publicId, notify }) {
   const pair = "first_id=least($1::text,$2::text) AND second_id=greatest($1::text,$2::text)";
@@ -22,6 +23,16 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
   }
   function changed(ids, type) { for (const id of ids) notify(id, { type, peer: ids.find(other => other !== id) }); }
 
+  api.get("/players/search",route(async(req,res)=>{
+    const me=req.session.profile.id,q=search.normalize(typeof req.query.q==="string"?req.query.q.slice(0,40):"");
+    if(q.length<2)fail(400,"أدخل حرفين على الأقل من اسم اللاعب.");limited("player-search:"+me,30,60000);
+    const result=await pool.query(`SELECT p.id,p.name,f.accepted,f.requested_by FROM aqua_players p LEFT JOIN aqua_friends f
+      ON f.first_id=least($1::text,p.id) AND f.second_id=greatest($1::text,p.id)
+      WHERE p.id<>$1 AND p.login_name IS NOT NULL AND NOT p.suspended AND p.delete_after IS NULL
+      AND strpos(${search.sql("p.name")},$2)>0 AND NOT EXISTS(SELECT 1 FROM aqua_blocks b WHERE (b.owner_id=$1 AND b.target_id=p.id) OR (b.owner_id=p.id AND b.target_id=$1))
+      ORDER BY (${search.sql("p.name")}=$2) DESC,p.name,p.id LIMIT 15`,[me,q]);
+    res.json({players:result.rows.map(p=>({id:p.id,name:p.name,publicId:publicIdFor(p.id),relation:p.accepted?"friend":p.requested_by===me?"outgoing":p.requested_by?"incoming":"none"}))});
+  }));
   api.get("/players/:id", route(async (req, res) => {
     limited("search:" + req.session.profile.id, 60, 60000);
     const ids = participants(req);

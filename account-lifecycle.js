@@ -45,6 +45,7 @@ async function purgeOne(c,id){
  for(const a of archives.rows)await c.query("UPDATE aqua_match_archive SET summary=$2::jsonb WHERE game_id=$1",[a.game_id,JSON.stringify(redactSummary(a.summary,p.name))]);
  // The remaining player-owned tables have ON DELETE CASCADE; these legacy
  // foreign keys require explicit cleanup. Never delete another player's row.
+ await c.query("UPDATE aqua_audit_log SET target_ref='deleted-account' WHERE target_ref=$1",[id]);
  for(const sql of ["DELETE FROM aqua_admin_actions WHERE actor_id=$1 OR target_id=$1","DELETE FROM aqua_friends WHERE first_id=$1 OR second_id=$1","DELETE FROM aqua_messages WHERE sender_id=$1 OR recipient_id=$1","DELETE FROM aqua_results WHERE player_id=$1"]){await c.query(sql,[id]);}
  await c.query(`DELETE FROM aqua_rooms WHERE updated_at<=now()-interval '6 hours' AND (state->'players' @> jsonb_build_array(jsonb_build_object('id',$1::text)) OR state->'roster' @> jsonb_build_array(jsonb_build_object('id',$1::text)))`,[id]);
  return (await c.query("DELETE FROM aqua_players WHERE id=$1 AND delete_after<=now()",[id])).rowCount===1;

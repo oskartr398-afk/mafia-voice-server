@@ -7,6 +7,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 
 const db = require("./database");
 const accounts = require("./accounts");
+const maintenance=require("./maintenance");
 const { cosmeticsFor, bagSelections } = require("./progression");
 const app = express();
 app.disable("x-powered-by");
@@ -74,6 +75,7 @@ app.get("/health", async (_req, res) => {
     res.json({ ok: true, service: "mafia-aqua", mafiaMeetingSeconds: nightSeconds("meeting"), rooms: rooms.size, database: db.pool ? "connected" : "disabled" });
   } catch { res.status(503).json({ ok: false, database: "unavailable" }); }
 });
+app.get("/maintenance-status",(_req,res)=>{res.set("Cache-Control","no-store").json(maintenance.get());});
 // The native WebView must revalidate UI files after a release; keep image caching intact.
 app.use(express.static(path.join(__dirname, "public"), {
   setHeaders(res, filePath) {
@@ -82,7 +84,7 @@ app.use(express.static(path.join(__dirname, "public"), {
 }));
 app.get("*", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.status(404).sendFile(path.join(__dirname, "public", "404.html"));
 });
 const MAX_CHAT = 180;
 
@@ -776,6 +778,8 @@ function handle(ws, data) {
   const cosmetics={...bagSelections(ws.identity),...cosmeticsFor(ws.identity),cityEquipped:ws.identity.cityEquipped||{},tournamentAward:ws.identity.tournamentAward||null};
   const flags = moderationCache.get(pid) || ws.identity;
   if (flags.suspended) return ws.close(4001, "Account suspended");
+  const reconnect=type==="join_room"&&!!player(roomFor(data.roomId)||{players:[]},pid);
+  if(maintenance.blocks(type,reconnect))return sendError(ws,maintenance.get().message,{code:"MAINTENANCE"});
   if (flags.play_banned && (["create_room","create_training","join_room","quick_match","join_official","join_champions"].includes(type) || ws.roomId)) {
     send(ws, { type: "play_moderation", blocked: true, suspended: false });
     return sendError(ws, "تم حظرك من اللعب بواسطة الإدارة.");
@@ -1064,6 +1068,7 @@ setInterval(() => {
 
 async function start() {
   await db.initialize();
+  await maintenance.load(db.pool);
   const savedRooms=await db.readRooms();
   const savedPlayers=[...new Set(savedRooms.flatMap(state=>state.players.map(p=>p.id)))];
   const registeredPlayers=new Map(db.pool&&savedPlayers.length?(await db.pool.query("SELECT id,xp,bag_frame,bag_ring,bag_title,bag_entry FROM aqua_players WHERE login_name IS NOT NULL AND id=ANY($1::text[])",[savedPlayers])).rows.map(p=>[p.id,p]):[]);

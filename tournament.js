@@ -62,7 +62,7 @@ function install(api,{route,fail,limited,notify,database,transact}){
   if(action==="create"){
    const name=clean(b.name,50),reward=clean(b.rewardTitle,40),seats=Number(b.seats),opens=Date.parse(b.opens),closes=Date.parse(b.closes),starts=Date.parse(b.starts);
    if(name.length<3||reward.length<3||!rules.validSeats(seats)||![opens,closes,starts].every(Number.isFinite)||opens>=closes||closes>starts||starts<Date.now()||closes<=Date.now())fail(400,"أدخل اسماً ولقباً ومواعيد مستقبلية صحيحة وعدد مقاعد زوجياً من 6 إلى 16.");
-   const id=crypto.randomUUID();await database.query("INSERT INTO aqua_official_tournaments(id,name,seats,registration_opens,registration_closes,starts_at,reward_title) VALUES($1,$2,$3,$4,$5,$6,$7)",[id,name,seats,new Date(opens),new Date(closes),new Date(starts),reward]);
+   const id=crypto.randomUUID();await transact(async c=>{await c.query("INSERT INTO aqua_official_tournaments(id,name,seats,registration_opens,registration_closes,starts_at,reward_title) VALUES($1,$2,$3,$4,$5,$6,$7)",[id,name,seats,new Date(opens),new Date(closes),new Date(starts),reward]);await require("./audit-log").record(c,{actor:me(req),target:"tournament:"+id,action:"tournament_create",after:{name,seats,startsAt:new Date(starts).toISOString()}});});
    return res.json({ok:true,id});
   }
   await transact(async c=>{
@@ -80,6 +80,7 @@ function install(api,{route,fail,limited,notify,database,transact}){
     const code="T"+t.id.replace(/-/g,"").slice(0,11).toUpperCase();
     await c.query("UPDATE aqua_official_tournaments SET status='released',registration_closed=true,room_id=$2 WHERE id=$1",[t.id,code]);
    }else fail(400,"إجراء غير معروف.");
+   await require("./audit-log").record(c,{actor:me(req),target:"tournament:"+t.id,action:"tournament_"+action,before:{status:t.status,registrationClosed:t.registration_closed},after:{status:action==="cancel"?"cancelled":action==="launch"?"released":t.status,registrationClosed:action!=="reopen"}});
   });res.json({ok:true});
  }));
  api.post("/official/team",route(async(req,res)=>{

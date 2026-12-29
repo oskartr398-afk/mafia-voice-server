@@ -1,0 +1,1 @@
+(()=>{"use strict";const dialog=document.getElementById("faqDialog");if(!dialog)return;for(const btn of document.querySelectorAll("[data-open-faq]"))btn.addEventListener("click",()=>{if(!dialog.open)dialog.showModal();});document.getElementById("faqClose").onclick=()=>dialog.close();})();

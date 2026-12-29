@@ -78,6 +78,7 @@ async function initialize() {
       );
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS avatar_jpeg text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS delete_after timestamptz;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS notification_prefs jsonb NOT NULL DEFAULT '{}'::jsonb;
       CREATE INDEX IF NOT EXISTS aqua_pending_deletion ON aqua_players(delete_after) WHERE delete_after IS NOT NULL;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
@@ -92,6 +93,15 @@ async function initialize() {
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_ring text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_title text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS bag_entry text;
+      CREATE TABLE IF NOT EXISTS aqua_maintenance (
+        singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),enabled boolean NOT NULL DEFAULT false,
+        message text NOT NULL DEFAULT '',updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      INSERT INTO aqua_maintenance(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+      CREATE TABLE IF NOT EXISTS aqua_usage_daily (
+        day date NOT NULL,page text NOT NULL,views bigint NOT NULL DEFAULT 0,exits bigint NOT NULL DEFAULT 0,
+        PRIMARY KEY(day,page),CHECK(views>=0 AND exits>=0)
+      );
       CREATE TABLE IF NOT EXISTS aqua_admin_actions (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         actor_id text NOT NULL REFERENCES aqua_players(id),
@@ -99,6 +109,15 @@ async function initialize() {
         action text NOT NULL CHECK (action IN ('ban_play','unban_play','suspend','restore')),
         created_at timestamptz NOT NULL DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS aqua_audit_log (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        actor_id text NOT NULL,target_ref text NOT NULL,action text NOT NULL,
+        before_state jsonb,after_state jsonb,created_at timestamptz NOT NULL DEFAULT now(),
+        legacy_admin_id bigint UNIQUE
+      );
+      CREATE INDEX IF NOT EXISTS aqua_audit_log_time ON aqua_audit_log(created_at DESC,id DESC);
+      INSERT INTO aqua_audit_log(actor_id,target_ref,action,created_at,legacy_admin_id)
+        SELECT actor_id,target_id,action,created_at,id FROM aqua_admin_actions WHERE true ON CONFLICT(legacy_admin_id) DO NOTHING;
       CREATE TABLE IF NOT EXISTS aqua_sessions (
         token_hash text PRIMARY KEY,
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
@@ -374,6 +393,7 @@ async function cleanup(canPurge) {
   if (!pool) return;
   await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
   await pool.query("DELETE FROM aqua_notifications WHERE created_at < now()-interval '30 days'");
+  await pool.query("DELETE FROM aqua_usage_daily WHERE day<(now() AT TIME ZONE 'UTC')::date-90");
   await require("./account-lifecycle").purgeExpired(pool,transaction,canPurge);
 }
 
