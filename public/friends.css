@@ -68,3 +68,158 @@ html[dir="rtl"] #friendsPage .aq-friend-info strong,html[dir="rtl"] #friendsPage
  #friendsPage .aq-friends-tab>[data-aq-icon]{font-size:15px}
  #friendsPage .aq-friends-count{min-width:19px;height:19px}
 }
+
+/* Friends — cinematic noir edition. Scoped to the friends destination. */
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .ambient.a1{
+  background:linear-gradient(90deg,#05080b0a,#00121618),url('/cinema/friends-cinematic.webp') center top/cover no-repeat,#040a0d!important;
+  opacity:1!important;animation:none!important;
+}
+body:has(#appDashboard:not(.hidden) #friendsPage:not(.hidden)) .ambient.a2{opacity:0!important;animation:none!important}
+#appDashboard:has(>#friendsPage:not(.hidden))::before{display:none}
+#appDashboard #friendsPage{
+  --friend-gold:#e4c58a;--friend-aqua:#a0f0f4;--friend-border:#92794d;
+  padding-inline:clamp(5px,2.3vw,14px);gap:13px!important;justify-content:flex-start;
+}
+#appDashboard #friendsPage .aq-friends-head{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 10px;
+  padding:23px 4px 2px;margin:0;min-width:0;border:0;border-radius:0;background:none;box-shadow:none;
+}
+#appDashboard #friendsPage .aq-friends-heading{
+  grid-column:1/-1;display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;
+  min-height:clamp(76px,11dvh,108px);padding-block-start:8px;min-width:0;
+}
+#appDashboard #friendsPage .aq-friends-emblem{
+  flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;
+  color:var(--friend-gold);font-size:24px;border:1px solid #cbac73;border-radius:12px 5px 12px 5px;
+  background:linear-gradient(145deg,#1c272bdf,#080d12);box-shadow:inset 0 0 12px #bc954b17,0 2px 8px #0008;
+}
+#appDashboard #friendsPage .aq-friends-emblem span{--aq-icon-size:1.2em}
+#appDashboard #friendsPage .aq-friends-title-group{min-width:0;text-align:start;display:grid;gap:4px}
+#appDashboard #friendsPage .aq-friends-heading h2{
+  font-size:clamp(26px,7.2vw,38px);color:#f2d7a0;margin:0;line-height:1.16;
+  font-weight:800;overflow-wrap:anywhere;text-shadow:0 2px 9px #000,0 0 16px #ba985c38;
+}
+#appDashboard #friendsPage .aq-friends-hero-count{
+  margin:4px 0 0;padding-top:6px;border-top:1px solid #a78b546b;display:flex;align-items:center;
+  gap:5px;color:#c9c7bf;font-size:14px;font-weight:600;
+}
+#appDashboard #friendsPage .aq-friends-hero-count strong{font-variant-numeric:tabular-nums;color:#f5e5c5}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools{
+  grid-row:2;grid-column:1;display:flex;min-width:0;margin:0;justify-content:center;align-items:center;
+}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools button,
+#appDashboard #friendsPage .aq-friends-watch{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:none;min-height:40px;
+  padding:5px 3px;border:0;border-radius:0;background:none;color:#eee0c7;box-shadow:none;font-weight:600;
+}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools button{
+  width:100%;border-inline-end:1px solid #b99a6652;font-size:clamp(11px,3.3vw,14px);white-space:normal;
+}
+#appDashboard #friendsPage .aq-friends-head .aq-essential-tools button::before{
+  content:"";width:16px;height:16px;flex:0 0 16px;border-radius:50%;border:1.7px solid #e2bc79;
+  background:linear-gradient(45deg,transparent 44%,#e2bc79 45%,#e2bc79 54%,transparent 55%);
+}
+#appDashboard #friendsPage .aq-friends-watch{grid-row:2;grid-column:2}
+#appDashboard #friendsPage .aq-friends-watch b{font-size:clamp(11px,3.3vw,14px);line-height:1.35;text-align:center}
+#appDashboard #friendsPage .aq-friends-watch>[data-aq-icon]{font-size:19px;color:#e7bd80}
+#appDashboard #friendsPage #socialDirectory:not([hidden]){gap:14px;flex:0 0 auto;min-width:0}
+#appDashboard #friendsPage .aq-friends-search{
+  position:relative;margin:0;padding:0;gap:0;border:0;background:none;box-shadow:none;
+}
+#appDashboard #friendsPage .aq-friends-search label{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#appDashboard #friendsPage .aq-friends-search>div{
+  display:flex;align-items:stretch;gap:0;border:1px solid #b697666e;border-radius:15px;
+  overflow:hidden;background:#081217db;min-height:48px;box-shadow:0 2px 10px #0004;
+}
+#appDashboard #friendsPage .aq-friends-search>div:focus-within{border-color:#91e3ef;box-shadow:0 0 0 2px #7debf32a}
+#appDashboard #friendsPage .aq-friends-search input{
+  min-width:0;flex:1 1 0;width:auto;height:auto;min-height:48px;padding:10px 12px;
+  border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;
+  outline:0;font-size:clamp(13px,3.65vw,16px);letter-spacing:0;color:#f4fbff;
+}
+#appDashboard #friendsPage .aq-friends-search input::placeholder{color:#a4a8a8}
+#appDashboard #friendsPage .aq-friends-search button{
+  position:relative;display:grid;place-items:center;min-width:52px;width:52px;padding:0;
+  border:0!important;border-inline-start:1px solid #bd9b6652!important;border-radius:0!important;
+  background:#0d1c22!important;box-shadow:none;color:#e8d5b2;font-size:0!important;
+}
+#appDashboard #friendsPage .aq-friends-search button::before{
+  content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;transform:translate(-2px,-2px);
+}
+#appDashboard #friendsPage .aq-friends-search button::after{
+  content:"";position:absolute;top:calc(50% + 5px);left:calc(50% + 4px);height:2px;width:10px;
+  transform:rotate(45deg);transform-origin:left center;background:currentColor;border-radius:2px;
+}
+#appDashboard #friendsPage .aq-friends-tabs{
+  padding:0;gap:0;border:1px solid #ad8e5c94;border-radius:13px;overflow:hidden;
+  background:linear-gradient(145deg,#0a161d,#050c11);box-shadow:0 5px 14px #0005;
+}
+#appDashboard #friendsPage .aq-friends-tab{
+  min-height:48px;padding:6px 5px;gap:5px;border-radius:12px;border:1px solid transparent;color:#ddd3c3;
+}
+#appDashboard #friendsPage .aq-friends-tab.active{
+  border-color:#70d7eebb;color:var(--friend-aqua);
+  background:radial-gradient(ellipse at 50% 0%,#26718376,transparent 78%),linear-gradient(150deg,#123b47,#07232c);
+  box-shadow:inset 0 1px #a4f4fc42,inset 0 -6px 14px #28c9df13;
+}
+#appDashboard #friendsPage .aq-friends-tab b{font-size:clamp(11px,3.35vw,14px);font-weight:700}
+#appDashboard #friendsPage .aq-friends-tab>[data-aq-icon]{font-size:18px}
+#appDashboard #friendsPage .aq-friends-count{height:23px;min-width:23px;color:#e4e2dc;background:#29353e}
+#appDashboard #friendsPage .aq-friends-tab.active .aq-friends-count{color:#08242b;background:#85e6ee}
+#appDashboard #friendsPage .aq-friends-pane,#appDashboard #friendsPage .aq-friends-list{gap:10px}
+#appDashboard #friendsPage .aq-friend-card{
+  position:relative;display:grid;grid-template-columns:53px minmax(0,1fr) auto;align-items:center;gap:10px;
+  min-width:0;min-height:78px;padding:10px;margin:0;border:1px solid transparent;
+  border-radius:15px 6px 15px 6px;
+  background:linear-gradient(150deg,#122832,#08151c 70%) padding-box,
+   linear-gradient(110deg,#96754b80,#d7b372a0 34%,#765c3b66 72%,#d6b57a8c) border-box;
+  box-shadow:0 5px 13px #0004,inset 0 1px #ffda9530;
+}
+#appDashboard #friendsPage .aq-friend-avatar{
+  grid-row:1;grid-column:1;width:53px;height:53px;border-radius:50%;border:2px solid #cfa76b;
+  background:radial-gradient(circle at 40% 20%,#465358,#111d24);box-shadow:0 0 0 2px #131f22,inset 0 0 12px #0005;
+}
+#appDashboard #friendsPage .aq-friend-info{grid-row:1;grid-column:2;min-width:0;gap:5px}
+#appDashboard #friendsPage .aq-friend-info strong{font-size:clamp(15px,4.35vw,19px);font-weight:800;line-height:1.25;color:#f4f5f6;direction:ltr;unicode-bidi:isolate}
+#appDashboard #friendsPage .aq-friend-info small{font-size:clamp(10px,3.05vw,13px);color:#aab7bb;letter-spacing:.15px}
+#appDashboard #friendsPage .aq-friend-card[data-relation="friend"] .friend-actions{
+  grid-column:3;grid-row:1;display:flex;flex-wrap:nowrap;gap:8px;padding-inline-start:8px;
+  border-inline-start:1px solid #a7b6b433;align-items:center;
+}
+#appDashboard #friendsPage .friend-actions .aq-friend-action{
+  min-width:43px;min-height:46px;padding:5px 6px!important;border:1px solid #bfa06c9c;border-radius:10px;
+  color:var(--friend-gold);background:linear-gradient(145deg,#14252b,#0a141a);box-shadow:inset 0 1px #ffdc9a14;
+}
+#appDashboard #friendsPage .aq-friend-action>[data-aq-icon]{font-size:20px}
+#appDashboard #friendsPage .friend-actions .aq-friend-action>small{font-size:10px;line-height:1.2;color:inherit}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="chat"]{color:#b5f6fc;border-color:#62c7d4ba;background:linear-gradient(145deg,#113c48,#09232c);box-shadow:inset 0 1px #aeffff20,0 0 12px #3ad6e012}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="request"],#appDashboard #friendsPage .aq-friend-action[data-social-action="accept"]{color:#a0f3d3;border-color:#5fd7b276;background:#123f3a}
+#appDashboard #friendsPage .aq-friend-action[data-social-action="decline"],#appDashboard #friendsPage .aq-friend-action[data-social-action="cancel"]{color:#efb9b3;border-color:#bd766d78;background:#352630}
+#appDashboard #friendsPage .aq-friend-card:not([data-relation="friend"]){grid-template-columns:53px minmax(0,1fr)}
+#appDashboard #friendsPage .aq-friend-card:not([data-relation="friend"]) .friend-actions{grid-row:2;grid-column:1/-1;border:none;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#appDashboard #friendsPage .aq-friend-card:not([data-relation="friend"]) .friend-actions .aq-friend-action{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#appDashboard #friendsPage:has(#socialDirectory[hidden]) .aq-friends-emblem,
+#appDashboard #friendsPage:has(#socialDirectory[hidden]) .aq-friends-hero-count{display:none!important}
+#appDashboard #friendsPage:has(#socialDirectory[hidden]) .aq-friends-heading{min-height:40px}
+#appDashboard #friendsPage button:active:not(:disabled){filter:brightness(1.2)}
+#appDashboard:has(>#friendsPage:not(.hidden))>.hub-nav{
+  border-color:#aa8855b0!important;border-radius:12px 5px 12px 5px!important;
+  background:linear-gradient(165deg,#102028f2,#060d13fa)!important;box-shadow:0 -4px 16px #0008,inset 0 1px #e4c48430!important;
+}
+@media(max-width:350px){
+  #appDashboard #friendsPage{padding-inline:4px}
+  #appDashboard #friendsPage .aq-friend-card{grid-template-columns:45px minmax(0,1fr) auto;padding:8px 6px;gap:7px}
+  #appDashboard #friendsPage .aq-friend-avatar{width:45px;height:45px}
+  #appDashboard #friendsPage .aq-friend-card[data-relation="friend"] .friend-actions{gap:5px;padding-inline-start:5px}
+  #appDashboard #friendsPage .friend-actions .aq-friend-action{min-width:40px;padding:4px!important}
+  #appDashboard #friendsPage .aq-friend-card:not([data-relation="friend"]){grid-template-columns:45px minmax(0,1fr)}
+  #appDashboard #friendsPage .aq-friends-tab{gap:3px;padding:5px 3px}
+  #appDashboard #friendsPage .aq-friends-tab>[data-aq-icon]{font-size:15px}
+  #appDashboard #friendsPage .aq-friends-count{min-width:19px;height:19px}
+}
+@media(min-width:761px){
+  #appDashboard #friendsPage .aq-friends-head{padding-block-start:28px}
+  #appDashboard #friendsPage .aq-friend-card{min-height:86px}
+}

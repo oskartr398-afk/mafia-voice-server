@@ -365,6 +365,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function setDirectoryCounts(data) {
     el("friendsCount").textContent = data.friends.length;
+    el("friendHeroCount").textContent = data.friends.length;
     el("friendRequestsCount").textContent = data.incoming.length + data.outgoing.length;
     el("friendIncomingCount").textContent = data.incoming.length;
     el("friendOutgoingCount").textContent = data.outgoing.length;
@@ -434,6 +435,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       if (thread) loadMessages().catch(e => status(e.message));
     }
   }
+  el("friendSearchFocus").addEventListener("click",()=>el("friendId").focus());
   el("friendSearchForm").onsubmit = async event => {
     event.preventDefault(); status();
     const version = ++searchVersion;
