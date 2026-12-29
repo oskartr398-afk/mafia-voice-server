@@ -36,6 +36,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const password = mode === "register" || mode === "login";
     el("authModes").hidden = saved;
     el("switchAccount").hidden = !saved;
+    el("forgotPasswordBtn").hidden=mode!=="login";
     el("passwordField").hidden = !password;
     el("accountPassword").required = password;
     el("accountPassword").minLength = mode === "register" ? 6 : 1;
@@ -109,7 +110,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   const firstRun=el("firstRunDialog"),steps=[
     ["ابدأ من ساحة اللعب","اختر مباراة سريعة، غرفة خاصة أو تدريباً فردياً قبل دخول المنافسة."],
     ["دورك سرّك","استمع للحكم في الليل، واستخدم قدرة دورك حين يحين وقتها. نهاراً ناقش وصوّت مع اللاعبين."],
-    ["العب مع أصدقائك","أضف أصدقاءك بمعرّف AQ، وراجع إعدادات الميكروفون والسماعة قبل المباراة. يمكنك الرجوع إلى دليل اللعبة في أي وقت."]
+    ["العب مع أصدقائك","أضف أصدقاءك بمعرّف AQ، وراجع إعدادات الميكروفون والسماعة قبل المباراة. يمكنك الرجوع إلى دليل اللعبة في أي وقت. احفظ مفتاح الاسترداد من ملفي ← أمان الحساب حتى تتمكن من استرداد حسابك."]
   ];let firstStep=0;
   function showFirstStep(){el("firstRunStep").textContent=(firstStep+1)+" / "+steps.length;el("firstRunTitle").textContent=steps[firstStep][0];el("firstRunText").textContent=steps[firstStep][1];el("firstRunNext").textContent=firstStep===steps.length-1?"ابدأ اللعب":"التالي";}
   function openFirstRun(){firstStep=0;showFirstStep();if(!firstRun.open)firstRun.showModal();}
@@ -117,13 +118,14 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   el("firstRunSkip").onclick=()=>firstRun.close();
   const replayGuide=document.createElement("button");replayGuide.type="button";replayGuide.className="aq-community-btn";replayGuide.textContent="دليل البداية السريع";replayGuide.onclick=openFirstRun;el("gameRulesPage").querySelector("header").after(replayGuide);
   const accountDialog=el("accountSettingsDialog");
+  const recoveryUI=window.AquaRecovery.install({request,getProfile:()=>profile,onReset:()=>{setMode("login");el("accountStatus").textContent="تم استرداد حسابك. سجّل الدخول بكلمة المرور الجديدة ثم أنشئ مفتاح استرداد جديداً.";}});
   const settingsStatus=message=>{el("accountSettingsStatus").textContent=message||"";};
   el("accountSettingsBtn").onclick=()=>{
     if(!profile?.registered)return;
     el("accountDeleteForm").reset();el("accountPasswordForm").reset();settingsStatus("");
     el("accountDeleteSection").hidden=profile.id==="AQ-0B4A5585";
     if(el("accountDeleteSection").hidden)settingsStatus("حساب المؤسس محمي من الحذف الذاتي.");
-    accountDialog.showModal();
+    accountDialog.showModal();recoveryUI.refreshKey();
   };
   el("accountSettingsClose").onclick=()=>accountDialog.close();
   accountDialog.addEventListener("close",()=>{el("accountDeleteForm").reset();el("accountPasswordForm").reset();});
@@ -138,7 +140,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if(button.disabled||!profile?.registered)return;
     if(newPassword!==el("confirmAccountPassword").value){settingsStatus("تأكيد كلمة المرور غير مطابق.");return;}
     button.disabled=true;settingsStatus("جارٍ تحديث كلمة المرور…");
-    try{await request("account/password",{currentPassword,newPassword});resetSession();el("accountStatus").textContent="تم تغيير كلمة المرور. سجّل الدخول بكلمتك الجديدة.";notify("تم تغيير كلمة المرور بنجاح.");}
+    try{await request("account/password",{currentPassword,newPassword});resetSession();el("accountStatus").textContent="تم تغيير كلمة المرور. سجّل الدخول بكلمتك الجديدة وأنشئ مفتاح استرداد جديداً.";notify("تم تغيير كلمة المرور بنجاح.");}
     catch(error){settingsStatus(error.message);}finally{button.disabled=false;el("accountPasswordForm").reset();}
   };
   el("accountDeleteForm").onsubmit=async e=>{

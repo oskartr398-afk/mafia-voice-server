@@ -78,6 +78,16 @@ async function initialize() {
       );
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS avatar_jpeg text;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS delete_after timestamptz;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS recovery_key_hash text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS recovery_key_created_at timestamptz;
+      CREATE TABLE IF NOT EXISTS aqua_recovery_requests (
+        id uuid PRIMARY KEY, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        receipt_hash text NOT NULL UNIQUE, token_hash text, token_expires_at timestamptz,
+        status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','used','cancelled')),
+        created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS aqua_recovery_by_player ON aqua_recovery_requests(player_id,created_at DESC);
+      CREATE INDEX IF NOT EXISTS aqua_recovery_expiry ON aqua_recovery_requests(expires_at);
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS notification_prefs jsonb NOT NULL DEFAULT '{}'::jsonb;
       CREATE INDEX IF NOT EXISTS aqua_pending_deletion ON aqua_players(delete_after) WHERE delete_after IS NOT NULL;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
@@ -392,6 +402,7 @@ async function recordAbandon(gameId,playerId,strict=false){
 async function cleanup(canPurge) {
   if (!pool) return;
   await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
+  await pool.query("DELETE FROM aqua_recovery_requests WHERE expires_at < now()-interval '7 days'");
   await pool.query("DELETE FROM aqua_notifications WHERE created_at < now()-interval '30 days'");
   await pool.query("DELETE FROM aqua_usage_daily WHERE day<(now() AT TIME ZONE 'UTC')::date-90");
   await require("./account-lifecycle").purgeExpired(pool,transaction,canPurge);

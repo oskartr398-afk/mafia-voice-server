@@ -78,3 +78,91 @@ test("real database: Arabic search, admin export, audit trail and maintenance ac
  const WebSocket=require("ws"),ws=new WebSocket(origin.replace("http:","ws:"),{headers:{Cookie:a.cookie,Origin:origin}});t.after(()=>ws.terminate());await once(ws,"open");const next=new Promise(resolve=>ws.on("message",raw=>{const m=JSON.parse(raw);if(m.type==="error")resolve(m);}));ws.send(JSON.stringify({type:"quick_match",settings:{maxPlayers:6,mode:"classic"}}));assert.equal((await next).code,"MAINTENANCE");
  await request(origin,"admin/maintenance",{enabled:false,message:"Ready"},owner.cookie);assert.equal((await (await fetch(origin+"/maintenance-status")).json()).enabled,false);assert.equal((await request(origin,"admin/audit",undefined,owner.cookie)).entries.some(x=>x.action==="maintenance"),true);
 });
+
+test("recovery secrets are high-entropy, typed, hashed and comparable without plaintext storage",()=>{
+ const rec=require("../account-recovery");
+ for(const kind of ["key","receipt","token"]){
+  const first=rec.make(kind),second=rec.make(kind);
+  assert.notEqual(first,second);assert.equal(rec.valid(kind,first),true);assert.equal(rec.matches(kind,first,rec.digest(first)),true);
+  assert.equal(rec.matches(kind,second,rec.digest(first)),false);assert.equal(rec.matches(kind,"bad",rec.digest(first)),false);assert.equal(rec.matches(kind,first,null),false);assert.notEqual(rec.digest(first),first);
+ }
+ assert.equal(rec.valid("key",rec.make("receipt")),false);
+ assert.equal(rec.eligible({id:OWNER,login_name:"owner",suspended:false}),false);
+ assert.equal(rec.state({status:"approved",expires_at:new Date(Date.now()-1000)}),"expired");
+ assert.equal(rec.state({status:"used",expires_at:new Date(0)}),"used");
+ const api=read("accounts.js"),ui=read("public/recovery-ui.js"),html=read("public/index.html");
+ assert.ok(api.indexOf("recovery.installPublic")<api.indexOf('api.use((req, res, next) => req.session?.profile.registered'));
+ assert.ok(api.indexOf('require("./admin")(api')<api.indexOf("recovery.installPrivate"));
+ assert.match(html,/id="forgotPasswordBtn"/);assert.match(html,/id="recoveryKeySection"/);assert.match(ui,/recovery\/reset/);assert.doesNotMatch(ui,/localStorage|sessionStorage/);
+});
+
+test("real database: verified recovery requires owner approval, time-limited token, and revokes only target sessions",{skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:90000},async t=>{
+ const {origin,db}=await isolated(t);
+ const old="BeforeRecovery!123",fresh="AfterRecovery!123";
+ const a=await request(origin,"register",{name:"RecoveryAlice",password:old}),a2=await request(origin,"login",{name:"RecoveryAlice",password:old}),b=await request(origin,"register",{name:"RecoveryBobby",password:"Password123!"}),owner=await ownerAccount(origin,db);
+ const aid=a.profile.id;await db.query("UPDATE aqua_players SET xp=999,wins=4,losses=2 WHERE id=$1",[aid]);
+ await request(origin,"account/recovery-key",{password:"wrong"},a.cookie,401);
+ await request(origin,"account/recovery-key",{password:"Password123!"},owner.cookie,403);
+ const before=await request(origin,"account/recovery-key",undefined,a.cookie);assert.equal(before.configured,false);
+ const {key}=await request(origin,"account/recovery-key",{password:old},a.cookie);
+ assert.equal((await request(origin,"account/recovery-key",undefined,a.cookie)).configured,true);
+ const stored=(await db.query("SELECT recovery_key_hash FROM aqua_players WHERE id=$1",[aid])).rows[0].recovery_key_hash;
+ assert.notEqual(stored,key);assert.equal(stored,require("../account-recovery").digest(key));
+ const unknown={name:"RecoveryAlice",id:aid,key:require("../account-recovery").make("key")};
+ await request(origin,"recovery/request",unknown,null,401);
+ await request(origin,"recovery/request",{name:"RecoveryBobby",id:aid,key},null,401);
+ await request(origin,"recovery/request",{name:"RecoveryAlice",id:b.profile.id,key},null,401);
+ const opened=await request(origin,"recovery/request",{name:"RecoveryAlice",id:aid,key});assert.equal(opened.status,"pending");assert.ok(opened.receipt);
+ const saved=(await db.query("SELECT receipt_hash,token_hash FROM aqua_recovery_requests WHERE player_id=$1",[aid])).rows[0];assert.notEqual(saved.receipt_hash,opened.receipt);assert.equal(saved.token_hash,null);
+ await request(origin,"recovery/token",{receipt:opened.receipt,key},null,409);
+ await request(origin,"admin/recovery",undefined,b.cookie,403);
+ const list=await request(origin,"admin/recovery",undefined,owner.cookie);assert.equal(list.requests.length,1);
+ const r=list.requests[0];assert.equal(r.verified,true);assert.equal(r.playerId,aid);assert.equal(r.status,"pending");
+ assert.doesNotMatch(JSON.stringify(list),/receipt_hash|token_hash|password_hash|recovery_key_hash|AQ-RK-|AQ-RQ-/);
+ await request(origin,"admin/recovery/"+r.id,{action:"approve",password:"Password123!"},b.cookie,403);
+ await request(origin,"admin/recovery/"+r.id,{action:"approve",password:"wrong"},owner.cookie,401);
+ await request(origin,"admin/recovery/"+r.id,{action:"approve",password:"Password123!"},owner.cookie);
+ assert.equal((await request(origin,"recovery/status",{receipt:opened.receipt})).status,"approved");
+ await request(origin,"recovery/token",{receipt:opened.receipt,key:unknown.key},null,401);
+ const first=await request(origin,"recovery/token",{receipt:opened.receipt,key});assert.ok(Date.parse(first.expiresAt)-Date.now()<=15*60000);
+ await db.query("UPDATE aqua_recovery_requests SET token_expires_at=now()-interval '1 second' WHERE id=$1",[r.id]);
+ await request(origin,"recovery/reset",{receipt:opened.receipt,token:first.token,newPassword:fresh},null,401);
+ const second=await request(origin,"recovery/token",{receipt:opened.receipt,key});
+ await request(origin,"recovery/reset",{receipt:opened.receipt,token:first.token,newPassword:fresh},null,401);
+ await request(origin,"recovery/reset",{receipt:opened.receipt,token:second.token,newPassword:old},null,400);
+ const body={receipt:opened.receipt,token:second.token,newPassword:fresh};
+ const responses=await Promise.all([1,2].map(()=>fetch(origin+"/api/recovery/reset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})));
+ assert.deepEqual(responses.map(x=>x.status).sort(),[200,401]);await Promise.all(responses.map(x=>x.text()));
+ assert.equal((await request(origin,"me",undefined,a.cookie)).profile,null);assert.equal((await request(origin,"me",undefined,a2.cookie)).profile,null);
+ assert.equal((await request(origin,"me",undefined,b.cookie)).profile.id,b.profile.id);
+ assert.equal((await request(origin,"recovery/status",{receipt:opened.receipt})).status,"used");
+ await request(origin,"login",{name:"RecoveryAlice",password:old},null,401);
+ const login=await request(origin,"login",{name:"RecoveryAlice",password:fresh});
+ assert.equal(login.profile.id,aid);assert.equal(login.profile.xp,999);assert.equal(login.profile.wins,4);assert.equal(login.profile.losses,2);
+ assert.equal((await request(origin,"account/recovery-key",undefined,login.cookie)).configured,false);
+ const audit=await request(origin,"admin/audit",undefined,owner.cookie);
+ assert.ok(audit.entries.some(e=>e.action==="recovery_approve"&&e.target_ref===aid));assert.ok(audit.entries.some(e=>e.action==="recovery_completed"&&e.target_ref===aid));
+ assert.doesNotMatch(JSON.stringify(audit),/AQ-RK-|AQ-RQ-|AQ-RESET-|BeforeRecovery|AfterRecovery/);
+});
+
+test("real database: rotating a key cancels approvals; password change invalidates key; rejected requests cannot reset",{skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:60000},async t=>{
+ const {origin,db}=await isolated(t),password="RotationPwd123!",a=await request(origin,"register",{name:"RotationAlice",password}),owner=await ownerAccount(origin,db);
+ const id=a.profile.id;
+ const first=await request(origin,"account/recovery-key",{password},a.cookie);
+ const open=await request(origin,"recovery/request",{name:"RotationAlice",id,key:first.key});
+ const r=(await request(origin,"admin/recovery",undefined,owner.cookie)).requests[0];
+ await request(origin,"admin/recovery/"+r.id,{action:"approve",password:"Password123!"},owner.cookie);
+ const token=await request(origin,"recovery/token",{receipt:open.receipt,key:first.key});
+ const second=await request(origin,"account/recovery-key",{password},a.cookie);assert.notEqual(first.key,second.key);
+ assert.equal((await request(origin,"recovery/status",{receipt:open.receipt})).status,"cancelled");
+ await request(origin,"recovery/reset",{receipt:open.receipt,token:token.token,newPassword:"NewPass123!"},null,401);
+ await request(origin,"recovery/request",{name:"RotationAlice",id,key:first.key},null,401);
+ const another=await request(origin,"recovery/request",{name:"RotationAlice",id,key:second.key});
+ const pending=(await request(origin,"admin/recovery",undefined,owner.cookie)).requests.find(x=>x.status==="pending");
+ await request(origin,"admin/recovery/"+pending.id,{action:"reject",password:"Password123!"},owner.cookie);
+ assert.equal((await request(origin,"recovery/status",{receipt:another.receipt})).status,"rejected");
+ await request(origin,"recovery/token",{receipt:another.receipt,key:second.key},null,409);
+ await request(origin,"account/password",{currentPassword:password,newPassword:"NewPass123!"},a.cookie);
+ assert.equal((await db.query("SELECT recovery_key_hash FROM aqua_players WHERE id=$1",[id])).rows[0].recovery_key_hash,null);
+ await request(origin,"recovery/request",{name:"RotationAlice",id,key:second.key},null,401);
+});

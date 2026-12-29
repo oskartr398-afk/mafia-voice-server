@@ -7,6 +7,7 @@ const { cosmeticsFor, progressFor } = require("./public/progression-rules");
 const {pactProfile,installPact}=require("./pact");
 const {cityProfile,installCity}=require("./city");
 const {OWNER,GRACE_DAYS}=require("./account-lifecycle");
+const recovery=require("./account-recovery");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -209,6 +210,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
     });
     await signed(req,res,result);
   }));
+  recovery.installPublic(api,{route,fail,limited,passwordHash,verifyPassword,revoke});
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول بحسابك أولاً." }));
   api.post("/account/delete",route(async(req,res)=>{
     const id=req.session.profile.id,password=req.body?.password;
@@ -247,6 +249,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
       if(!(await verifyPassword(currentPassword,p?.password_hash)))fail(401,"كلمة المرور الحالية غير صحيحة.");
       if(p.suspended||p.delete_after)fail(403,"الحساب غير متاح.");
       await c.query("UPDATE aqua_players SET password_hash=$2 WHERE id=$1",[id,await passwordHash(newPassword)]);
+      await recovery.invalidate(c,id,{key:true});
       return (await c.query("DELETE FROM aqua_sessions WHERE player_id=$1 RETURNING token_hash",[id])).rows;
     });
     for(const s of hashes)revoke(s.token_hash);
@@ -270,6 +273,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   require("./bag").installBag(api,{route,fail,limited,notify});
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate });
+  recovery.installPrivate(api,{route,fail,limited,verifyPassword});
   require("./friends")(api, { route, fail, limited, publicId, notify });
   require("./player-services").install(api,{route,fail,limited,notify});
   require("./tournament").install(api,{route,fail,limited,notify,database:pool,transact:transaction});

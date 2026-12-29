@@ -185,3 +185,20 @@ body dialog.aq-player-visitor[open] .aq-profile-visitor-actions button:disabled 
 .aq-account-option{padding:10px 0 16px;margin-bottom:12px;border-bottom:1px solid #7996a33b}.aq-account-option h3{color:#d8e8ed}.aq-account-option button{background:#173d49;border-color:#629aab75;color:#d4f1f3}
 
 #faqDialog details{border-bottom:1px solid #6f899944;padding:10px 0}#faqDialog summary{cursor:pointer;color:#ecd5a6;font-weight:650;font-size:14px}#faqDialog details p{margin:8px 0 0}
+
+/* Recovery uses the same quiet midnight palette as account security. */
+.aq-recovery-dialog header {align-items:flex-start;}
+.aq-recovery-dialog header p{margin:4px 0 0;}
+.aq-recovery-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.aq-recovery-tabs button[aria-pressed=true]{color:#baf3ff;border-color:#6cd0e7;background:#163746;}
+.aq-recovery-dialog input[type=text],.aq-recovery-secret input[type=text]{box-sizing:border-box;width:100%;padding:11px;background:#070f18;border:1px solid #7396a76b;border-radius:9px;color:#edf4f6;font-size:14px;min-width:0;}
+.aq-recovery-dialog input[dir=ltr],.aq-recovery-secret input{font-family:monospace;}
+.aq-recovery-secret,.aq-recovery-status-card{display:grid;gap:8px;padding:12px;border:1px solid #74ced85c;border-radius:10px;background:#102b37;margin-top:12px;}
+.aq-recovery-secret p{margin:0;}
+.aq-recovery-dialog #recoveryMessage,.aq-recovery-key-section #recoveryKeyStatus{color:#e9c989;}
+.aq-recovery-status-card strong{color:#baf3ff;}
+.aq-recovery-status-card small{color:#b4c8d3;}
+.aq-recovery-dialog form+form,.aq-recovery-status-card+form{margin-top:16px;padding-top:14px;border-top:1px solid #7396a740;}
+.aq-recovery-dialog .aq-recovery-note{padding:10px;border:1px solid #ad8b5940;border-radius:9px;}
+.aq-admin-recovery .aq-recovery-status-card{margin:8px 0;}
+.aq-admin-recovery input[type=password]{box-sizing:border-box;width:100%;min-width:0;background:#0a1c2a;color:white;padding:10px;border:1px solid #406078;border-radius:8px;margin:6px 0 12px}
