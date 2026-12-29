@@ -54,6 +54,23 @@ function cancelDisconnect(p){
   disconnectTimers.delete(p);
 }
 
+// All observations are aggregate counters, with no player IDs or request content.
+const monitor=require("./server-monitor").createMonitor({
+  pool:db.pool,probe:checkDatabase,inspect(){
+    const online=new Set();let sockets=0,lobbies=0,matches=0,training=0;
+    for(const ws of wss.clients)if(ws.readyState===WebSocket.OPEN&&ws.expires>Date.now()&&ws.identity?.id){online.add(ws.identity.id);sockets++;}
+    for(const room of rooms.values()){
+      if(room.training){training++;continue;}
+      if(room.phase==="lobby"){lobbies++;continue;}
+      if(room.phase!=="ended"&&room.players.some(p=>!p.bot))matches++;
+    }
+    return {online:online.size,sockets,rooms:rooms.size,lobbies,matches,training,
+      poolTotal:db.pool?.totalCount||0,poolIdle:db.pool?.idleCount||0,poolWaiting:db.pool?.waitingCount||0,poolMax:db.pool?.options?.max||0,
+      uptimeSeconds:Math.floor(process.uptime())};
+  }
+});
+db.pool?.on("error",()=>monitor.record("database_pool"));
+app.use((_req,res,next)=>{res.once("finish",()=>{if(res.statusCode>=500)monitor.record("http_5xx");});next();});
 accounts.installApi(app, {
   lastRoom(id) {
     let latest = null;
@@ -66,7 +83,7 @@ accounts.installApi(app, {
     for (const ws of wss.clients) if (ws.sessionHash === hash) ws.close(4001, "Session ended");
   },
   notify: notifyPlayer,
-  moderate: moderatePlayer,watch
+  moderate: moderatePlayer,watch,monitor
 });
 let healthProbe=null,healthProbeAt=0;
 function checkDatabase(){
@@ -304,12 +321,12 @@ function save(room, remove = false) {
           for (const ws of wss.clients) if (ws.roomId === room.id) { ws.roomId = null; ws.close(1012, "Room reloaded"); }
           return;
         }
-        if (delay === 150) console.error("Room save", err.code || err.name);
+        if (delay === 150) {monitor.record("room_save");console.error("Room save", err.code || err.name);}
         await new Promise(resolve => setTimeout(resolve, delay));
         delay = Math.min(delay * 2, 5000);
       }
     }
-  }).catch(err => console.error("Room sync", err.code || err.name));
+  }).catch(err => {monitor.record("room_sync");console.error("Room sync", err.code || err.name);});
   writes.set(room.id, pending);
   pending.then(() => { if (writes.get(room.id) === pending) writes.delete(room.id); });
 }
@@ -736,7 +753,7 @@ function abandonRated(room,p){
   if(!p.alive||room.phase==="recap"&&room.nightRecapVictims?.some(v=>v.id===p.id)||!member||member.abandoned||!room.gameId)return;
   member.abandoned=true;
   pendingAbandons.add(p.id);
-  db.recordAbandon(room.gameId,p.id,room.settings?.mode==="pro").then(until=>notifyPlayer(p.id,{type:"ranked_cooldown",ranked_until:until})).catch(err=>console.error("Abandon ledger",err.code||err.name)).finally(()=>pendingAbandons.delete(p.id));
+  db.recordAbandon(room.gameId,p.id,room.settings?.mode==="pro").then(until=>notifyPlayer(p.id,{type:"ranked_cooldown",ranked_until:until})).catch(err=>{monitor.record("abandon_ledger");console.error("Abandon ledger",err.code||err.name);}).finally(()=>pendingAbandons.delete(p.id));
 }
 async function inviteFriend(ws,target){
  const room=roomFor(ws.roomId),sender=ws.identity;
@@ -804,7 +821,7 @@ async function joinSpecial(ws,type,id){
    if(!room){room=makeRoom(pid,{maxPlayers:access.members.length,private:true,mode:"champions"},access.roomId);room.champions=access;}
   }
   handle(ws,{type:"join_room",roomId:room.id});
- }catch(e){console.error("Official join",e.code||e.name);sendError(ws,"تعذر دخول الغرفة الرسمية.");}finally{ws.specialJoining=false;}
+ }catch(e){monitor.record("official_join");console.error("Official join",e.code||e.name);sendError(ws,"تعذر دخول الغرفة الرسمية.");}finally{ws.specialJoining=false;}
 }
 function resetLobby(room){
     clearPhaseTimer(room);
@@ -1035,7 +1052,7 @@ function handle(ws, data) {
 }
 server.on("upgrade", async (req, socket, head) => {
   socket.on("error", () => {});
-  const reject = status => { if (!socket.destroyed) socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n"); };
+  const reject = status => { monitor.record(status.startsWith("503")?"ws_unavailable":"ws_rejected");if (!socket.destroyed) socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n"); };
   if (!accounts.sameOrigin(req)) return reject("403 Forbidden");
   try {
     const session = await accounts.getSession(req);
@@ -1052,6 +1069,7 @@ server.on("upgrade", async (req, socket, head) => {
 });
 wss.on("connection", ws => {
   ws.isAlive = true;
+  ws.on("error",()=>monitor.record("ws_transport"));
   ws.on("pong", () => { ws.isAlive = true; });
   ws.on("message", raw => {
     if (Date.now() >= ws.expires) return ws.close(4001, "Session expired");
@@ -1060,9 +1078,10 @@ wss.on("connection", ws => {
     if (++ws.received > 250) return ws.close(1008, "Message limit");
     let data;
     try { data = JSON.parse(raw.toString()); } catch { return sendError(ws, "رسالة غير صالحة."); }
-    try { handle(ws, data); } catch (e) { sendError(ws, "حدث خطأ غير متوقع."); }
+    try { handle(ws, data); } catch (e) { monitor.record("ws_handler");sendError(ws, "حدث خطأ غير متوقع."); }
   });
   ws.on("close", (code) => {
+    if(code===1006)monitor.record("ws_abnormal_close");
     const room=roomFor(ws.roomId),pid=ws.playerId,p=room&&player(room,pid);
     if(p&&![...wss.clients].some(other=>other!==ws&&other.readyState===WebSocket.OPEN&&other.roomId===room.id&&other.playerId===pid)){
       cancelDisconnect(p);
@@ -1116,7 +1135,7 @@ setInterval(() => {
   }
   if(!cleanupRunning){
     cleanupRunning=true;
-    db.cleanup(id=>![...rooms.values()].some(r=>r.players.some(p=>p.id===id)||r.roster?.some(p=>p.id===id))).catch(err => console.error("Database cleanup", err.code || err.name)).finally(()=>{cleanupRunning=false;});
+    db.cleanup(id=>![...rooms.values()].some(r=>r.players.some(p=>p.id===id)||r.roster?.some(p=>p.id===id))).catch(err => {monitor.record("database_cleanup");console.error("Database cleanup", err.code || err.name);}).finally(()=>{cleanupRunning=false;});
   }
 }, 60000).unref();
 
@@ -1134,6 +1153,6 @@ async function start() {
     else for(const p of room.players)Object.assign(p,bagSelections(registeredPlayers.get(p.id)),cosmeticsFor(registeredPlayers.get(p.id)));
   }
   const port = Number(process.env.PORT ?? 3000);
-  server.listen(port, () => console.log("Mafia Aqua listening on " + server.address().port));
+  server.listen(port, () => {monitor.start();console.log("Mafia Aqua listening on " + server.address().port);});
 }
 start().catch(err => { console.error("Database startup", err.code || err.name); process.exit(1); });

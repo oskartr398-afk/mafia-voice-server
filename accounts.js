@@ -121,7 +121,7 @@ async function issueSession(client, profile, oldHash, expectedPasswordHash) {
   } else fail(503, "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات.");
   return { token, profile };
 }
-function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
+function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor }) {
   const api = express.Router();
   app.use("/api", api);
   const smallJson=express.json({limit:"8kb"}), avatarJson=express.json({limit:"80kb"});
@@ -277,7 +277,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   installCity(api,{route,fail,limited,notify,watch});
   require("./bag").installBag(api,{route,fail,limited,notify});
   require("./support")(api, { route, fail, limited, notify });
-  require("./admin")(api, { route, fail, limited, moderate });
+  require("./admin")(api, { route, fail, limited, moderate, monitor });
   recovery.installPrivate(api,{route,fail,limited,verifyPassword});
   require("./friends")(api, { route, fail, limited, publicId, notify });
   require("./player-services").install(api,{route,fail,limited,notify});

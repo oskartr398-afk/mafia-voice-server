@@ -9,10 +9,15 @@ const PAGE_SIZE = 20;
 function isOwner(profile) {
   return profile?.registered === true && profile.id === OWNER_ID && !profile.suspended;
 }
-function installAdmin(api, { route, fail, limited, moderate }) {
+function installAdmin(api, { route, fail, limited, moderate, monitor }) {
   // Every request, including the write endpoint, independently checks the server-side session.
   api.use("/admin", (req, res, next) => isOwner(req.session?.profile)
     ? next() : res.status(403).json({ error: "هذه اللوحة خاصة بصاحب اللعبة." }));
+  api.get("/admin/server-monitor",route(async(req,res)=>{
+    limited("admin-monitor:"+OWNER_ID,12,60000);
+    if(!monitor)fail(503,"مراقبة السيرفر غير متاحة.");
+    res.set("Cache-Control","no-store").json(await monitor.report());
+  }));
   api.get("/admin/players", route(async (req, res) => {
     limited("admin-list:" + OWNER_ID, 120, 60000);
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 40) : "";

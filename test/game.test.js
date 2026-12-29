@@ -786,3 +786,34 @@ test("World subscription sends only visible data and preserves legacy clients", 
   const full=await left.next(m=>m.type==="world_state"&&Array.isArray(m.world.publicRooms));
   assert.ok(Array.isArray(full.world.messages));
 });
+
+test("Server monitoring is owner-only, deduplicates online sockets and survives a server restart",{
+ skip:!process.env.MAFIA_TEST_DATABASE_URL, timeout:30000
+},async t=>{
+ const source=new URL(process.env.MAFIA_TEST_DATABASE_URL),admin=new Pool({connectionString:source.toString()});
+ const schema="aqua_test_"+randomUUID().replaceAll("-","");
+ await admin.query("CREATE SCHEMA "+schema);
+ source.searchParams.set("options","-c search_path="+schema);
+ let server=await startServer(source.toString());
+ t.after(async()=>{await server.stop();await admin.query("DROP SCHEMA "+schema+" CASCADE");await admin.end();});
+ const normal=await api(server.origin,"register",null,{name:"MonitorPlayer",password:"test-pass-123"});
+ await api(server.origin,"admin/server-monitor",null,undefined,401);
+ await api(server.origin,"admin/server-monitor",normal.cookie,undefined,403);
+ await admin.query("INSERT INTO "+schema+".aqua_players(id,name,login_name,password_hash) SELECT $1,'SVQPRO','svqpro',password_hash FROM "+schema+".aqua_players WHERE id=$2",["AQ-0B4A5585",normal.profile.id]);
+ const owner=await api(server.origin,"login",null,{name:"AQ-SVQPRO",password:"test-pass-123"});
+ const c1=await connect(server.origin,normal.cookie),c2=await connect(server.origin,normal.cookie);
+ t.after(()=>{c1.ws.terminate();c2.ws.terminate();});
+ c1.send("create_room",{settings:{maxPlayers:6,private:false}});
+ await c1.next(state(r=>r.phase==="lobby"));
+ const d=await api(server.origin,"admin/server-monitor",owner.cookie);
+ assert.equal(d.live.online,1);assert.equal(d.live.sockets,2);assert.equal(d.live.lobbies,1);
+ assert.ok(d.events.some(e=>e.kind==="server_started"));assert.equal(d.live.database,"connected");
+ assert.ok(d.history.length>0);assert.doesNotMatch(JSON.stringify(d),new RegExp(normal.profile.id));
+ const publicResult=await (await fetch(server.origin+"/health")).json();assert.equal(publicResult.ok,true);assert.equal(publicResult.live,undefined);assert.equal(publicResult.history,undefined);
+ const saved=await admin.query("SELECT count(*)::int AS n FROM "+schema+".aqua_monitor_samples");
+ assert.ok(saved.rows[0].n>=1);
+ c1.ws.terminate();c2.ws.terminate();await server.stop();server=await startServer(source.toString());
+ const result=await api(server.origin,"admin/server-monitor",owner.cookie);
+ assert.ok(result.events.filter(e=>e.kind==="server_started").length>=2);
+ assert.ok(result.history.reduce((n,p)=>n+p.samples,0)>=2);
+});

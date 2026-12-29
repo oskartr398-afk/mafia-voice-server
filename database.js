@@ -69,6 +69,14 @@ async function initialize() {
     // Serialize schema setup during a rolling deploy.
     await client.query("SELECT pg_advisory_xact_lock(270027)");
     await client.query(`
+      CREATE TABLE IF NOT EXISTS aqua_monitor_samples (
+        id text PRIMARY KEY, taken_at timestamptz NOT NULL, data jsonb NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS aqua_monitor_samples_time ON aqua_monitor_samples(taken_at DESC);
+      CREATE TABLE IF NOT EXISTS aqua_monitor_events (
+        id text PRIMARY KEY, taken_at timestamptz NOT NULL, data jsonb NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS aqua_monitor_events_time ON aqua_monitor_events(taken_at DESC);
       CREATE TABLE IF NOT EXISTS aqua_players (
         id text PRIMARY KEY,
         name text NOT NULL,
