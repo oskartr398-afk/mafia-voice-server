@@ -12,6 +12,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   let sending = false;
   let pendingMessage = null;
   let authBusy = false;
+  let pendingRestore = null;
   let sessionVersion = 0;
   let lastResult = null;
   let directoryTab = "friends";
@@ -28,6 +29,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function status(text = "") { el("friendsStatus").textContent = text; }
   function setMode(next) {
+    pendingRestore=null;el("restoreAccountBtn").hidden=true;
     mode = ["login","register","resume"].includes(next) ? next : "login";
     const saved = mode === "resume";
     const password = mode === "register" || mode === "login";
@@ -89,6 +91,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function resetSession() {
     clearSocial();
+    if(el("accountSettingsDialog").open)el("accountSettingsDialog").close();
     active = false;
     adopt({ profile: null, roomId: null });
     showWelcome();
@@ -101,6 +104,36 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   el("switchAccount").onclick = logout;
   el("logoutAccount").onclick = logout;
+  const accountDialog=el("accountSettingsDialog");
+  const settingsStatus=message=>{el("accountSettingsStatus").textContent=message||"";};
+  el("accountSettingsBtn").onclick=()=>{
+    if(!profile?.registered)return;
+    el("accountDeleteForm").reset();settingsStatus("");
+    el("accountDeleteSection").hidden=profile.id==="AQ-0B4A5585";
+    if(el("accountDeleteSection").hidden)settingsStatus("حساب المؤسس محمي من الحذف الذاتي.");
+    accountDialog.showModal();
+  };
+  el("accountSettingsClose").onclick=()=>accountDialog.close();
+  accountDialog.addEventListener("close",()=>el("accountDeleteForm").reset());
+  el("accountDeleteForm").onsubmit=async e=>{
+    e.preventDefault();const button=el("deleteAccountSubmit"),password=el("deleteAccountPassword").value;
+    if(button.disabled||!profile?.registered||!el("deleteAccountConfirm").checked)return;
+    button.disabled=true;settingsStatus("جارٍ تأكيد الطلب…");
+    try{
+      const result=await request("account/delete",{password,confirm:true});
+      resetSession();const deadline=new Date(result.deleteAfter).toLocaleString(document.documentElement.lang||"ar");
+      el("accountStatus").textContent="تم تسجيل طلب الحذف. يمكنك استعادة الحساب حتى "+deadline+" بتسجيل الدخول مرة أخرى.";
+      notify("تم طلب حذف الحساب. يمكنك التراجع خلال 7 أيام.");
+    }catch(error){settingsStatus(error.message);}finally{button.disabled=false;el("deleteAccountPassword").value="";}
+  };
+  el("restoreAccountBtn").onclick=async()=>{
+    if(authBusy||!pendingRestore)return;
+    const name=el("welcomeName").value.trim(),password=el("accountPassword").value;
+    if(name!==pendingRestore.name||!password){el("accountStatus").textContent="أعد إدخال اسم الحساب وكلمة المرور.";return;}
+    authBusy=true;el("restoreAccountBtn").disabled=true;el("enterAppBtn").disabled=true;
+    try{const result=await request("account/restore",{name,password});clearSocial();adopt(result);setMode("resume");await enterGame();notify("تم استعادة حسابك وإلغاء طلب الحذف.");}
+    catch(error){el("accountStatus").textContent=error.message;}finally{authBusy=false;el("restoreAccountBtn").disabled=false;el("enterAppBtn").disabled=false;}
+  };
   el("authModes").addEventListener("click", event => {
     const button = event.target.closest("[data-auth-mode]");
     if (button && !authBusy) setMode(button.dataset.authMode);
@@ -136,6 +169,11 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       validateAccountInput(mode, name, el("accountPassword").value);
       const result = mode === "resume" ? await request("me")
         : await request(mode, { name, password: el("accountPassword").value });
+      if(result.deletionPending){
+        pendingRestore={name,deleteAfter:result.deleteAfter};el("restoreAccountBtn").hidden=false;
+        el("accountStatus").textContent="الحساب بانتظار الحذف. يمكنك التراجع حتى "+new Date(result.deleteAfter).toLocaleString(document.documentElement.lang||"ar")+".";
+        return false;
+      }
       if (!result.profile?.registered) { resetSession(); throw new Error("انتهت الجلسة. سجّل الدخول من جديد."); }
       clearSocial();
       adopt(result); setMode("resume");

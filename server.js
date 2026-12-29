@@ -1059,7 +1059,7 @@ setInterval(() => {
     if (room.players.some(p => p.connected&&!p.bot)) broadcast(room);
     else dropRoom(room);
   }
-  db.cleanup().catch(err => console.error("Database cleanup", err.code || err.name));
+  db.cleanup(id=>![...rooms.values()].some(r=>r.players.some(p=>p.id===id)||r.roster?.some(p=>p.id===id))).catch(err => console.error("Database cleanup", err.code || err.name));
 }, 60000).unref();
 
 async function start() {

@@ -75,7 +75,7 @@ function install(api,{route,fail,limited,notify,database,transact}){
     await c.query("UPDATE aqua_official_tournaments SET status='cancelled',registration_closed=true,finished_at=now() WHERE id=$1",[t.id]);
    }else if(action==="launch"){
     if(signupOpen(t)||Date.parse(t.starts_at)>Date.now()||!full(t))fail(409,"أغلق التسجيل، وانتظر موعد المباراة وتأكيد جميع أعضاء الفريقين.");
-    const ids=t.teams.flatMap(x=>x.members),valid=await c.query("SELECT id FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NOT NULL AND NOT suspended AND NOT play_banned",[ids]);
+    const ids=t.teams.flatMap(x=>x.members),valid=await c.query("SELECT id FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NOT NULL AND NOT suspended AND NOT play_banned AND delete_after IS NULL",[ids]);
     if(valid.rowCount!==ids.length)fail(409,"بعض أعضاء الفريقين غير مؤهلين للدخول.");
     const code="T"+t.id.replace(/-/g,"").slice(0,11).toUpperCase();
     await c.query("UPDATE aqua_official_tournaments SET status='released',registration_closed=true,room_id=$2 WHERE id=$1",[t.id,code]);
@@ -91,7 +91,7 @@ function install(api,{route,fail,limited,notify,database,transact}){
     if(index>=0||t.teams.length>=2)fail(409,"أنت مسجل أو اكتمل الفريقان.");
     const members=Array.isArray(b.members)?b.members.map(resolvePublicId):[],name=clean(b.name,30);
     if(name.length<3||members.length!==t.seats/2||new Set(members).size!==members.length||!members.includes(id)||members.some(x=>!/^AQ-[0-9A-F]{8}$/.test(x)||rules.teamIndex(t,x)>=0))fail(400,"أدخل اسم الفريق وكامل معرفات الأعضاء المختلفة، بما فيها معرفك.");
-    const q=await c.query("SELECT id FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NOT NULL AND NOT suspended AND NOT play_banned",[members]);
+    const q=await c.query("SELECT id FROM aqua_players WHERE id=ANY($1::text[]) AND login_name IS NOT NULL AND NOT suspended AND NOT play_banned AND delete_after IS NULL",[members]);
     if(q.rowCount!==members.length)fail(400,"يوجد عضو غير مؤهل أو معرّف غير صحيح.");
     t.teams.push({name,captain:id,members,accepted:[id]});
    }else{

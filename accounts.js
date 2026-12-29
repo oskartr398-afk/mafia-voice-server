@@ -6,6 +6,7 @@ const { canUseName, resolvePublicId, withPublicId } = require("./identity");
 const { cosmeticsFor, progressFor } = require("./public/progression-rules");
 const {pactProfile,installPact}=require("./pact");
 const {cityProfile,installCity}=require("./city");
+const {OWNER,GRACE_DAYS}=require("./account-lifecycle");
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -50,7 +51,7 @@ async function getSession(request) {
   if (!hash) return null;
   if (!pool) return null;
   const { rows } = await pool.query(`SELECT ${fields}, s.expires_at FROM aqua_sessions s
-    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended`, [hash]);
+    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended AND p.delete_after IS NULL`, [hash]);
   if (!rows.length) return null;
   const { expires_at, ...profile } = rows[0];
   profile.tournamentAward=await require("./tournament").awardFor(pool,profile.id);
@@ -100,8 +101,9 @@ async function issueSession(client, profile, oldHash) {
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const expires = Date.now() + ttl;
   if (client) {
-    const locked = await client.query("SELECT play_banned, suspended FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
+    const locked = await client.query("SELECT play_banned, suspended, delete_after FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
     if (!locked.rows.length || locked.rows[0].suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
+    if(locked.rows[0].delete_after)fail(409,"الحساب بانتظار الحذف. استعده أولاً.");
     profile = { ...profile, ...locked.rows[0] };
     if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
     await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
@@ -175,15 +177,55 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
     const password = req.body?.password;
     if (!name || typeof password !== "string" || !password || password.length > 128) fail(400, "أدخل اسم الحساب أو معرّفه وكلمة المرور.");
     limited("login-pair:" + req.ip + ":" + name.toLowerCase(), 10, 600000);
-    const { rows } = await pool.query(`SELECT ${fields},p.password_hash FROM aqua_players p
+    const { rows } = await pool.query(`SELECT ${fields},p.password_hash,p.delete_after FROM aqua_players p
       WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), resolvePublicId(name)]);
     const record = rows[0];
     if (!(await verifyPassword(password, record?.password_hash))) fail(401, "اسم الحساب أو كلمة المرور غير صحيحة.");
     if (record.suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
-    const { password_hash, ...profile } = record;
+    if(record.delete_after){
+      if(new Date(record.delete_after).getTime()<=Date.now())fail(410,"انتهت مهلة استعادة الحساب.");
+      return res.json({deletionPending:true,deleteAfter:record.delete_after});
+    }
+    const { password_hash, delete_after, ...profile } = record;
     await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash)));
   }));
+  // Restoration rechecks credentials; knowing the public player ID is never enough.
+  api.post("/account/restore",route(async(req,res)=>{
+    const name=typeof req.body?.name==="string"?req.body.name.normalize("NFKC").trim().slice(0,40):"";
+    const password=req.body?.password;
+    if(!name||typeof password!=="string"||!password||password.length>128)fail(400,"أدخل اسم الحساب وكلمة المرور.");
+    limited("restore:"+req.ip,12,600000);
+    const result=await transaction(async c=>{
+      const {rows:[record]}=await c.query(`SELECT ${fields},p.password_hash,p.delete_after FROM aqua_players p WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2) FOR UPDATE`,[name.toLowerCase(),resolvePublicId(name)]);
+      if(!(await verifyPassword(password,record?.password_hash)))fail(401,"اسم الحساب أو كلمة المرور غير صحيحة.");
+      if(record.suspended)fail(403,"الحساب موقوف من الإدارة.");
+      if(!record.delete_after||new Date(record.delete_after).getTime()<=Date.now())fail(409,"لا توجد عملية حذف يمكن التراجع عنها.");
+      const changed=await c.query("UPDATE aqua_players SET delete_after=NULL WHERE id=$1 AND delete_after>now() RETURNING id",[record.id]);
+      if(!changed.rowCount)fail(410,"انتهت مهلة الاستعادة.");
+      const {password_hash,delete_after,...profile}=record;
+      return issueSession(c,profile,req.session?.hash);
+    });
+    await signed(req,res,result);
+  }));
   api.use((req, res, next) => req.session?.profile.registered ? next() : res.status(401).json({ error: "سجّل الدخول بحسابك أولاً." }));
+  api.post("/account/delete",route(async(req,res)=>{
+    const id=req.session.profile.id,password=req.body?.password;
+    if(id===OWNER)fail(403,"حساب المالك محمي من الحذف الذاتي.");
+    if(typeof password!=="string"||!password||password.length>128||req.body?.confirm!==true)fail(400,"أكّد طلب الحذف بكلمة مرور حسابك.");
+    limited("delete-account:"+id,5,600000);
+    if(lastRoom(id))fail(409,"غادر الغرفة أولاً ثم اطلب حذف الحساب.");
+    const result=await transaction(async c=>{
+      const {rows:[record]}=await c.query("SELECT password_hash,delete_after,suspended FROM aqua_players WHERE id=$1 AND login_name IS NOT NULL FOR UPDATE",[id]);
+      if(!(await verifyPassword(password,record?.password_hash)))fail(401,"كلمة المرور غير صحيحة.");
+      if(record.suspended||record.delete_after)fail(409,"الحساب غير متاح لهذا الإجراء.");
+      if(lastRoom(id))fail(409,"غادر الغرفة أولاً ثم اطلب حذف الحساب.");
+      const {rows:[updated]}=await c.query("UPDATE aqua_players SET delete_after=now()+($2::int * interval '1 day') WHERE id=$1 RETURNING delete_after",[id,GRACE_DAYS]);
+      const {rows:sessions}=await c.query("DELETE FROM aqua_sessions WHERE player_id=$1 RETURNING token_hash",[id]);
+      return {deleteAfter:updated.delete_after,sessions};
+    });
+    for(const s of result.sessions)revoke(s.token_hash);
+    res.clearCookie(cookieName,options(req)).json({ok:true,deleteAfter:result.deleteAfter});
+  }));
   api.post("/profile/avatar", route(async(req,res)=>{
     limited("avatar:"+req.session.profile.id,10,600000);
     const avatar=req.body?.avatar;

@@ -77,6 +77,8 @@ async function initialize() {
         CHECK ((login_name IS NULL) = (password_hash IS NULL))
       );
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS avatar_jpeg text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS delete_after timestamptz;
+      CREATE INDEX IF NOT EXISTS aqua_pending_deletion ON aqua_players(delete_after) WHERE delete_after IS NOT NULL;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS play_banned boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
       ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS daily_reward_date date;
@@ -368,10 +370,11 @@ async function recordAbandon(gameId,playerId,strict=false){
     return (await c.query("SELECT ranked_until FROM aqua_players WHERE id=$1",[playerId])).rows[0]?.ranked_until||null;
   });
 }
-async function cleanup() {
+async function cleanup(canPurge) {
   if (!pool) return;
   await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
   await pool.query("DELETE FROM aqua_notifications WHERE created_at < now()-interval '30 days'");
+  await require("./account-lifecycle").purgeExpired(pool,transaction,canPurge);
 }
 
 module.exports = { pool, initialize, transaction, readRooms, saveRoom, recordAbandon, cleanup, ROOM_TTL };
