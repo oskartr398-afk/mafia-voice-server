@@ -116,8 +116,8 @@ function installPrivate(api,{route,fail,limited,verifyPassword}){
  api.get("/admin/recovery",route(async(req,res)=>{
    owner(req);limited("admin-recovery-list:"+OWNER,60,60000);
    const page=/^\d{1,5}$/.test(String(req.query.page||""))?Number(req.query.page):0;
-   const {rows}=await pool.query("SELECT r.id,r.player_id,p.name,r.status,r.created_at,r.expires_at FROM aqua_recovery_requests r JOIN aqua_players p ON p.id=r.player_id ORDER BY (r.status='pending' AND r.expires_at>now()) DESC,r.created_at DESC,r.id LIMIT 41 OFFSET $1",[page*40]);
-   res.json({requests:rows.slice(0,40).map(r=>({id:r.id,playerId:publicIdFor(r.player_id),name:r.name,status:state(r),verified:true,createdAt:r.created_at,expiresAt:r.expires_at})),page,hasMore:rows.length>40});
+   const {rows}=await pool.query("SELECT r.id,r.player_id,p.name,r.status,r.created_at,r.expires_at FROM aqua_recovery_requests r JOIN aqua_players p ON p.id=r.player_id ORDER BY (r.status='pending' AND r.expires_at>now()) DESC,r.created_at DESC,r.id LIMIT 21 OFFSET $1",[page*20]);
+   res.json({requests:rows.slice(0,20).map(r=>({id:r.id,playerId:publicIdFor(r.player_id),name:r.name,status:state(r),verified:true,createdAt:r.created_at,expiresAt:r.expires_at})),page,hasMore:rows.length>20});
  }));
  api.post("/admin/recovery/:id",route(async(req,res)=>{
    owner(req);limited("admin-recovery-write:"+OWNER,15,600000);

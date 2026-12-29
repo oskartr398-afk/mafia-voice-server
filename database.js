@@ -5,8 +5,11 @@ const {eventMultiplier}=require("./city-rules");
 const {archiveSummary,recordFamilyPoints,backfillFamilyPoints,MVP_COINS}=require("./competition-extras");
 
 const ROOM_TTL = 6 * 60 * 60 * 1000;
+// Keep the default pool small; adjust only to verified provider connection quotas.
+const configuredPoolSize=Number(process.env.DB_POOL_MAX);
+const poolSize=Number.isInteger(configuredPoolSize)&&configuredPoolSize>=2&&configuredPoolSize<=32?configuredPoolSize:8;
 const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 8, connectionTimeoutMillis: 6000 })
+  ? new Pool({ connectionString: process.env.DATABASE_URL, max: poolSize, connectionTimeoutMillis: 6000, idleTimeoutMillis:30000, statement_timeout:15000 })
   : null;
 
 if (pool) pool.on("error", error => console.error("PostgreSQL pool", error.code || error.name));
@@ -134,6 +137,8 @@ async function initialize() {
         expires_at timestamptz NOT NULL
       );
       CREATE INDEX IF NOT EXISTS aqua_session_expiry ON aqua_sessions(expires_at);
+      CREATE INDEX IF NOT EXISTS aqua_sessions_player ON aqua_sessions(player_id);
+      CREATE INDEX IF NOT EXISTS aqua_players_rank ON aqua_players(wins DESC,xp DESC,id) WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned;
       CREATE TABLE IF NOT EXISTS aqua_friends (
         first_id text NOT NULL REFERENCES aqua_players(id),
         second_id text NOT NULL REFERENCES aqua_players(id),
@@ -219,6 +224,7 @@ async function initialize() {
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS event_multiplier integer NOT NULL DEFAULT 1;
       ALTER TABLE aqua_results ADD COLUMN IF NOT EXISTS game_mode text NOT NULL DEFAULT 'classic';
       CREATE INDEX IF NOT EXISTS aqua_results_mode ON aqua_results(game_mode,player_id);
+      CREATE INDEX IF NOT EXISTS aqua_results_season_time ON aqua_results(finished_at,player_id) WHERE NOT abandoned;
       CREATE TABLE IF NOT EXISTS aqua_city_ledger (
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
         ref text NOT NULL, delta integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
@@ -255,6 +261,7 @@ async function initialize() {
       CREATE UNIQUE INDEX IF NOT EXISTS aqua_clan_name ON aqua_clans(lower(name));
       CREATE TABLE IF NOT EXISTS aqua_clan_members (clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE, player_id text PRIMARY KEY REFERENCES aqua_players(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now());
       CREATE INDEX IF NOT EXISTS aqua_clan_member_index ON aqua_clan_members(clan_id);
+      CREATE INDEX IF NOT EXISTS aqua_clan_members_order ON aqua_clan_members(clan_id,joined_at,player_id);
       CREATE TABLE IF NOT EXISTS aqua_clan_messages (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         clan_id uuid NOT NULL REFERENCES aqua_clans(id) ON DELETE CASCADE,

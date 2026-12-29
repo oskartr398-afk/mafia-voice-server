@@ -3,8 +3,8 @@ const { pool, transaction } = require("./database");
 const { isOwner } = require("./admin");
 const { resolvePublicId, publicIdFor } = require("./identity");
 const OWNER = resolvePublicId("AQ-SVQPRO");
-const PAGE = 40;
-const SIZE = 60;
+const PAGE = 20;
+const SIZE = 20;
 module.exports = function installSupport(api, { route, fail, limited, notify }) {
   api.use("/support", (req,res,next) => {
     if (!req.session?.profile || req.session.profile.suspended) return res.status(401).json({error:"ادخل إلى اللعبة أولاً."});

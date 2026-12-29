@@ -68,13 +68,21 @@ accounts.installApi(app, {
   notify: notifyPlayer,
   moderate: moderatePlayer,watch
 });
+let healthProbe=null,healthProbeAt=0;
+function checkDatabase(){
+  if(!db.pool)return Promise.resolve({database:"disabled",databaseMs:null});
+  if(healthProbe&&Date.now()-healthProbeAt<3000)return healthProbe;
+  healthProbeAt=Date.now();
+  const started=Date.now();
+  healthProbe=db.pool.query("SELECT 1").then(()=>({database:"connected",databaseMs:Date.now()-started}),()=>({database:"unavailable",databaseMs:null}));
+  return healthProbe;
+}
 app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
-  try {
-    if (db.pool) await db.pool.query("SELECT 1");
-    res.json({ ok: true, service: "mafia-aqua", mafiaMeetingSeconds: nightSeconds("meeting"), rooms: rooms.size, database: db.pool ? "connected" : "disabled" });
-  } catch { res.status(503).json({ ok: false, database: "unavailable" }); }
+  const probe=await checkDatabase(),ok=probe.database!=="unavailable";
+  res.status(ok?200:503).json({ok,service:"mafia-aqua",mafiaMeetingSeconds:nightSeconds("meeting"),rooms:rooms.size,...probe,uptimeSeconds:Math.floor(process.uptime())});
 });
+app.get("/status",(_req,res)=>{res.set("Cache-Control","no-store");res.sendFile(path.join(__dirname,"public","server-status.html"));});
 app.get("/maintenance-status",(_req,res)=>{res.set("Cache-Control","no-store").json(maintenance.get());});
 // The native WebView must revalidate UI files after a release; keep image caching intact.
 app.use(express.static(path.join(__dirname, "public"), {
@@ -166,9 +174,14 @@ function countVotes(room){
   for(const [voter,target] of Object.entries(room.votes||{}))if(player(room,voter)?.alive&&target&&eligibleVote(room,player(room,target))&&voter!==target)counts[target]=(counts[target]||0)+(player(room,voter).role==="elder"&&room.elderRevealed===voter?3:1);
   return counts;
 }
-function send(ws, payload) {
-  if (ws.readyState === WebSocket.OPEN && ws.expires > Date.now()) ws.send(JSON.stringify(payload));
+// Slow clients must not accumulate unbounded queued snapshots in server memory.
+const MAX_SOCKET_BUFFER = 1024 * 1024;
+function sendRaw(ws, data) {
+  if (ws.readyState !== WebSocket.OPEN || ws.expires <= Date.now()) return;
+  if (ws.bufferedAmount > MAX_SOCKET_BUFFER) { ws.terminate(); return; }
+  ws.send(data);
 }
+function send(ws, payload) { sendRaw(ws, JSON.stringify(payload)); }
 function publicRoom(room, viewerId) {
   const me = player(room, viewerId);
   const mafiaIds = me && me.alive && isMafia(me) ? room.players.filter(isMafia).map(p=>p.id) : [];
@@ -266,8 +279,11 @@ function save(room, remove = false) {
       try {
         const scored = await db.saveRoom(snapshot, revision, remove);
         if(scored.length){
-          const {rows}=await db.pool.query("SELECT id,xp FROM aqua_players WHERE id=ANY($1::text[])",[scored]);
-          for(const p of rows)notifyPlayer(p.id,{type:"profile_changed",xp:p.xp,tournamentAward:await tournament.awardFor(db.pool,p.id)});
+          const {rows}=await db.pool.query(`SELECT p.id,p.xp,a.tournament_id,a.title,a.expires_at
+            FROM aqua_players p LEFT JOIN LATERAL (SELECT tournament_id,title,expires_at FROM aqua_tournament_awards
+            WHERE player_id=p.id AND expires_at>now() ORDER BY expires_at DESC LIMIT 1) a ON true
+            WHERE p.id=ANY($1::text[])`,[scored]);
+          for(const p of rows)notifyPlayer(p.id,{type:"profile_changed",xp:p.xp,tournamentAward:p.tournament_id?{tournamentId:p.tournament_id,title:p.title,expiresAt:p.expires_at}:null});
         }
         if (!remove && rooms.get(room.id) === room && room.revision === revision){
           publish(room);
@@ -353,11 +369,38 @@ function worldSnapshot() {
     .map(room => ({ id: room.id, players: room.players.length, maxPlayers: room.settings.maxPlayers, language:room.settings.language||"ar", matchBand:room.settings.matchBand??null,mode:room.settings.mode||"classic" }));
   return { onlineCount: online.size, onlinePlayers: [...online.values()].slice(0, 40), messages: worldChat.slice(-50), publicRooms };
 }
+// Old app releases default to full snapshots. New ones request only the
+// currently visible world data. Batch rapid joins/leaves and serialize once
+// per subscription rather than once for every connected player.
+const WORLD_SUBSCRIPTIONS = new Set(["full","summary","rooms","chat"]);
+function worldSubscription(value){return WORLD_SUBSCRIPTIONS.has(value)?value:"full";}
+function worldPayload(world, subscription){
+  if(subscription==="summary")return {onlineCount:world.onlineCount};
+  if(subscription==="rooms")return {onlineCount:world.onlineCount,publicRooms:world.publicRooms};
+  if(subscription==="chat")return {onlineCount:world.onlineCount,messages:world.messages};
+  return world;
+}
+function sendWorld(client,subscription=client.worldSubscription||"full"){
+  const data=JSON.stringify({type:"world_state",world:worldPayload(worldSnapshot(),subscription)});
+  sendRaw(client,data);
+  if(subscription===(client.worldSubscription||"full"))client.lastWorldPayload=data;
+}
+let worldBroadcastTimer=null;
 function broadcastWorld() {
-  const world = worldSnapshot();
-  for (const client of wss.clients) {
-    if (client.readyState === WebSocket.OPEN && client.worldPlayerId) send(client, { type: "world_state", world });
-  }
+  if(worldBroadcastTimer)return;
+  worldBroadcastTimer=setTimeout(()=>{
+    worldBroadcastTimer=null;
+    const world=worldSnapshot(),serialized=new Map();
+    for(const client of wss.clients){
+      if(client.readyState!==WebSocket.OPEN||!client.worldPlayerId)continue;
+      const subscription=client.worldSubscription||"full";
+      if(!serialized.has(subscription))serialized.set(subscription,JSON.stringify({type:"world_state",world:worldPayload(world,subscription)}));
+      const data=serialized.get(subscription);
+      if(client.lastWorldPayload===data)continue;
+      sendRaw(client,data);client.lastWorldPayload=data;
+    }
+  },250);
+  worldBroadcastTimer.unref();
 }
 function resetRound(room) {
   room.actions = {};
@@ -819,13 +862,20 @@ function handle(ws, data) {
   if (type === "world_join") {
     ws.worldPlayerId = pid;
     ws.worldName = name;
-    send(ws, { type: "world_state", world: worldSnapshot() });
+    ws.worldSubscription=worldSubscription(data.subscription);
+    sendWorld(ws);
     broadcastWorld();
+    return;
+  }
+  if(type==="world_subscribe"){
+    if(!ws.worldPlayerId){ws.worldPlayerId=pid;ws.worldName=name;broadcastWorld();}
+    ws.worldSubscription=worldSubscription(data.subscription);
+    sendWorld(ws);
     return;
   }
   if (type === "world_list") {
     if (!ws.worldPlayerId) { ws.worldPlayerId = pid; ws.worldName = name; }
-    send(ws, { type: "world_state", world: worldSnapshot() });
+    sendWorld(ws,"full");
     return;
   }
   if (type === "world_chat") {
@@ -1049,6 +1099,7 @@ setInterval(() => {
     ws.ping();
   }
 }, 10000).unref();
+let cleanupRunning=false;
 setInterval(() => {
   const now = Date.now();
   for (const ws of wss.clients) if (ws.expires <= now) ws.close(4001, "Session expired");
@@ -1063,7 +1114,10 @@ setInterval(() => {
     if (room.players.some(p => p.connected&&!p.bot)) broadcast(room);
     else dropRoom(room);
   }
-  db.cleanup(id=>![...rooms.values()].some(r=>r.players.some(p=>p.id===id)||r.roster?.some(p=>p.id===id))).catch(err => console.error("Database cleanup", err.code || err.name));
+  if(!cleanupRunning){
+    cleanupRunning=true;
+    db.cleanup(id=>![...rooms.values()].some(r=>r.players.some(p=>p.id===id)||r.roster?.some(p=>p.id===id))).catch(err => console.error("Database cleanup", err.code || err.name)).finally(()=>{cleanupRunning=false;});
+  }
 }, 60000).unref();
 
 async function start() {

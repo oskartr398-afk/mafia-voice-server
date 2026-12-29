@@ -263,7 +263,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const avatar = royalNode("div", "aq-player-portrait", info.name.slice(0,1).toUpperCase());
     avatar.dataset.frameStyle=Object.hasOwn(window.MafiaProgressionRules.STYLE_LEVELS,info.profile.frameStyle)?info.profile.frameStyle:"classic";
     avatar.dataset.bagRing=Object.hasOwn(window.MafiaProgressionRules.STYLE_LEVELS,info.profile.ringStyle)?info.profile.ringStyle:avatar.dataset.frameStyle;
-    const validPhoto=typeof photo==="string"&&photo.startsWith("data:image/jpeg;base64,");
+    const validPhoto=typeof photo==="string"&&/^data:image\/(jpeg|webp);base64,/.test(photo);
     if(royal||validPhoto){
       const image=royalNode("img","aq-royal-visitor-avatar");
       image.src=validPhoto?photo:"/svqpro-royal-cover-v2.png";

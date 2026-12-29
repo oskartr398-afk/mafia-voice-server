@@ -10,7 +10,7 @@
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("تعذر تحميل الصور. حاول مجدداً."));img.src=ASSET;});
   const w=img.naturalWidth/COLS,h=img.naturalHeight/ROWS,canvas=document.createElement("canvas");canvas.width=canvas.height=128;
   const d=Math.min(w,h),x=(index%COLS)*w+(w-d)/2,y=Math.floor(index/COLS)*h+(h-d)/2;
-  canvas.getContext("2d").drawImage(img,x,y,d,d,0,0,128,128);return canvas.toDataURL("image/jpeg",.82);
+  canvas.getContext("2d").drawImage(img,x,y,d,d,0,0,128,128);const webp=canvas.toDataURL("image/webp",.82);return webp.startsWith("data:image/webp;")?webp:canvas.toDataURL("image/jpeg",.82);
  }
  window.createAquaAvatarGallery=function({getProfile,saveAvatar,pickFile,toast}){
   const dialog=node("dialog",undefined,"aq-avatar-gallery");dialog.setAttribute("aria-label","اختيار الصورة الشخصية");

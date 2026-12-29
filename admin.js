@@ -5,7 +5,7 @@ const search=require("./public/search-rules");
 
 const OWNER_ID = resolvePublicId("AQ-SVQPRO");
 const ID_PATTERN = /^AQ-[0-9A-F]{8}$/;
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 function isOwner(profile) {
   return profile?.registered === true && profile.id === OWNER_ID && !profile.suspended;
 }
@@ -57,8 +57,8 @@ function installAdmin(api, { route, fail, limited, moderate }) {
   }));
   api.get("/admin/audit",route(async(req,res)=>{
     const page=/^\d{1,5}$/.test(String(req.query.page||""))?Number(req.query.page):0;limited("admin-audit:"+OWNER_ID,60,60000);
-    const result=await pool.query("SELECT id::text,actor_id,target_ref,action,before_state,after_state,created_at FROM aqua_audit_log ORDER BY id DESC LIMIT 51 OFFSET $1",[page*50]);
-    res.json({entries:result.rows.slice(0,50).map(r=>({...r,actor_id:publicIdFor(r.actor_id),target_ref:publicIdFor(r.target_ref)})),page,hasMore:result.rows.length>50});
+    const result=await pool.query("SELECT id::text,actor_id,target_ref,action,before_state,after_state,created_at FROM aqua_audit_log ORDER BY id DESC LIMIT 21 OFFSET $1",[page*20]);
+    res.json({entries:result.rows.slice(0,20).map(r=>({...r,actor_id:publicIdFor(r.actor_id),target_ref:publicIdFor(r.target_ref)})),page,hasMore:result.rows.length>20});
   }));
   api.post("/admin/players/:id/moderate", route(async (req, res) => {
     limited("admin-write:" + OWNER_ID, 60, 60000);

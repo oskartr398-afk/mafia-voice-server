@@ -56,7 +56,9 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const avatar=rows[0]?.avatar_jpeg;
     if(!avatar){if(publicIdFor(id)==="AQ-SVQPRO")return res.redirect(302,"/svqpro-royal-cover-v2.png");return res.sendStatus(204);}
     res.set("Cache-Control","private, max-age=60");
-    res.type("jpeg").send(Buffer.from(avatar.slice("data:image/jpeg;base64,".length),"base64"));
+    const image=require("./avatar-format").decode(avatar);
+    if(!image)return res.sendStatus(204);
+    res.type(image.mime).send(image.bytes);
   }));
   api.get("/friends", route(async (req, res) => {
     const me = req.session.profile.id;
@@ -107,8 +109,8 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const { rows } = await pool.query(`SELECT id,sender_id AS sender,body,sent_at AS at FROM aqua_messages
       WHERE least(sender_id,recipient_id)=least($1::text,$2::text)
       AND greatest(sender_id,recipient_id)=greatest($1::text,$2::text)
-      AND ($3::bigint IS NULL OR id < $3) ORDER BY id DESC LIMIT 41`, [...ids, before || null]);
-    res.json({ hasMore: rows.length > 40, messages: rows.slice(0, 40).reverse().map(m => ({ ...m, body: maskChat(m.body) })) });
+      AND ($3::bigint IS NULL OR id < $3) ORDER BY id DESC LIMIT 21`, [...ids, before || null]);
+    res.json({ hasMore: rows.length > 20, messages: rows.slice(0, 20).reverse().map(m => ({ ...m, body: maskChat(m.body) })) });
   }));
   api.post("/messages/:id", route(async (req, res) => {
     const ids = participants(req);

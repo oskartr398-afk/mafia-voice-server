@@ -762,3 +762,27 @@ test("Mode eligibility and official two-leg roster, winner awards and private ch
  const lounge=(await sockets[3].next(state(r=>r.championLounge))).room;
  sockets[0].send("join_room",{roomId:lounge.id});await sockets[0].next(m=>m.type==="error");
 });
+
+test("World subscription sends only visible data and preserves legacy clients", {skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:30000},async t=>{
+  const server=await isolatedDatabase(t);
+  const a=await api(server.origin,"register",null,{name:"LoadSummary",password:"test-pass-123"});
+  const b=await api(server.origin,"register",null,{name:"LoadLegacy",password:"test-pass-123"});
+  const left=await connect(server.origin,a.cookie),right=await connect(server.origin,b.cookie);
+  t.after(()=>{left.ws.terminate();right.ws.terminate();});
+  left.send("world_join",{subscription:"summary"});
+  const first=await left.next(m=>m.type==="world_state");
+  assert.deepEqual(Object.keys(first.world),["onlineCount"]);
+  right.send("world_join",{});
+  const legacy=await right.next(m=>m.type==="world_state");
+  assert.ok(Array.isArray(legacy.world.messages));assert.ok(Array.isArray(legacy.world.publicRooms));
+  const count=await left.next(m=>m.type==="world_state"&&m.world.onlineCount===2);
+  assert.deepEqual(Object.keys(count.world),["onlineCount"]);
+  left.send("world_subscribe",{subscription:"chat"});
+  const chat=await left.next(m=>m.type==="world_state"&&Array.isArray(m.world.messages));
+  assert.equal(chat.world.publicRooms,undefined);
+  right.send("world_chat",{message:"Load test hello"});
+  await left.next(m=>m.type==="world_state"&&m.world.messages?.some(x=>x.message==="Load test hello"));
+  left.send("world_list");
+  const full=await left.next(m=>m.type==="world_state"&&Array.isArray(m.world.publicRooms));
+  assert.ok(Array.isArray(full.world.messages));
+});

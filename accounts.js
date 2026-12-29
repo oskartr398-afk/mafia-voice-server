@@ -47,15 +47,22 @@ function sessionHash(request) {
   const match = (request.headers.cookie || "").match(/(?:^|;\s*)mafia_session=([a-f0-9]{64})(?:;|$)/);
   return match ? crypto.createHash("sha256").update(match[1]).digest("hex") : null;
 }
-async function getSession(request) {
+async function getSession(request, {includeAvatar=false}={}) {
   const hash = sessionHash(request);
   if (!hash) return null;
   if (!pool) return null;
-  const { rows } = await pool.query(`SELECT ${fields}, s.expires_at FROM aqua_sessions s
-    JOIN aqua_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended AND p.delete_after IS NULL`, [hash]);
+  // Auth is always checked against PostgreSQL. Avoid reading the base64 photo
+  // except on the full profile endpoint, and fetch the current award in one query.
+  const selected=includeAvatar?fields:fields.replace(", p.avatar_jpeg AS avatar","");
+  const { rows } = await pool.query(`SELECT ${selected}, s.expires_at,
+    award.tournament_id AS award_id,award.title AS award_title,award.expires_at AS award_expires
+    FROM aqua_sessions s JOIN aqua_players p ON p.id=s.player_id
+    LEFT JOIN LATERAL (SELECT tournament_id,title,expires_at FROM aqua_tournament_awards
+      WHERE player_id=p.id AND expires_at>now() ORDER BY expires_at DESC LIMIT 1) award ON true
+    WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended AND p.delete_after IS NULL`, [hash]);
   if (!rows.length) return null;
-  const { expires_at, ...profile } = rows[0];
-  profile.tournamentAward=await require("./tournament").awardFor(pool,profile.id);
+  const { expires_at,award_id,award_title,award_expires,...profile } = rows[0];
+  profile.tournamentAward=award_id?{tournamentId:award_id,title:award_title,expiresAt:award_expires}:null;
   return { profile, expires: expires_at.getTime(), hash };
 }
 function options(req) {
@@ -125,7 +132,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
     next();
   }, (req,res,next)=>(req.path==="/profile/avatar"?avatarJson:smallJson)(req,res,next));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
-  api.use((req, res, next) => getSession(req).then(session => { req.session = session; next(); }, next));
+  api.use((req, res, next) => getSession(req,{includeAvatar:req.path==="/me"}).then(session => { req.session = session; next(); }, next));
   function profileResult(profile) {
     if(!profile)return {profile:null,roomId:null};
     const cosmetics=cosmeticsFor(profile);
@@ -258,10 +265,8 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch }) {
   api.post("/profile/avatar", route(async(req,res)=>{
     limited("avatar:"+req.session.profile.id,10,600000);
     const avatar=req.body?.avatar;
-    if(typeof avatar!=="string"||avatar.length>65000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))fail(400,"اختر صورة شخصية صالحة.");
-    const encoded=avatar.slice("data:image/jpeg;base64,".length);
-    const bytes=Buffer.from(encoded,"base64");
-    if(bytes.length<100||bytes.toString("base64")!==encoded||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)fail(400,"الصورة غير صالحة.");
+    const image=require("./avatar-format").decode(avatar);
+    if(!image)fail(400,"اختر صورة شخصية صالحة.");
     const result=await pool.query("UPDATE aqua_players SET avatar_jpeg=$2 WHERE id=$1 AND login_name IS NOT NULL AND NOT suspended",[req.session.profile.id,avatar]);
     if(!result.rowCount)fail(401,"سجّل الدخول من جديد.");
     res.sendStatus(204);

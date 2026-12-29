@@ -36,6 +36,18 @@
     if (!ws || ws.readyState !== WebSocket.OPEN) return toast("الاتصال غير جاهز، حاول مرة ثانية.");
     ws.send(JSON.stringify({ type, roomId: room?.id || $("roomCode").value.trim(), ...data }));
   }
+  function currentWorldSubscription(){
+    if(document.hidden||!$("roomView").classList.contains("hidden"))return "summary";
+    const active=$("appDashboard").dataset.hubActive;
+    return active==="globalChatPage"?"chat":active==="roomsPage"?"rooms":"summary";
+  }
+  let lastSubscriptionSocket=null,lastWorldSubscription=null;
+  function updateWorldSubscription(){
+    const subscription=currentWorldSubscription();
+    if(ws?.readyState!==WebSocket.OPEN||(lastSubscriptionSocket===ws&&lastWorldSubscription===subscription))return;
+    send("world_subscribe",{subscription});lastSubscriptionSocket=ws;lastWorldSubscription=subscription;
+  }
+  document.addEventListener("visibilitychange",updateWorldSubscription);
   function connect() {
     return new Promise((resolve,reject) => {
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -45,9 +57,9 @@
         if (socket !== ws) { socket.close(); reject(new Error("تغيّرت الجلسة.")); return; }
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
         const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
-        if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName}));
+        if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName,subscription:currentWorldSubscription()}));
         ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));
-        clearInterval(pingTimer); pingTimer=setInterval(()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));},5000);
+        clearInterval(pingTimer); pingTimer=setInterval(()=>{if(!document.hidden&&ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"ping",clientSentAt:performance.now()}));},15000);
         social.reconnect();
         const savedRoom = room?.id || localStorage.getItem(roomKey());
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
@@ -103,7 +115,7 @@
   function scheduleReconnect(){
     clearTimeout(reconnectTimer);
     if(!currentProfile||ws?.readyState===WebSocket.OPEN)return;
-    reconnectTimer=setTimeout(()=>ensureConnection().catch(()=>scheduleReconnect()),reconnectDelay);
+    reconnectTimer=setTimeout(()=>ensureConnection().catch(()=>scheduleReconnect()),reconnectDelay+Math.floor(Math.random()*500));
     reconnectDelay=Math.min(reconnectDelay*2,8000);
   }
   async function ensureConnection() {
@@ -115,7 +127,7 @@
       try { await pending; } finally { if (connecting === pending) connecting = null; }
     } else await connecting;
   }
-  function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); }
+  function enterRoom() { $("appDashboard").classList.add("hidden"); $("welcomeView").classList.add("hidden"); $("homeView").classList.add("hidden"); $("roomView").classList.remove("hidden"); updateWorldSubscription(); }
   let remoteMuted=false;
   function showRoom() { enterRoom(); $("roomCodeLabel").textContent = room.id; }
   function updateArenaOnline(count) {
@@ -123,7 +135,7 @@
     $("arenaOnline").dataset.live = String(live);
     $("worldOnlineCount").textContent = live ? String(count) : "—";
   }
-  let latestPublicRooms=[];
+  let latestPublicRooms=[],lastWorldRoomsKey=null;
   function renderRoomDirectory(){
     const rooms=window.AquaSearch.rooms(latestPublicRooms,{language:$("roomLanguageFilter").value,seats:$("roomCapacityFilter").value,order:$("roomOrderFilter").value});
     $("worldRooms").innerHTML = rooms.length ? rooms.map(item =>
@@ -131,9 +143,13 @@
     ).join("") : '<div class="world-empty">لا توجد غرف مطابقة للاختيارات الحالية.</div>';
   }
   for(const id of ["roomLanguageFilter","roomCapacityFilter","roomOrderFilter"])$(id).addEventListener("change",renderRoomDirectory);
+  let lastWorldChatKey=null;
   function renderWorld(world) {
-    if(!world)return;updateArenaOnline(world.onlineCount);latestPublicRooms=world.publicRooms||[];renderRoomDirectory();
-    const messages = world.messages || [];
+    if(!world)return;updateArenaOnline(world.onlineCount);
+    if(Array.isArray(world.publicRooms)){const key=JSON.stringify(world.publicRooms);if(key!==lastWorldRoomsKey){latestPublicRooms=world.publicRooms;lastWorldRoomsKey=key;renderRoomDirectory();}}
+    if(!Array.isArray(world.messages))return;
+    const messages=world.messages, messageKey=JSON.stringify(messages);
+    if(messageKey===lastWorldChatKey)return;lastWorldChatKey=messageKey;
     $("worldChatMessages").innerHTML = messages.length ? messages.map(item =>
       '<div class="world-chat-line"><i class="aq-chat-avatar" aria-hidden="true">'+esc((item.name||"?").slice(0,1).toUpperCase())+(item.playerId?'<img alt="" loading="lazy" src="/api/players/'+encodeURIComponent(item.playerId)+'/avatar">':'')+'</i><div class="aq-chat-bubble '+(item.playerId==="AQ-0B4A5585"?"imperial-msg":"")+'"><b>'+esc(item.name)+'</b><span>'+esc(item.message)+'</span><time>'+new Date(item.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</time></div></div>'
     ).join("") : '<div class="world-empty">مرحباً بك في العالم! كن أول من يرسل رسالة.</div>';
@@ -446,7 +462,7 @@
       if(account!==playerId)return;
       const cv=document.createElement("canvas");cv.width=cv.height=128;const d=Math.min(img.width,img.height);
       cv.getContext("2d").drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,128,128);
-      await saveProfileAvatar(cv.toDataURL("image/jpeg",.8),account);
+      await saveProfileAvatar(cv.toDataURL("image/webp",.82).startsWith("data:image/webp;")?cv.toDataURL("image/webp",.82):cv.toDataURL("image/jpeg",.8),account);
     }catch(e){toast(e.message||"تعذّر حفظ الصورة.");}finally{URL.revokeObjectURL(url);}};
     img.onerror=()=>{URL.revokeObjectURL(url);toast("الصورة غير صالحة.");};img.src=url;
   };
@@ -1199,7 +1215,7 @@
     social.visit(target === "friendsPage");
     progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);window.AquaPact?.visit(target==="pactPage");window.AquaCity?.visit(target==="cityPage",detail);
     if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
-    if((target==="roomsPage"||target==="worldPlayPage")&&ws?.readyState===WebSocket.OPEN)send("world_list");
+    updateWorldSubscription();
     if(target==="worldPlayPage"||target==="pactPage"||target==="cityPage") $("appDashboard").scrollTop=0;
 
     hubEntry=hubSnapshot()||next;
