@@ -473,3 +473,129 @@ html[dir="ltr"] #appDashboard #worldPlayPage #arenaRolePicker .aq-training-role 
 @media(prefers-reduced-motion:reduce){
  #appDashboard #worldPlayPage #arenaSeatPicker .aq-training-seat[aria-pressed="true"]::after{animation:none!important}
 }
+
+/* Private invitation entry: compact, functional noir screen. Shared setup
+   modes (create/training) and gameplay keep their existing layout. */
+#homeView .aq-join-hero-sub,#homeView .aq-join-shortcuts{display:none}
+body:has(#homeView[data-setup-mode="join"]:not(.hidden)){
+ background:radial-gradient(ellipse at 75% 85%,#07283266,transparent 56%),linear-gradient(#031015,#040b0e 90%)!important;
+}
+body:has(#homeView[data-setup-mode="join"]:not(.hidden)) .ambient.a1,
+body:has(#homeView[data-setup-mode="join"]:not(.hidden)) .ambient.a2{opacity:.15!important;background:#087889!important}
+#homeView[data-setup-mode="join"]:not(.hidden){
+ --join-gold:conic-gradient(from var(--aq-gate-angle),#84603c,#dec18b 45deg,#fff0c0 65deg,#ab8650 95deg,#70522f 175deg,#f8d893 246deg,#84603c);
+ --join-cyan:conic-gradient(from var(--aq-gate-angle),#247685,#60f4f4 45deg,#e6ffff 65deg,#2cbbc8 100deg,#15556b 200deg,#48e6ee 252deg,#247685);
+ --join-cut:polygon(0 9px,9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px));
+ --join-cut-small:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px));
+ gap:9px!important;padding:8px 8px 14px!important;min-width:0;justify-content:flex-start!important;
+}
+#homeView[data-setup-mode="join"]>.aq-setup-hero{
+ position:relative!important;isolation:isolate;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center!important;
+ min-height:clamp(112px,33vw,165px)!important;gap:5px!important;padding:14px 13px!important;padding-inline-end:48%!important;
+ clip-path:var(--join-cut);border:0!important;border-radius:0!important;background:var(--join-gold)!important;overflow:hidden;
+}
+#homeView[data-setup-mode="join"]>.aq-setup-hero::before{
+ content:"";display:block!important;position:absolute;inset:1px;z-index:-1;clip-path:inherit;pointer-events:none;
+ background:linear-gradient(to left,#041318fa 5%,#041318d9 34%,#05151b50 59%,transparent 82%),url("/arena-art/join-invitation.webp") left center/cover no-repeat,#041318!important;
+}
+html[dir="ltr"] #homeView[data-setup-mode="join"]>.aq-setup-hero::before{transform:scaleX(-1)}
+#homeView[data-setup-mode="join"]>.aq-setup-hero #setupModeMark{display:none!important}
+#homeView[data-setup-mode="join"]>.aq-setup-hero h1{
+ max-width:100%;font-size:clamp(19px,5.6vw,27px)!important;color:#ffdfa2!important;text-shadow:0 2px 8px #000!important;line-height:1.3!important;text-align:start;overflow-wrap:normal;
+}
+#homeView[data-setup-mode="join"] .aq-join-hero-sub{
+ display:block;margin:3px 0 0!important;width:100%;font-size:clamp(10px,3.2vw,14px)!important;line-height:1.5!important;color:#cde2e8!important;text-shadow:0 1px 5px #000;
+}
+#homeView[data-setup-mode="join"]>.aq-setup-hero #backDashboardBtn{
+ position:absolute!important;inset:auto!important;inset-inline-end:7px!important;top:7px!important;width:32px!important;height:32px!important;min-height:32px!important;
+ border-radius:6px!important;background:#081a21d9!important;color:#f5d49a!important;border:1px solid #c9aa72!important;font-size:17px!important;z-index:2;
+}
+#homeView[data-setup-mode="join"]>.aq-essential-tools{
+ display:flex!important;align-items:center;justify-content:center;width:min(100%,460px);margin:0 auto!important;padding:0!important;
+}
+#homeView[data-setup-mode="join"]>.aq-essential-tools button{
+ position:relative;display:flex;gap:6px;align-items:center;justify-content:center;min-height:36px!important;width:100%;padding:6px!important;
+ border:1px solid #479ba8!important;border-radius:8px!important;background:linear-gradient(145deg,#122c37,#091923)!important;
+ color:#d4f2f5!important;font-size:12px!important;
+}
+#homeView[data-setup-mode="join"]>.entry-card{
+ position:relative;isolation:isolate;overflow:hidden;padding:13px 11px!important;clip-path:var(--join-cut);border:0!important;border-radius:0!important;
+ background:var(--join-gold)!important;box-shadow:none!important;
+}
+#homeView[data-setup-mode="join"]>.entry-card::before{
+ content:"";position:absolute;inset:1px;clip-path:inherit;z-index:-1;pointer-events:none;background:linear-gradient(140deg,#10232b,#071219 80%);
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel:not([hidden]){display:grid!important;gap:11px;min-width:0}
+#homeView[data-setup-mode="join"] #setupJoinPanel .aq-join-field{display:grid;gap:6px}
+#homeView[data-setup-mode="join"] #setupJoinPanel label{
+ display:flex!important;align-items:center;gap:6px;font-weight:800;font-size:13px!important;color:#f3d9a0!important;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel label [data-aq-icon]{font-size:17px;color:#eacb90}
+#homeView[data-setup-mode="join"] #setupJoinPanel .join-row,
+#homeView[data-setup-mode="join"] #setupJoinPanel .aq-room-password-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 55px;gap:6px!important;min-width:0;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel :is(#roomCode,#roomJoinPassword){
+ display:block;width:100%!important;min-width:0;min-height:44px!important;height:44px!important;margin:0!important;padding:6px!important;
+ border:1px solid #ba9b65!important;border-radius:7px!important;background:#05121a!important;color:#d8f9ff!important;
+ font:700 clamp(16px,4.6vw,22px)/1.25 Orbitron,'IBM Plex Sans Arabic',sans-serif!important;letter-spacing:.13em!important;text-align:center;box-shadow:inset 0 1px 7px #0007!important;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel :is(#roomCode,#roomJoinPassword):focus{
+ outline:none!important;border-color:#6cebf5!important;box-shadow:0 0 0 2px #6be0ed35!important;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel #roomJoinPassword[aria-invalid="true"]{border-color:#ff788e!important}
+#homeView[data-setup-mode="join"] #setupJoinPanel :is(.aq-join-input-action,.aq-room-password-toggle){
+ margin:0!important;min-width:0!important;min-height:44px!important;padding:5px 3px!important;border-radius:7px!important;border:1px solid #b99a62!important;
+ background:linear-gradient(145deg,#162a32,#091720)!important;color:#f4d59b!important;font-size:12px!important;
+ display:flex;gap:3px;align-items:center;justify-content:center;flex-wrap:wrap;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel .aq-join-input-action [data-aq-icon]{font-size:15px}
+#homeView[data-setup-mode="join"] #setupJoinPanel .aq-room-password{gap:6px;margin:0!important}
+#homeView[data-setup-mode="join"] #roomJoinPasswordHint{font-size:11px!important;line-height:1.5;color:#bcd0d7}
+#homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;
+ width:100%;min-height:46px!important;padding:9px!important;margin:3px 0 0!important;clip-path:var(--join-cut);
+ border:0!important;border-radius:0!important;background:var(--join-cyan)!important;box-shadow:none!important;color:#efffff!important;
+ font-size:16px!important;font-weight:850;text-shadow:0 1px 4px #001017;animation:aqGateRimOrbit 4.8s linear infinite;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn::before{
+ content:"";position:absolute;inset:1.6px;clip-path:inherit;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% -20%,#277e89aa,transparent 82%),linear-gradient(150deg,#133d49,#071e2b);
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn::after{
+ content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;background:linear-gradient(108deg,transparent 30%,#86f7ff40 50%,transparent 70%);
+ animation:aqGateButtonShine 6s ease-in-out infinite;
+}
+#homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn i{font-size:22px;line-height:.85;font-style:normal}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,460px);gap:7px;align-self:center;margin:0 auto;
+}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts button{
+ position:relative;isolation:isolate;overflow:hidden;clip-path:var(--join-cut-small);display:flex;align-items:center;justify-content:flex-start;gap:4px;
+ min-height:clamp(61px,17vw,86px);min-width:0;padding:7px!important;margin:0!important;
+ background:var(--join-gold)!important;color:#ffe0a5!important;border:0!important;border-radius:0!important;animation:aqGateRimOrbit 11s linear infinite;
+}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts button::before{
+ content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:linear-gradient(140deg,#142830,#061017);pointer-events:none;
+}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts img{
+ position:absolute;inset-block:1px;inset-inline-end:1px;width:49%;height:calc(100% - 2px);object-fit:cover;pointer-events:none;mask-image:linear-gradient(to right,#000 0%,#000 56%,transparent 100%);z-index:-1;
+}
+html[dir="ltr"] #homeView[data-setup-mode="join"] .aq-join-shortcuts img{mask-image:linear-gradient(to left,#000 0%,#000 56%,transparent 100%)}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts b{max-width:65%;text-align:start;font-weight:800;font-size:clamp(11px,3.4vw,15px);line-height:1.35;text-shadow:0 2px 6px #000}
+#homeView[data-setup-mode="join"] .aq-join-shortcuts i{font-size:16px;font-style:normal;color:#eacb8d}
+@media(max-width:345px){
+ #homeView[data-setup-mode="join"]>.aq-setup-hero{padding-inline-end:45%!important}
+ #homeView[data-setup-mode="join"] #setupJoinPanel .join-row,#homeView[data-setup-mode="join"] #setupJoinPanel .aq-room-password-row{grid-template-columns:minmax(0,1fr) 49px}
+}
+@media(prefers-reduced-motion:reduce){
+ #homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn,
+ #homeView[data-setup-mode="join"] #setupJoinPanel #joinBtn::after,
+ #homeView[data-setup-mode="join"] .aq-join-shortcuts button{animation:none!important}
+}
+
+#homeView[data-setup-mode="join"]>.aq-setup-hero::before{
+ inset:1px!important;-webkit-mask-image:none!important;mask-image:none!important;
+ opacity:1!important;filter:none!important;animation:none!important;
+}
+#homeView[data-setup-mode="join"]>.aq-setup-hero h1{-webkit-text-fill-color:#ffdfa2!important}

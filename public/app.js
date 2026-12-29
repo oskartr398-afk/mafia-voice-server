@@ -1104,6 +1104,18 @@
   $("trainingRestart").onclick=()=>send("training_restart");
   $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
   $("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("roomJoinPassword").focus();}});
+  $("joinPasteCode").addEventListener("click",async()=>{
+    const input=$("roomCode");
+    try{
+      if(!navigator.clipboard?.readText)throw Error("Clipboard unavailable");
+      const code=(await navigator.clipboard.readText()).trim().toUpperCase();
+      if($("homeView").classList.contains("hidden")||$("homeView").dataset.setupMode!=="join")return;
+      if(!/^[A-Z0-9-]{1,12}$/.test(code)){toast("انسخ رمز الغرفة فقط ثم اضغط لصق.");input.focus();return;}
+      input.value=code;input.focus();
+    }catch{if(!$("homeView").classList.contains("hidden")&&$("homeView").dataset.setupMode==="join"){input.focus();toast("اضغط مطولاً على حقل الرمز للصق من الحافظة.");}}
+  });
+  $("joinBrowseRooms").addEventListener("click",()=>{clearRoomPasswords();showHubDestination("roomsPage");});
+  $("joinCreateRoom").addEventListener("click",()=>{clearRoomPasswords();showRoomSetup("create");});
   $("joinBtn").addEventListener("click", async()=>{
     myName=$("playerName").value.trim()||"لاعب"; localStorage.setItem("mafiaAquaName",myName); localStorage.removeItem(roomKey());
     const code=$("roomCode").value.trim().toUpperCase();
