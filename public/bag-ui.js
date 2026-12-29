@@ -17,35 +17,44 @@
   const head=node("header",undefined,"aq-bag-head"),heading=node("h2",t("bag")),close=btn(t("close"),()=>{if(!busy)finish();},"aq-bag-close");head.append(heading,close);
   const tabs=node("div",undefined,"aq-bag-tabs");tabs.setAttribute("role","tablist");
   const tabButtons=new Map();
-  for(const key of keys){const b=btn("",()=>{if(!busy){category=key;render();}},"aq-bag-tab");b.setAttribute("role","tab");b.append(icon(icons[key]),node("b",t(key)),node("small","—"));tabs.append(b);tabButtons.set(key,b);}
+  for(const key of keys){const b=btn("",()=>{if(!busy){category=key;render();dialog.scrollTop=0;}},"aq-bag-tab");b.setAttribute("role","tab");b.append(icon(icons[key]),node("b",t(key)),node("small","—"));tabs.append(b);tabButtons.set(key,b);}
   const status=node("p","","aq-bag-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   const list=node("section",undefined,"aq-bag-grid");list.setAttribute("role","tabpanel");
   const special=node("section",undefined,"aq-bag-special");special.hidden=true;
-  const footer=node("footer",undefined,"aq-bag-footer"),levels=btn(t("all"),()=>{if(!busy){finish();navigate();}},"aq-bag-levels");
-  footer.append(levels);dialog.append(head,tabs,status,list,special,footer);document.body.append(dialog);
+  const toolbar=node("div",undefined,"aq-bag-toolbar");toolbar.append(head,tabs);dialog.append(toolbar,status,list,special);document.body.append(dialog);
   function valid(n){return n===epoch&&dialog.open&&getProfile()?.id===account;}
   function finish(){epoch++;busy=false;model=null;account=null;if(dialog.open)dialog.close();}
   dialog.addEventListener("cancel",e=>{e.preventDefault();if(!busy)finish();});
   async function api(path,body){const r=await fetch("/api/bag"+path,body===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||t("error"));return data;}
-  function preview(item){
-   const p=getProfile();if(!p||!dialog.open)return;
-   const cityEquipped={...p.city?.equipped};delete cityEquipped.entry;
-   if(item.source==="shop")cityEquipped.entry={...item,id:item.sku};
-   window.rankFX?.preview({...p,entry_style:item.style||p.entry_style||p.frame_style,cityEquipped,previewHost:dialog});
+  function portrait(art,item){
+   const p=getProfile()||{},pic=node("div",String(p.name||"A").slice(0,1).toUpperCase(),"aq-bag-portrait");
+   const img=node("img");img.alt="";img.decoding="async";img.loading="lazy";
+   img.src=typeof p.avatar==="string"&&/^data:image\/(jpeg|webp);base64,/.test(p.avatar)?p.avatar:p.id==="AQ-0B4A5585"?"/svqpro-royal-cover-v2.png":"/api/players/"+encodeURIComponent(p.id||"")+"/avatar";
+   img.onerror=()=>img.remove();pic.append(img);art.append(pic);
+   window.AquaCosmetics?.mount(pic,{frameStyle:item.style,ringStyle:item.style,id:p.id,showFrame:category==="frame",showRing:category==="ring"});
   }
   function card(item,selected,automatic=false){
-   const tile=node("article",undefined,"aq-bag-item");tile.dataset.selected=String(selected);tile.style.setProperty("--bag-item-color",item.color||colors[item.style]||colors.classic);
+   const tile=node("article",undefined,"aq-bag-item"+(automatic?" aq-bag-auto":""));tile.dataset.selected=String(selected);tile.dataset.tier=item.style||"classic";tile.dataset.category=category;tile.style.setProperty("--bag-item-color",item.color||colors[item.style]||colors.classic);
    const art=node("div",undefined,"aq-bag-art");art.dataset.kind=category;
-   if(item.source==="shop"&&item.sku){const img=node("img");img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";img.onerror=()=>{img.remove();art.append(icon(item.icon||icons[category]));};art.append(img);}
-   else art.append(icon(item.icon||icons[category]));
-   const name=node("strong",item.name),sub=node("small",automatic?(window.MafiaProgressionRules.STYLE_NAMES[item.style]||"—"):item.source==="shop"?t("owned"):t("earned")+" · "+item.level);
+   const styleName=window.MafiaProgressionRules.STYLE_NAMES[item.style]||item.name;
+   if(item.source==="shop"&&item.sku){const img=node("img");img.className="aq-bag-shop-art";img.alt="";img.loading="lazy";img.src="/shop/"+encodeURIComponent(item.sku)+".webp";img.onerror=()=>{img.remove();art.append(icon(item.icon||icons[category]));};art.append(img);}
+   else if(category==="frame"||category==="ring"){portrait(art,item);}
+   else if(category==="title"){
+    const plaque=node("span",styleName,"aq-bag-title-plate");window.AquaCosmetics?.title(plaque,item.style);art.append(plaque);
+   }else{
+    // A sealed entrance token identifies the earned item but never shows its full scene.
+    const token=node("span",undefined,"aq-bag-entry-token");token.dataset.cosmeticTitle=item.style||"classic";token.append(icon(item.icon||icons.entry));art.append(token);
+   }
+   const info=node("div",undefined,"aq-bag-info"),name=node("strong",item.name),sub=node("small",automatic?styleName:item.source==="shop"?t("owned"):t("earned")+" · "+item.level);
+   if(category!=="title"||automatic||item.source==="shop")info.append(name);
+   info.append(sub);
    const actions=node("div",undefined,"aq-bag-actions");
    const equip=btn(selected?"✓ "+t("active"):t("equip"),()=>void equipItem(item.id),"aq-bag-equip");equip.disabled=selected||busy;
-   actions.append(equip);if(category==="entry"){const b=btn(t("preview"),()=>preview(item),"aq-bag-preview");b.disabled=busy;actions.append(b);}
-   tile.append(art,name,sub,actions);return tile;
+   actions.append(equip);
+   tile.append(art,info,actions);return tile;
   }
   function render(){
-   heading.textContent=t("bag");close.textContent=t("close");close.disabled=busy;levels.textContent=t("all");levels.disabled=busy;
+   heading.textContent=t("bag");close.textContent=t("close");close.disabled=busy;
    for(const [key,b] of tabButtons){b.disabled=busy;b.setAttribute("aria-selected",String(key===category));b.querySelector("b").textContent=t(key);b.querySelector("small").textContent=model?.slots?.[key]?.items?.length??"—";}
    list.replaceChildren();special.hidden=true;
    const slot=model?.slots?.[category];if(!slot)return;

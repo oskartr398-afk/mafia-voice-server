@@ -40,7 +40,8 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   const demos=[],before=calls.length;
   c.window.rankFX={preview:p=>demos.push(p.frame_style)};
   for(const tile of styles)el("progressionPage").click({target:tile.children.at(-1).children.at(-1)});
-  assert.deepEqual(demos,Object.keys(rules.STYLE_LEVELS));
+  assert.deepEqual(demos,[]); // Entrance effects are deliberately never previewed.
+  assert.equal(styles.at(-1).children[0].dataset.aqIcon,"lock");
   assert.equal(calls.length,before);
   assert.equal(styles.at(-1).dataset.state,"locked");
   assert.equal(base.progress.style,"crimson");

@@ -292,7 +292,9 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const visitorRank=royalNode("span","aq-visitor-rank");
     window.rankFX.rankLabel(visitorRank,info.id,tier.style,tier.rank);
     tags.append(visitorRank);
-    if(!info.profile.city?.equipped?.title&&Object.hasOwn(window.MafiaProgressionRules.STYLE_NAMES,info.profile.titleStyle))tags.append(royalNode("span","aq-city-title-badge",window.MafiaProgressionRules.STYLE_NAMES[info.profile.titleStyle]));
+    if(!info.profile.city?.equipped?.title&&Object.hasOwn(window.MafiaProgressionRules.STYLE_NAMES,info.profile.titleStyle)){
+      const bagTitle=royalNode("span","aq-city-title-badge",window.MafiaProgressionRules.STYLE_NAMES[info.profile.titleStyle]);window.AquaCosmetics?.title(bagTitle,info.profile.titleStyle);tags.append(bagTitle);
+    }
     if(info.profile.family)tags.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
     if(info.profile.tournamentAward&&Date.parse(info.profile.tournamentAward.expiresAt)>Date.now()){
       avatar.classList.add("aq-champion-frame");
@@ -340,10 +342,6 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       add.onclick=async()=>{add.disabled=true;try{await request("friends/"+encodeURIComponent(info.id)+"/"+(info.relation==="incoming"?"accept":"request"),{});add.textContent=info.relation==="incoming"?"تم قبول الصداقة":"تم إرسال الطلب";if(active)loadFriends().catch(()=>{});}catch(e){add.disabled=false;notify(e.message);}};
       actionsBox.append(add);
     }
-    const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
-    demo.type="button";
-    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,entry_style:info.profile.entryStyle||avatar.dataset.frameStyle,ring_style:avatar.dataset.bagRing,title_style:info.profile.titleStyle,cityEquipped:info.profile.city?.equipped,previewHost:royalDialog});
-    actionsBox.append(demo);
     if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);actionsBox.append(report);}
     if(window.AquaEssential&&source!=="room"){const block=royalNode("button","aq-visitor-demo","حظر اللاعب");block.type="button";block.onclick=()=>{closeRoyalProfile();window.AquaEssential.openBlocks(info.publicId);};actionsBox.append(block);}
     const close=royalNode("button","aq-profile-visitor-close","إغلاق");close.type="button";close.onclick=()=>closeRoyalProfile();
@@ -351,7 +349,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     body.append(actionsBox);
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
-    window.rankFX.frame(avatar,avatar.dataset.bagRing,info.id);
+    window.rankFX.frame(avatar,avatar.dataset.bagRing,info.id,avatar.dataset.frameStyle,info.profile.city?.equipped?.frame?.id);
   }
   function setDirectoryTab(tab, focus=false) {
     directoryTab = tab === "requests" ? "requests" : "friends";

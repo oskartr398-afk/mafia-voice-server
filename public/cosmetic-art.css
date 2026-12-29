@@ -1,0 +1,50 @@
+/* One actual artwork per category, shared by the inventory and equipped appearance. */
+.aq-cosmetic-host{position:relative;isolation:isolate}
+.aq-cosmetic-layer{position:absolute!important;display:block!important;pointer-events:none!important;aspect-ratio:1;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);max-width:none!important;max-height:none!important;flex:none!important;inset-inline-end:auto!important;bottom:auto!important}
+.aq-cosmetic-frame{width:142%!important;height:142%!important;z-index:6;filter:drop-shadow(0 2px 2px #02080c8c)}
+.aq-cosmetic-ring{width:151%!important;height:151%!important;z-index:7;filter:drop-shadow(0 0 2px #91e8f526)}
+/* Do not obscure voting, camera visibility, eliminated or concealed seats. */
+#roomView #playersGrid .player-card.aq-cosmetic-host:not(.dead):not(.aq-seat-concealed){overflow:visible!important}
+#roomView #playersGrid .player-card>.aq-cosmetic-frame{width:124%!important;height:124%!important}
+#roomView #playersGrid .player-card>.aq-cosmetic-ring{width:134%!important;height:134%!important}
+#roomView #playersGrid .player-card:is(.dead,.aq-seat-concealed,.aq-seat-selected)>.aq-cosmetic-layer{display:none!important}
+#roomView #playersGrid .player-card:has(>.aq-cosmetic-ring)>.aq-rank-ring{visibility:hidden!important}
+#appDashboard #profilePage #eliteProfile .elite-avatar[data-cosmetic-frame]:not([data-cosmetic-frame=""]),body dialog.aq-player-visitor[open] .aq-player-portrait[data-cosmetic-frame]:not([data-cosmetic-frame=""]){border:1px solid #314e5b!important;box-shadow:none!important}
+#hubHomePage .aq-home-portrait[data-cosmetic-frame]:not([data-cosmetic-frame=""]){border:1px solid #385869!important;box-shadow:none!important}
+.aq-cosmetic-layer[data-asset$="founder.webp"]{filter:drop-shadow(0 2px 3px #26101988)}
+/* Actual title plates: distinct silhouettes/textures, not just the same colored icon. */
+[data-cosmetic-title]:not([data-cosmetic-title=""]){display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.35;padding:5px 12px;min-height:28px;position:relative;isolation:isolate;color:var(--title-ink,#f8dfab)!important;background:var(--title-background,#253039)!important;border:var(--title-border,1px solid #806b4c)!important;border-radius:var(--title-radius,7px)!important;clip-path:var(--title-shape,none);box-shadow:var(--title-shadow,none)!important;font-weight:750;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+[data-cosmetic-title=classic]{--title-ink:#ebcd9a;--title-background:linear-gradient(145deg,#443326,#21282c);--title-border:1px solid #ae8955;--title-radius:5px}
+[data-cosmetic-title=gold]{--title-ink:#fff0b3;--title-background:linear-gradient(110deg,#523713,#b18a3b 26%,#241b11 30% 70%,#b18a3b 74%,#523713);--title-border:2px double #e4bd60;--title-shape:polygon(8% 0,92% 0,100% 30%,100% 70%,92% 100%,8% 100%,0 70%,0 30%)}
+[data-cosmetic-title=aqua]{--title-ink:#c8fbff;--title-background:linear-gradient(135deg,#103f51,#17667b 36%,#0c2538 40% 70%,#1e667a);--title-border:1px solid #67eafa;--title-shape:polygon(10% 0,100% 0,90% 100%,0 100%)}
+[data-cosmetic-title=crimson]{--title-ink:#ffd0d2;--title-background:linear-gradient(135deg,#8e233d,#280e20 33% 68%,#9a2341);--title-border:1px solid #ff617e;--title-shape:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,8% 50%)}
+[data-cosmetic-title=titan]{--title-ink:#e3eaff;--title-background:repeating-linear-gradient(125deg,#293345 0 5px,#3c4866 5px 6px);--title-border:2px ridge #8c9fd2;--title-radius:2px}
+[data-cosmetic-title=inferno]{--title-ink:#fff1b8;--title-background:linear-gradient(0deg,#963b12,#2b1411 48%,#311819);--title-border:1px solid #ff9a43;--title-shape:polygon(0 100%,4% 31%,10% 7%,15% 33%,23% 0,85% 0,90% 31%,96% 10%,100% 100%)}
+[data-cosmetic-title=royal]{--title-ink:#f6d4ff;--title-background:radial-gradient(ellipse,#392654,#25162e);--title-border:3px double #c5a0e7;--title-radius:40% 12px 40% 12px}
+[data-cosmetic-title=dragon]{--title-ink:#bcffdf;--title-background:repeating-linear-gradient(45deg,#143a32 0 8px,#1a5e48 8px 9px);--title-border:1px solid #60d9a1;--title-shape:polygon(0 0,84% 0,100% 28%,89% 50%,100% 72%,84% 100%,0 100%,9% 50%)}
+[data-cosmetic-title=storm]{--title-ink:#def3ff;--title-background:linear-gradient(115deg,#4568c1,#122749 25%,#253b73 70%,#5784d6);--title-border:1px solid #94ceff;--title-shape:polygon(15% 0,100% 0,92% 41%,100% 53%,84% 100%,0 100%,10% 58%,0 45%)}
+[data-cosmetic-title=legendary]{--title-ink:#fff1be;--title-background:linear-gradient(110deg,#a87520,#362311 22%,#1e1520 50%,#362311 78%,#ae852c);--title-border:3px double #ffe398;--title-radius:5px;--title-shape:polygon(12% 0,88% 0,100% 45%,91% 100%,9% 100%,0 45%)}
+/* Entrance reveal is only used when a player actually arrives. Distinct stage motifs. */
+.aq-entrance[data-tier] .aq-crest:not(:has(.founder-spark))::after{content:"";position:absolute;z-index:0;pointer-events:none;inset:-12% 8%;background:var(--entry-art,radial-gradient(ellipse,#c29b5e66,transparent 70%));clip-path:var(--entry-mask,none);opacity:.85;animation:var(--entry-motion,aq-entry-unfold) 1.5s cubic-bezier(.2,.7,.2,1) both}
+.aq-entrance[data-tier=classic]{--entry-art:linear-gradient(90deg,transparent,#b38a4d66,transparent);--entry-mask:polygon(0 45%,100% 45%,100% 55%,0 55%);--entry-motion:aq-entry-unfold}
+.aq-entrance[data-tier=gold]{--entry-art:repeating-linear-gradient(90deg,#dcb55b00 0 12%,#f3ce7677 12% 14%,transparent 14% 19%);--entry-mask:polygon(0 85%,25% 20%,34% 0,66% 0,75% 20%,100% 85%,73% 60%,27% 60%);--entry-motion:aq-entry-rise}
+.aq-entrance[data-tier=aqua]{--entry-art:radial-gradient(ellipse,#45e5ffbb,transparent 66%),repeating-radial-gradient(ellipse,#53d6fb55 0 3px,transparent 4px 17px);--entry-mask:ellipse(48% 45%);--entry-motion:aq-entry-wave}
+.aq-entrance[data-tier=crimson]{--entry-art:linear-gradient(125deg,#ff576a,#4c0c2b 36%,transparent 40% 60%,#4c0c2b 66%,#ffb0b7);--entry-mask:polygon(0 8%,44% 44%,50% 20%,56% 44%,100% 8%,80% 53%,100% 92%,55% 60%,50% 80%,45% 60%,0 92%,20% 53%);--entry-motion:aq-entry-strike}
+.aq-entrance[data-tier=titan]{--entry-art:repeating-linear-gradient(90deg,#8196dc 0 8%,#243957 8% 11%,transparent 11% 20%);--entry-mask:polygon(0 30%,10% 8%,90% 8%,100% 30%,86% 80%,70% 100%,30% 100%,14% 80%);--entry-motion:aq-entry-mechanical}
+.aq-entrance[data-tier=inferno]{--entry-art:linear-gradient(0deg,transparent,#f03413 19%,#ffad34 55%,#fff3a3);--entry-mask:polygon(0 100%,7% 30%,13% 67%,24% 12%,25% 59%,39% 17%,42% 68%,50% 0,58% 68%,68% 17%,73% 59%,85% 12%,88% 67%,95% 30%,100% 100%);--entry-motion:aq-entry-flame}
+.aq-entrance[data-tier=royal]{--entry-art:repeating-radial-gradient(ellipse,#d39cff 0 2px,#512d8355 3px 9px,transparent 10px 16px);--entry-mask:polygon(0 50%,20% 12%,41% 12%,50% 0,59% 12%,80% 12%,100% 50%,80% 88%,59% 88%,50% 100%,41% 88%,20% 88%);--entry-motion:aq-entry-royal}
+.aq-entrance[data-tier=dragon]{--entry-art:repeating-linear-gradient(135deg,#21845b 0 4%,#3fffc1 4% 6%,#06472a 6% 11%);--entry-mask:polygon(0 12%,20% 0,24% 30%,40% 40%,50% 10%,60% 40%,76% 30%,80% 0,100% 12%,87% 42%,100% 90%,69% 65%,50% 100%,31% 65%,0 90%,13% 42%);--entry-motion:aq-entry-dragon}
+.aq-entrance[data-tier=storm]{--entry-art:linear-gradient(100deg,#2b83ff,#f0ffff,#2865d9,#efffff);--entry-mask:polygon(0 42%,28% 42%,22% 9%,55% 44%,49% 65%,78% 18%,74% 53%,100% 36%,79% 91%,83% 61%,52% 88%,44% 56%,38% 79%,18% 56%,0 64%);--entry-motion:aq-entry-storm}
+.aq-entrance[data-tier=legendary]{--entry-art:repeating-conic-gradient(from 0deg,#ffed9e 0deg 8deg,#a86e1e55 8deg 18deg,transparent 18deg 24deg);--entry-mask:ellipse(49% 48%);--entry-motion:aq-entry-crown}
+.aq-entrance.imperial-entry .aq-crest::after{display:none!important}
+@keyframes aq-entry-unfold{from{transform:scaleX(.02);opacity:0}to{transform:none;opacity:.7}}
+@keyframes aq-entry-rise{from{transform:translateY(40%);opacity:0}60%{transform:translateY(-5%);opacity:.95}to{transform:none;opacity:.8}}
+@keyframes aq-entry-wave{from{transform:scale(.2);opacity:0}60%{transform:scale(1.25);opacity:1}to{transform:none;opacity:.8}}
+@keyframes aq-entry-strike{from{transform:scaleX(1.6) skew(-25deg);opacity:0}35%{transform:scaleX(.9);opacity:1}to{transform:none;opacity:.85}}
+@keyframes aq-entry-mechanical{from{transform:scaleY(.08);opacity:0}65%{transform:scaleY(1.08);opacity:1}to{transform:none;opacity:.8}}
+@keyframes aq-entry-flame{from{transform:translateY(36%) scaleY(.2);opacity:0}to{transform:none;opacity:.85}}
+@keyframes aq-entry-royal{from{transform:rotate(-40deg) scale(.35);opacity:0}to{transform:none;opacity:.8}}
+@keyframes aq-entry-dragon{from{transform:rotate(15deg) scaleX(.05);opacity:0}60%{transform:scaleX(1.12);opacity:1}to{transform:none;opacity:.85}}
+@keyframes aq-entry-storm{0%,14%,31%{opacity:0;transform:skew(30deg)}20%,38%{opacity:1;transform:none}100%{opacity:.85;transform:none}}
+@keyframes aq-entry-crown{from{transform:rotate(-70deg) scale(.2);opacity:0}to{transform:none;opacity:.85}}
+@media(prefers-reduced-motion:reduce){.aq-entrance[data-tier] .aq-crest::after{animation:none!important}}

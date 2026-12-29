@@ -72,21 +72,18 @@
       for(const [attr,key] of [["frameStyle","frameStyle"],["cardStyle","cardStyle"],["entryStyle","entryStyle"]])preview.dataset[attr]=result.cosmetics[key]||progress.style;
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
       preview.querySelector(".aq-style-portrait span").dataset.aqIcon=marks[progress.style]||marks.classic;
-      preview.querySelector(".aq-style-preview-copy span").textContent="دخول "+arrivals[progress.style]+" · إطار وبطاقة متطابقان";
-      el("aqStyleLevel").textContent="عاين المستويات هنا. اختر العناصر التي اكتسبتها من حقيبتي.";
+      preview.querySelector(".aq-style-preview-copy span").textContent="مكافآت المستوى الحالي";
+      el("aqStyleLevel").textContent="تفتح المكافآت مع التقدم. جهّز ما اكتسبته من حقيبتي.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
         const unlocked=progress.level>=min,current=style===progress.style;
         const card=text("article","","aq-unlock-tile");card.dataset.tier=style;card.dataset.state=current?"active":unlocked?"unlocked":"locked";
-        const emblem=text("span","","aq-unlock-emblem");emblem.dataset.aqIcon=marks[style]||marks.classic;emblem.setAttribute("aria-hidden","true");
+        const emblem=text("span","","aq-unlock-emblem");emblem.dataset.aqIcon=unlocked?(marks[style]||marks.classic):"lock";emblem.setAttribute("aria-hidden","true");
         const details=text("div","","aq-unlock-info");
-        details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"),text("small","دخول "+arrivals[style],"aq-arrival-label"));
+        details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"));
         const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");
         const actions=text("div","","aq-preview-actions");
-        const demo=text("button","▶ معاينة","aq-tier-demo");
-        demo.type="button";demo.dataset.previewTier=style;
-        demo.setAttribute("aria-label","معاينة إطار ودخولية "+names[style]);
-        actions.append(badge,demo);
+        actions.append(badge);
         card.append(emblem,details,actions);milestones.append(card);
       }
     }
@@ -164,13 +161,6 @@
       finally{busy=false;if(active&&data)showRewards(data.rewards);}
     }
     page.addEventListener("click",e=>{
-      const demo=e.target.closest("[data-preview-tier]");
-      if(demo){
-        const tier=demo.dataset.previewTier,p=getProfile();
-        if(active&&p&&Object.prototype.hasOwnProperty.call(rules.STYLE_LEVELS,tier))
-          window.rankFX.preview({...p,frame_style:tier,entry_style:tier,ring_style:tier,cityEquipped:{}});
-        return;
-      }
       const b=e.target.closest("[data-progress-tab]");if(b){choose(b.dataset.progressTab);return;}
       const reward=e.target.closest("[data-claim-reward]");if(reward&&!reward.disabled)action(reward.dataset.claimReward);
     });

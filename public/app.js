@@ -414,7 +414,7 @@
     portrait.dataset.bagRing=safeStyle(currentProfile?.ring_style||currentProfile?.frame_style);
     const badge=$("profileBagTitle"),selectedTitle=currentProfile?.title_style;
     badge.hidden=!selectedTitle||!!currentProfile?.city?.equipped?.title;
-    badge.textContent=progressionRules.STYLE_NAMES[selectedTitle]||"";
+    badge.textContent=progressionRules.STYLE_NAMES[selectedTitle]||"";window.AquaCosmetics?.title(badge,badge.hidden?null:selectedTitle);
     window.rankFX.rankLabel($("eliteRank"),currentProfile?.id,progress.style,progress.rank);
     $("eliteProgress").style.width = progress.percent + "%";
     $("eliteWins").textContent = wins;
@@ -1383,7 +1383,7 @@
   for(const [id,attribute] of [["cityPage","data-city-view"],["communityPage","data-community-active"],["progressionPage","data-progress-active"]]){
     hubDetailsObserver.observe($(id),{attributes:true,attributeFilter:[attribute]});
   }
-  $("previewArrival").onclick=()=>window.rankFX.preview(currentProfile);
+
   const initialAccount = social.init();
   window.aqEnterFromCinema = async () => { await initialAccount; return social.resumeFromCinema(); };
   // Called by Android's system Back gesture/button. Never reload the WebView,
