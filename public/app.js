@@ -246,17 +246,17 @@
   ownerProfileBadgeText.textContent = "♛ ROYAL EDITION · VIP";
   ownerProfileBadge.append(ownerProfileBadgeText);
   ownerProfileBadge.hidden = true;
-  $("profileName").after(ownerProfileBadge);
+  $("eliteProfile").querySelector(".elite-kicker").after(ownerProfileBadge);
   function renderOwnerProfile(profile) {
     const isOwner = profile?.registered === true && profile.id === "AQ-0B4A5585" &&
       profile.publicId === "AQ-SVQPRO";
     const hasRoyalEdition = isOwner || (profile?.registered === true && profile.royal_vip === true);
     $("eliteProfile").classList.toggle("aq-royal-profile", hasRoyalEdition);
     ownerProfileBadge.hidden = !hasRoyalEdition;
-    $("eliteProfile").classList.toggle("imperial",isOwner);
+    $("eliteProfile").classList.toggle("aq-profile-founder",isOwner);
     $("profilePage").classList.toggle("founder-diamond",isOwner);
     $("profileName").classList.toggle("founder-name",isOwner);
-    $("eliteProfile").querySelector(".elite-kicker").textContent=isOwner?"FOUNDER #0001":"MAFIA DOSSIER";
+    $("eliteProfile").querySelector(".elite-kicker").hidden=!isOwner;
     ownerProfileBadgeText.textContent=isOwner?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP";
   }
   // This panel is only a UI convenience; the API verifies the authenticated owner separately.
@@ -291,7 +291,7 @@
     const button = document.createElement("button");
     button.type = "button"; button.className = "aq-admin-open";
     button.textContent = "⚙ لوحة إدارة اللاعبين"; button.hidden = true;
-    $("profilePage").append(button);
+    $("profilePage").querySelector(".aq-profile-footer").prepend(button);
     const dialog = document.createElement("dialog"); dialog.className = "aq-admin-dialog";
     dialog.dir = "rtl"; dialog.setAttribute("aria-label", "لوحة إدارة اللاعبين");
     dialog.innerHTML = '<header><h2>إدارة اللاعبين</h2><button type="button" data-admin-close>إغلاق</button></header><div class="aq-admin-counts"></div><form class="aq-admin-search"><input type="search" placeholder="البحث بالاسم أو الآيدي" maxlength="40" aria-label="بحث اللاعبين"><button type="submit">بحث</button></form><p class="aq-admin-status" aria-live="polite"></p><div class="aq-admin-list"></div><div class="aq-admin-paging"><button type="button" data-admin-prev>السابق</button><span data-admin-page></span><button type="button" data-admin-next>التالي</button></div>';
@@ -374,7 +374,11 @@
     $("eliteRate").textContent = wins + losses ? Math.round(100 * wins / (wins + losses)) + "%" : "—";
     $("profileName").textContent = currentProfile?.name || "لاعب";
     $("profileId").textContent = currentProfile?.publicId || playerId;
-    $("profileLevel").textContent = "المستوى " + level + " / 120 · " + xp.toLocaleString("en-US") + " XP" + (progress.maxed?" · MAX":" · متبقي "+progress.remaining.toLocaleString("en-US")+" XP");
+    $("profileLevel").textContent = "المستوى " + level;
+    $("profileXp").textContent = xp.toLocaleString("en-US") + " XP" + (progress.maxed?" · MAX":"");
+    $("profileRemaining").hidden = progress.maxed;
+    $("profileRemaining").textContent = progress.maxed?"":"متبقي "+progress.remaining.toLocaleString("en-US")+" XP";
+    $("eliteProgress").parentElement.setAttribute("aria-valuenow",String(progress.percent));
     const showLegacy = Boolean(legacyStats && (legacyStats.xp || legacyStats.wins || legacyStats.losses) && localStorage.getItem("mafiaLegacyOwner") === playerId);
     $("legacyStats").hidden = !showLegacy;
     if (showLegacy) $("legacyStats").textContent = "سجل هذا الجهاز قبل التحديث · " + (legacyStats.wins || 0) + " فوز · " + (legacyStats.losses || 0) + " خسارة · " + (legacyStats.xp || 0) + " XP";
@@ -1160,7 +1164,19 @@
 
     window.scrollTo({top:0,behavior:"instant"});
   }
+  function openRankProfile(node) {
+    const id=node?.dataset.profileId,sourcePage=$("appDashboard").dataset.hubActive;
+    if(!id||!currentProfile?.registered||!["communityPage","progressionPage"].includes(sourcePage))return;
+    if(id===(currentProfile.publicId||currentProfile.id))return showHubDestination("profilePage");
+    social.openPlayerProfile({id},{source:"rank",canOpen:()=>!$("appDashboard").classList.contains("hidden")&&$("appDashboard").dataset.hubActive===sourcePage}).catch(e=>toast(e.message));
+  }
+  $("appDashboard").addEventListener("keydown",event=>{
+    const rankRow=event.target.closest("[data-profile-id]");
+    if(rankRow&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openRankProfile(rankRow);}
+  });
   $("appDashboard").addEventListener("click",event=>{
+    const ranked=event.target.closest("[data-profile-id]");
+    if(ranked){openRankProfile(ranked);return;}
     const button=event.target.closest("[data-hub-page]");
     if(button){setHubPage(button.dataset.hubPage,button.dataset.cityTarget||button.dataset.communityTarget||button.dataset.progressTarget);return;}
   });

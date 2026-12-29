@@ -201,62 +201,84 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       image.alt="الصورة الشخصية";image.decoding="async";
       image.onerror=()=>image.remove();avatar.append(image);
     }
-    const body = royalNode("div", "aq-royal-visitor-body");
-    const title = royalNode("strong", "aq-royal-title"+(royal?" aq-royal-signature":""), info.name);
-    const id = royalNode("span", "aq-royal-visitor-id"+(royal?" aq-royal-signature":""), info.publicId);
-    const tier=window.MafiaProgressionRules.progressFor(xp),level=tier.level,rank=tier.rank;
-    const stats = royalNode("div", "aq-royal-visitor-stats");
-    for (const [label, value] of [["XP",xp],["انتصارات",wins],["خسائر",losses],["نسبة الفوز",wins+losses?Math.round(100*wins/(wins+losses))+"%":"—"]]) {
-      const cell = royalNode("div");
-      cell.append(royalNode("strong", "", value), royalNode("small", "", label));
+    // Both profile surfaces share the same compact identity, level and match-stat layout.
+    const body = royalNode("div", "aq-royal-visitor-body aq-compact-profile");
+    body.classList.toggle("aq-profile-founder",royal);
+    body.classList.toggle("aq-profile-vip",!royal&&info.profile.royalVip===true);
+    const head=royalNode("div","aq-profile-header aq-visitor-header");
+    const photoShell=royalNode("div","aq-profile-avatar-shell");
+    photoShell.append(avatar);
+    const identity=royalNode("div","aq-profile-identity");
+    const title=royalNode("strong","aq-royal-title"+(royal?" aq-royal-signature founder-name":""),info.name);
+    title.dir="auto";
+    identity.append(title);
+    if(royal)identity.append(royalNode("small","elite-kicker","FOUNDER #0001 · DEVELOPER"));
+    if(royal||info.profile.royalVip===true){
+      const tag=royalNode("span","aq-royal-visitor-tag");
+      tag.append(royalNode("span","aq-royal-signature",royal?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP"));
+      identity.append(tag);
+    }
+    const tier=window.MafiaProgressionRules.progressFor(xp),level=tier.level;
+    const tags=royalNode("div","aq-profile-tags");
+    const visitorRank=royalNode("span","aq-visitor-rank");
+    window.rankFX.rankLabel(visitorRank,info.id,tier.style,tier.rank);
+    tags.append(visitorRank);
+    if(info.profile.family)tags.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
+    if(info.profile.tournamentAward&&Date.parse(info.profile.tournamentAward.expiresAt)>Date.now()){
+      avatar.classList.add("aq-champion-frame");
+      tags.append(royalNode("span","aq-family-badge","♛ "+info.profile.tournamentAward.title));
+    }
+    identity.append(tags);
+    const copy=royalNode("button","aq-profile-id");
+    copy.type="button";copy.setAttribute("aria-label","نسخ معرّف اللاعب");copy.title="نسخ معرّف اللاعب";
+    const id=royalNode("span","aq-royal-visitor-id",info.publicId);id.dir="ltr";
+    const copyIcon=royalNode("span","aq-copy-icon");copyIcon.setAttribute("aria-hidden","true");
+    copy.append(id,copyIcon);
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(info.publicId);notify("تم نسخ معرّف اللاعب");}catch{notify(info.publicId);}};
+    identity.append(copy);
+    head.append(photoShell,identity);
+    body.append(head);
+    const details=royalNode("div","aq-profile-details");
+    const levelRow=royalNode("div","aq-profile-level");
+    levelRow.append(royalNode("strong","","المستوى "+level),royalNode("bdi","",Number(xp||0).toLocaleString("en-US")+" XP"+(tier.maxed?" · MAX":"")));
+    details.append(levelRow);
+    const progress=royalNode("div","aq-visitor-progress aq-profile-track"),fill=royalNode("i");
+    progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","التقدم نحو المستوى التالي");
+    progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");
+    progress.setAttribute("aria-valuenow",String(tier.percent));fill.style.width=tier.percent+"%";
+    progress.append(fill);details.append(progress);
+    if(!tier.maxed)details.append(royalNode("small","aq-profile-remaining","متبقي "+tier.remaining.toLocaleString("en-US")+" XP"));
+    const stats=royalNode("div","aq-royal-visitor-stats aq-profile-stats");
+    for(const [label,value] of [["انتصارات",wins],["خسائر",losses],["نسبة الفوز",wins+losses?Math.round(100*wins/(wins+losses))+"%":"—"]]){
+      const cell=royalNode("div");
+      cell.append(royalNode("strong","",value),royalNode("small","",label));
       stats.append(cell);
     }
-    if(royal){
-      title.classList.add("founder-name");
-      body.classList.add("imperial");
+    details.append(stats);
+    // The city helper mounts only public equipped cosmetics and public reputation.
+    if(window.AquaCity&&info.profile.city){
+      window.AquaCity.visitor(tags,avatar,info.profile.city);
+      const rep=tags.querySelector(".aq-city-rep-row");if(rep)details.append(rep);
     }
-    if(info.profile.tournamentAward&&Date.parse(info.profile.tournamentAward.expiresAt)>Date.now()){avatar.classList.add("aq-champion-frame");body.append(royalNode("span","aq-family-badge","♛ "+info.profile.tournamentAward.title));}
-    body.append(avatar);
-    if(royal)body.append(royalNode("small","founder-number","FOUNDER #0001"));
-    body.append(title);
-    if(royal || info.profile.royalVip===true){const tag=royalNode("span","aq-royal-visitor-tag");tag.append(royalNode("span","aq-royal-signature",royal?"♛ IMPERIAL EDITION · المؤسس":"♛ ROYAL EDITION · VIP"));body.append(tag);}
-    const visitorRank=royalNode("span","");
-    window.rankFX.rankLabel(visitorRank,info.id,tier.style,rank+" · المستوى "+level);
-    body.append(id,visitorRank);
+    body.append(details);
     if(window.AquaPact&&info.profile.pact){body.dataset.pactMark=String(info.profile.pact.markTier||0);body.append(window.AquaPact.visitor(info.profile.pact));}
-    if(window.AquaCity&&info.profile.city)window.AquaCity.visitor(body,avatar,info.profile.city);
-    if(info.profile.family)body.append(royalNode("span","aq-family-badge",info.profile.family.emblem+" "+info.profile.family.name));
-    if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);body.append(report);}
-    if(window.AquaEssential&&source!=="room"){const block=royalNode("button","aq-visitor-demo","حظر اللاعب");block.type="button";block.onclick=()=>{closeRoyalProfile();window.AquaEssential.openBlocks(info.publicId);};body.append(block);}
-    if(royal && tier.style==="legendary")body.append(royalNode("span","","المستوى "+level));
-    const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
-    demo.type="button";
-    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,cityEquipped:info.profile.city?.equipped,previewHost:royalDialog});
-    body.append(demo);
-    if(!royal){
-      const progress=royalNode("div","aq-visitor-progress"), fill=royalNode("i");
-      const amount=tier.percent;
-      progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","التقدم نحو المستوى التالي");
-      progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");
-      progress.setAttribute("aria-valuenow",String(amount));fill.style.width=amount+"%";
-      progress.append(fill);body.append(progress);
-    }
-    body.append(stats);
+    const actionsBox=royalNode("div","aq-profile-visitor-actions");
     const relation=royalNode("span","aq-player-relation",{friend:"صديق",outgoing:"طلب الصداقة مرسل",incoming:"طلب صداقة وارد",none:""}[info.relation]||"");
-    if(info.relation!=="none")body.append(relation);
+    if(info.relation!=="none")actionsBox.append(relation);
     if(info.relation==="none"||info.relation==="incoming"){
       const add=royalNode("button","aq-player-add",info.relation==="incoming"?"قبول الصداقة":"إضافة صديق");add.type="button";
       add.onclick=async()=>{add.disabled=true;try{await request("friends/"+encodeURIComponent(info.id)+"/"+(info.relation==="incoming"?"accept":"request"),{});add.textContent=info.relation==="incoming"?"تم قبول الصداقة":"تم إرسال الطلب";if(active)loadFriends().catch(()=>{});}catch(e){add.disabled=false;notify(e.message);}};
-      body.append(add);
+      actionsBox.append(add);
     }
-    const close = royalNode("button", "", "إغلاق"); close.type = "button";
-    close.onclick = ()=>closeRoyalProfile();
-    body.append(close);
-    if(!royal){
-      const closeTop=royalNode("button","aq-visitor-close-top","×");closeTop.type="button";
-      closeTop.setAttribute("aria-label","إغلاق");closeTop.onclick=()=>closeRoyalProfile();
-      body.prepend(closeTop);
-    }
+    const demo=royalNode("button","aq-visitor-demo",royal?"▶ معاينة الدخولية":"▶ معاينة الدخولية · "+window.MafiaProgressionRules.STYLE_NAMES[avatar.dataset.frameStyle]);
+    demo.type="button";
+    demo.onclick=()=>window.rankFX.preview({id:info.id,name:info.name,frame_style:avatar.dataset.frameStyle,cityEquipped:info.profile.city?.equipped,previewHost:royalDialog});
+    actionsBox.append(demo);
+    if(window.AquaCommunity){const report=royalNode("button","aq-visitor-demo","⚑ إبلاغ عن اللاعب");report.type="button";report.onclick=()=>window.AquaCommunity.openReport(info.publicId,info.name);actionsBox.append(report);}
+    if(window.AquaEssential&&source!=="room"){const block=royalNode("button","aq-visitor-demo","حظر اللاعب");block.type="button";block.onclick=()=>{closeRoyalProfile();window.AquaEssential.openBlocks(info.publicId);};actionsBox.append(block);}
+    const close=royalNode("button","aq-profile-visitor-close","إغلاق");close.type="button";close.onclick=()=>closeRoyalProfile();
+    actionsBox.append(close);
+    body.append(actionsBox);
     royalDialog.replaceChildren(body);
     if (!royalDialog.open) royalDialog.showModal();
     window.rankFX.frame(avatar,avatar.dataset.frameStyle,info.id);

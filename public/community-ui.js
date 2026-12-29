@@ -147,7 +147,7 @@ function seasonRender(){
  const podium=node("section",undefined,"aq-season-podium");podium.setAttribute("aria-label","أفضل ثلاثة لاعبين في الموسم");
  for(const rank of [2,1,3]){
   const p=leaders.find(x=>x.rank===rank);
-  const tile=node("article",undefined,"aq-season-podium-tile");tile.dataset.rank=String(rank);
+  const tile=node("article",undefined,"aq-season-podium-tile");tile.dataset.rank=String(rank);if(p?.publicId){tile.dataset.profileId=p.publicId;tile.tabIndex=0;tile.setAttribute("role","button");tile.setAttribute("aria-label","عرض الملف الشخصي: "+p.name);}
   const medallion=node("div",undefined,"aq-season-medallion");
   if(rank===1){const crown=node("span","♛","aq-season-crown");crown.setAttribute("aria-hidden","true");medallion.append(crown);}
   medallion.append(seasonAvatar(p));tile.append(medallion);
@@ -168,7 +168,7 @@ function seasonRender(){
  const heading=node("div",undefined,"aq-season-table-head");heading.append(node("span","#"),node("span","اللاعب"),node("span","النقاط"));rankings.append(heading);
  if(!leaders.length)rankings.append(node("p","لم تبدأ المنافسة بعد. العب مباراة حقيقية لتدخل الترتيب.","aq-season-empty"));
  for(const p of leaders){
-  const row=node("article",undefined,"aq-season-row"+(p.self?" aq-season-row-self":""));row.dataset.rank=String(p.rank);
+  const row=node("article",undefined,"aq-season-row"+(p.self?" aq-season-row-self":""));row.dataset.rank=String(p.rank);if(p.publicId){row.dataset.profileId=p.publicId;row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label","عرض الملف الشخصي: "+p.name);}
   const no=node("strong",String(p.rank),"aq-season-rank-number");
   const person=node("div",undefined,"aq-season-player");person.append(seasonAvatar(p));
   const name=node("div",undefined,"aq-season-player-copy");name.append(node("b",p.name),node("small",p.wins+" انتصار"+(p.self?" · أنت":"")));person.append(name);

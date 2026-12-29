@@ -107,7 +107,7 @@
       personal.append(worldAvatar(mine||profile),info,text("b","مستوى "+(mine?.level??rules.levelOf(profile?.xp)),"aq-world-level"));rank.append(personal);
       const podium=text("section","","aq-season-podium");podium.setAttribute("aria-label","أفضل ثلاثة لاعبين عالمياً");
       for(const n of [2,1,3]){
-        const p=leaders.find(r=>r.rank===n),tile=text("article","","aq-season-podium-tile");tile.dataset.rank=String(n);
+        const p=leaders.find(r=>r.rank===n),tile=text("article","","aq-season-podium-tile");tile.dataset.rank=String(n);if(p?.publicId){tile.dataset.profileId=p.publicId;tile.tabIndex=0;tile.setAttribute("role","button");tile.setAttribute("aria-label","عرض الملف الشخصي: "+p.name);}
         const medal=text("div","","aq-season-medallion");if(n===1){const crown=text("span","♛","aq-season-crown");crown.setAttribute("aria-hidden","true");medal.append(crown);}medal.append(worldAvatar(p));
         const plate=text("div","","aq-season-podium-plate");plate.append(text("b",p?.name||"—"),text("small",p?number(p.wins)+" انتصار":"شاغر"));if(p)plate.append(text("small","المستوى "+(p.level??rules.levelOf(p.xp))));
         tile.append(medal,plate,text("div",String(n),"aq-season-podium-base"));podium.append(tile);
@@ -117,7 +117,7 @@
       const head=text("div","","aq-season-table-head");head.append(text("span","#"),text("span","اللاعب"),text("span","المستوى"),text("span","الفوز"));table.append(head);
       if(!leaders.length)table.append(text("p","لا يوجد لاعبون مؤهلون بعد.","aq-season-empty"));
       for(const r of leaders){
-        const row=text("article","","aq-season-row"+(r.self?" aq-season-row-self":""));row.dataset.rank=String(r.rank);
+        const row=text("article","","aq-season-row"+(r.self?" aq-season-row-self":""));row.dataset.rank=String(r.rank);if(r.publicId){row.dataset.profileId=r.publicId;row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label","عرض الملف الشخصي: "+r.name);}
         const details=text("div","","aq-season-player");details.append(worldAvatar(r));const name=text("div","","aq-season-player-copy");name.append(text("b",r.name),text("small",rules.rankName(r.level??rules.levelOf(r.xp))+(r.self?" · أنت":"")));details.append(name);
         row.append(text("strong",String(r.rank),"aq-season-rank-number"),details,text("span",String(r.level??rules.levelOf(r.xp))),text("strong",number(r.wins),"aq-season-row-points"));table.append(row);
       }

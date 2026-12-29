@@ -20,7 +20,9 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  createLabel.append(createSelect);$("setupCreatePanel").prepend(createLabel);createSelect.onchange=()=>{privateMode=createSelect.value;};
  const adminBtn=button("إدارة البطولات الرسمية",()=>navigate("tournamentAdminPage"));adminBtn.hidden=true;
  const profilePrize=node("div",null,"aq-profile-tournament-prize");profilePrize.hidden=true;
- $("profilePage").querySelector(".hub-page-heading").after(adminBtn,profilePrize);
+ const adminTools=$("profilePage").querySelector(".aq-profile-admin-tools");
+ adminTools.append(adminBtn);
+ $("eliteProfile").after(profilePrize);
  function updateModes(){
   if(!unlocked(selected))selected="classic";if(!unlocked(privateMode))privateMode="classic";
   for(const [m,{b,lock}] of modeButtons){
@@ -111,7 +113,7 @@ window.createAquaModes=function({getProfile,getRoom,send,ensureConnection,naviga
  }
  async function join(type,tournamentId){if(getRoom())return toast("غادر الغرفة الحالية أولاً.");try{await ensureConnection();send(type,{tournamentId});}catch(e){toast(e.message);}}
  function profile(p){
-  updateModes();adminBtn.hidden=!owner();const award=p?.tournamentAward,has=activeAward(award);
+  updateModes();adminBtn.hidden=!owner();adminTools.hidden=!owner();const award=p?.tournamentAward,has=activeAward(award);
   document.querySelector(".elite-avatar")?.classList.toggle("aq-champion-frame",has);profilePrize.hidden=!has;
   if(has)profilePrize.replaceChildren(prizeCard(award));else profilePrize.replaceChildren();
  }

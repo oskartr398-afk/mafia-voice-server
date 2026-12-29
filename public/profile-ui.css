@@ -1,0 +1,178 @@
+/* Compact personal and public player dossiers — the same layout, distinct earned cosmetics.
+   Loaded after legacy profile themes; no changes to room entrances or account permissions. */
+.aq-compact-profile {
+  --profile-line:#a98d5e85;
+  --profile-gold:#eed4a0;
+  --profile-muted:#b2c1ca;
+  --profile-surface:#0e1923;
+  --profile-aqua:#a3e7ef;
+  color:#edf3f4;
+  min-width:0;
+}
+#appDashboard #profilePage {gap:8px!important;min-width:0}
+#appDashboard #profilePage #eliteProfile {
+  flex:0 0 auto;width:100%;margin:0!important;padding:0!important;box-sizing:border-box;
+  border:1px solid var(--profile-line)!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#14232e,#0a141d 66%)!important;
+  box-shadow:inset 0 1px #ffffff08!important;overflow:hidden;isolation:isolate
+}
+#appDashboard #profilePage #eliteProfile::before,#appDashboard #profilePage #eliteProfile::after {display:none!important}
+#appDashboard #profilePage #eliteProfile.aq-profile-founder {border-color:#c8a76d!important;background:linear-gradient(145deg,#17242d,#0a141d 68%)!important}
+#appDashboard #profilePage #eliteProfile[data-pact-mark="15"] {background:linear-gradient(145deg,#32202d,#0a141d 68%)!important}
+#appDashboard #profilePage #eliteProfile[data-pact-mark="25"] {border-color:#eed39b!important;box-shadow:0 0 13px #eac35e35!important}
+.aq-compact-profile [hidden], #appDashboard #profilePage .aq-profile-admin-tools[hidden] {display:none!important}
+.aq-compact-profile .aq-profile-header {
+  display:grid;grid-template-columns:clamp(75px,23vw,98px) minmax(0,1fr);
+  align-items:center;gap:13px;padding:13px 12px 12px;
+  min-width:0;position:relative;isolation:isolate;
+  background:linear-gradient(110deg,#0e1b26b8,#0d1b27ed 65%),url('/cinema/city.webp') center 40%/cover no-repeat;
+}
+#appDashboard #profilePage #eliteProfile .elite-header {display:grid!important;grid-template-columns:clamp(75px,23vw,98px) minmax(0,1fr);gap:13px!important;padding:13px 12px 12px!important;min-width:0;text-align:start}
+#appDashboard #profilePage #eliteProfile .elite-header::before,#appDashboard #profilePage #eliteProfile .elite-header::after {display:none!important}
+.aq-profile-avatar-shell {position:relative;width:100%;aspect-ratio:1;min-width:0;align-self:center;display:grid;place-items:center;isolation:isolate}
+#appDashboard #profilePage #eliteProfile .elite-avatar, body dialog.aq-player-visitor[open] .aq-player-portrait {
+  position:relative;width:calc(100% - 8px)!important;height:auto!important;aspect-ratio:1;min-width:0!important;flex:none!important;
+  margin:0!important;display:grid;place-items:center;overflow:visible!important;border-radius:50%!important;
+  background:radial-gradient(circle at 40% 35%,#234351,#0c1924 75%)!important;
+  color:#d6edf1;font-size:30px
+}
+#appDashboard #profilePage #eliteProfile .elite-avatar>img,body dialog.aq-player-visitor[open] .aq-player-portrait>img {
+  position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;
+  border:0!important;border-radius:50%!important;box-shadow:none!important
+}
+#appDashboard #profilePage #eliteProfile .elite-avatar:not([data-frame-style]),#appDashboard #profilePage #eliteProfile .elite-avatar[data-frame-style="classic"],
+body dialog.aq-player-visitor[open] .aq-player-portrait[data-frame-style="classic"] {
+  border:2px solid #93bdc9!important;box-shadow:0 0 0 2px #263f4b!important
+}
+#appDashboard #profilePage #eliteProfile.aq-profile-founder .elite-avatar,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-player-portrait {
+  border:3px solid #e6c78a!important;box-shadow:0 0 0 2px #634829,0 0 0 4px #c2a06a,0 3px 12px #060b13bb!important;
+}
+.aq-profile-founder .aq-profile-avatar-shell::after {content:"";position:absolute;width:11px;height:11px;top:0;inset-inline-start:calc(50% - 5px);background:linear-gradient(145deg,#fa8b8a,#bb1631 50%,#700e22);transform:rotate(45deg);border:1px solid #e9c58c;z-index:7;pointer-events:none}
+#appDashboard #profilePage #eliteProfile.aq-profile-founder .elite-avatar>.aq-insignia,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-player-portrait>.aq-insignia {display:none!important}
+.aq-compact-profile .aq-profile-identity {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:0!important;min-width:0;width:100%;text-align:start}
+#appDashboard #profilePage #eliteProfile #profileName,body dialog.aq-player-visitor[open] .aq-royal-title {
+  display:block;max-width:100%;font-size:clamp(19px,5.7vw,26px);font-weight:800;line-height:1.2;
+  color:#f3e8cd;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;text-align:start;filter:none;text-shadow:none
+}
+#appDashboard #profilePage #eliteProfile.aq-profile-founder #profileName,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-royal-title {
+  font-family:Georgia,serif;letter-spacing:.6px;background-image:linear-gradient(105deg,#e85168,#ffebbd 45%,#f0c486 68%,#d1465b)!important;
+  background-size:280% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
+  animation:aqRoyalRedSweep 3.8s ease-in-out infinite alternate
+}
+.aq-compact-profile .elite-kicker {font:700 9px/1.25 Georgia,serif!important;color:#e1c494!important;letter-spacing:.7px!important;direction:ltr;white-space:normal;overflow-wrap:anywhere}
+#appDashboard #profilePage #eliteProfile .aq-royal-badge,body dialog.aq-player-visitor[open] .aq-royal-visitor-tag {
+  display:inline-flex;align-items:center;max-width:100%;min-width:0;justify-self:start;align-self:flex-start;
+  border:1px solid #ae915b83!important;border-radius:6px!important;background:#15242a!important;box-shadow:none!important;
+  color:#edcf96;font-size:9px!important;line-height:1.3;letter-spacing:0;padding:3px 6px!important;clip-path:none!important
+}
+#appDashboard #profilePage #eliteProfile .aq-royal-badge[hidden]{display:none!important}
+.aq-profile-tags {display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;min-width:0;max-width:100%}
+.aq-profile-tags:empty {display:none}
+#appDashboard #profilePage #eliteRank, .aq-compact-profile .aq-visitor-rank,.aq-compact-profile .aq-profile-tags .aq-family-badge,.aq-compact-profile .aq-profile-tags .aq-city-title-badge {
+  display:inline-flex;align-items:center;max-width:100%;min-width:0;gap:4px;padding:3px 6px!important;margin:0!important;
+  border:1px solid #8c79575f!important;border-radius:5px!important;background:#14242b!important;
+  font-size:10px!important;line-height:1.2;text-align:start;color:var(--profile-gold)!important;overflow-wrap:anywhere
+}
+#appDashboard #profilePage #eliteProfile.aq-profile-founder #eliteRank,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-visitor-rank {display:none!important}
+.aq-compact-profile .aq-profile-tags .aq-family-badge[hidden],.aq-compact-profile .aq-profile-tags .aq-city-title-badge[hidden]{display:none!important}
+.aq-compact-profile .aq-profile-tags .aq-family-badge-icon {font-size:12px}
+#appDashboard #profilePage #eliteProfile .aq-profile-id,body dialog.aq-player-visitor[open] .aq-profile-id {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;max-width:100%;width:max-content;
+  min-height:32px;padding:4px 8px!important;margin:1px 0 0;border:1px solid #7093a57d!important;border-radius:7px!important;
+  background:#0a1923!important;color:#d3e3e9!important;font:inherit;font-size:11px!important;box-shadow:none!important;cursor:pointer
+}
+#appDashboard #profilePage #profileId,body dialog.aq-player-visitor[open] .aq-profile-id .aq-royal-visitor-id {font:500 11px/1.2 system-ui,sans-serif;max-width:100%;overflow-wrap:anywhere;color:#d1e0e8!important;background:none!important;-webkit-text-fill-color:currentColor!important;filter:none!important;animation:none!important}
+.aq-copy-icon {width:14px;height:14px;flex:0 0 14px;position:relative;color:var(--profile-gold)}
+.aq-copy-icon::before,.aq-copy-icon::after {content:"";position:absolute;width:8px;height:10px;border:1px solid currentColor;border-radius:2px}
+.aq-copy-icon::before {top:0;left:3px}.aq-copy-icon::after {top:3px;left:0;background:#0a1923}
+#appDashboard #profilePage #eliteProfile .aq-profile-photo-button {
+  position:absolute;bottom:-4px;inset-inline-end:-3px;z-index:8;display:grid;place-items:center;min-width:0;
+  width:36px;height:36px;padding:0!important;border:1px solid #c9af7a!important;border-radius:50%!important;
+  background:#10242e!important;color:#d9e5e7;box-shadow:0 2px 5px #0009!important;cursor:pointer
+}
+.aq-camera-icon {display:block;width:17px;height:12px;border:1.6px solid #e8d3a6;border-radius:3px;position:relative}
+.aq-camera-icon::before{content:"";position:absolute;width:6px;height:6px;border:1.5px solid #e8d3a6;left:4px;top:1px;border-radius:50%}
+.aq-camera-icon::after{content:"";position:absolute;width:6px;height:3px;border:1px solid #e8d3a6;border-bottom:0;left:4px;top:-4px;border-radius:2px 2px 0 0;background:#10242e}
+.aq-compact-profile .aq-profile-details {padding:9px 12px 11px;display:grid;gap:7px;border-top:1px solid #bda47746;min-width:0;width:100%}
+.aq-profile-level {display:flex;align-items:baseline;justify-content:space-between;gap:7px;flex-wrap:wrap;min-width:0;color:var(--profile-gold)}
+.aq-profile-level strong {font-size:14px;line-height:1.2;font-weight:800}
+.aq-profile-level bdi {font-size:11px;color:var(--profile-muted);font-weight:500;direction:ltr}
+.aq-compact-profile .aq-profile-track {width:100%;height:5px!important;border:1px solid #779aa555!important;border-radius:9px!important;background:#1d3340!important;overflow:hidden;margin:0!important;box-shadow:none}
+.aq-compact-profile .aq-profile-track>i {display:block;height:100%;background:linear-gradient(90deg,#2399b2,#a2e8ee)!important;box-shadow:none!important;border-radius:9px;transition:width .3s}
+#appDashboard #profilePage #eliteProfile.aq-royal-profile .aq-profile-track>i,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-profile-track>i,body dialog.aq-player-visitor[open] .aq-profile-vip .aq-profile-track>i {background:linear-gradient(90deg,#a98449,#f3d99c)!important}
+.aq-profile-remaining {font-size:10px;color:var(--profile-muted);text-align:start;line-height:1.15}
+#appDashboard #profilePage #eliteProfile .aq-profile-stats,body dialog.aq-player-visitor[open] .aq-profile-stats {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0;width:100%;margin:2px 0 0!important}
+#appDashboard #profilePage #eliteProfile .aq-profile-stats>div,body dialog.aq-player-visitor[open] .aq-profile-stats>div {
+  display:grid;gap:2px;justify-items:center;align-content:center;text-align:center;min-width:0;min-height:47px;
+  padding:3px 3px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+#appDashboard #profilePage #eliteProfile .aq-profile-stats>div+div,body dialog.aq-player-visitor[open] .aq-profile-stats>div+div {border-inline-start:1px solid #b89a643d!important}
+#appDashboard #profilePage #eliteProfile .aq-profile-stats strong,body dialog.aq-player-visitor[open] .aq-profile-stats strong {color:var(--profile-gold)!important;font:700 clamp(20px,5.6vw,26px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+.aq-compact-profile .aq-profile-stats small,body dialog.aq-player-visitor[open] .aq-profile-stats small {color:var(--profile-muted)!important;font-size:11px;line-height:1.3}
+.aq-compact-profile .aq-city-reputation {margin:0!important}
+.aq-compact-profile .aq-city-rep-row {display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:0!important;min-width:0}
+.aq-compact-profile .aq-city-rep-row>span {min-height:26px;padding:3px 7px;font-size:11px;border-color:#5f9fa87c;border-radius:7px}
+.aq-compact-profile .legacy-stats {font-size:10px;color:var(--profile-muted);margin:0}
+#appDashboard #profilePage .aq-profile-resources {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:stretch}
+#appDashboard #profilePage .aq-profile-resources>.aq-pact-profile,#appDashboard #profilePage .aq-profile-resources>.aq-city-shortcut {
+  width:100%;min-width:0;min-height:66px;padding:8px!important;gap:6px;border-radius:11px!important;
+  background:linear-gradient(135deg,#142732,#0b1923)!important;border:1px solid #a98d5e80!important;box-shadow:none!important
+}
+#appDashboard #profilePage .aq-profile-resources :is(.aq-pact-profile-icon,[data-aq-icon="gift"]) {flex:0 0 30px;width:30px;height:30px;font-size:19px;border:1px solid #7199a57d;border-radius:7px;color:#a7e9ed;background:#0c1d27}
+#appDashboard #profilePage .aq-profile-resources b {font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+#appDashboard #profilePage .aq-profile-resources small {font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+#appDashboard #profilePage .aq-profile-resources .aq-city-shortcut>i {font-size:18px}
+#appDashboard #profilePage>.aq-audio-settings {border-radius:11px;padding:6px 10px}
+#appDashboard #profilePage .aq-audio-row {min-height:37px;font-size:12px}
+#appDashboard #profilePage .aq-profile-destinations {gap:7px}
+#appDashboard #profilePage .aq-profile-destinations button {min-height:46px;padding:6px 5px;font-size:12px;border-radius:10px;box-shadow:none;background:linear-gradient(145deg,#14242f,#0b1721)}
+#appDashboard #profilePage .aq-profile-destinations button span {font-size:19px}
+#appDashboard #profilePage .aq-profile-destinations b {min-width:0;overflow-wrap:anywhere}
+#appDashboard #profilePage .aq-profile-footer {display:flex;flex-wrap:wrap;gap:7px;align-items:stretch;margin:1px 0 0}
+#appDashboard #profilePage .aq-profile-footer button {min-height:42px;margin:0!important;padding:8px 10px;border:1px solid #b072746e;border-radius:9px;background:#2b1721;color:#efb7b2;font-size:12px;cursor:pointer}
+#appDashboard #profilePage .aq-profile-footer .aq-admin-open {flex:1 1 155px;width:auto;background:#132430;border-color:#c4a46c;color:#f4dca5;font-weight:750}
+#appDashboard #profilePage .aq-profile-footer .aq-profile-logout {flex:0 1 auto;text-decoration:none}
+#appDashboard #profilePage .aq-profile-admin-tools {display:grid;gap:7px}
+#appDashboard #profilePage .aq-profile-admin-tools button {min-height:40px;padding:7px 12px;border:1px solid #a98d5e80;border-radius:9px;background:#14232e;color:#efd6a0;font-size:12px}
+#appDashboard #profilePage .aq-profile-tournament-prize {margin:0!important}
+#appDashboard #profilePage :is(button,[role="button"]):focus-visible,body dialog.aq-player-visitor[open] button:focus-visible {outline:2px solid #a2e8ef;outline-offset:2px}
+ 
+/* Visiting any player: use the same compact card, never expose their private controls. */
+body dialog.aq-player-visitor[open],body dialog.aq-player-visitor:not(.aq-player-royal)[open] {
+  position:fixed;inset:0;margin:auto!important;width:min(94vw,460px)!important;max-width:94vw!important;height:fit-content!important;max-height:88dvh!important;
+  overflow:auto;padding:0!important;border:1px solid #b79a657f!important;border-radius:14px!important;background:#0b1721!important;
+  box-shadow:0 15px 38px #0009!important;color:#edf3f4
+}
+body dialog.aq-player-visitor[open].aq-player-royal {border-color:#cfad72!important}
+body dialog.aq-player-visitor[open] .aq-royal-visitor-body,body dialog.aq-player-visitor:not(.aq-player-royal)[open] .aq-royal-visitor-body {
+  width:100%;max-width:none;display:grid;justify-items:stretch;gap:0;padding:0!important;margin:0!important;background:#0b1721!important;
+  border:0!important;border-radius:13px;box-shadow:none!important;text-align:start;min-width:0;overflow:hidden
+}
+body dialog.aq-player-visitor[open] .aq-royal-visitor-body[data-pact-mark="15"] {background:linear-gradient(145deg,#302131,#0b1721)!important}
+body dialog.aq-player-visitor[open] .aq-royal-visitor-body[data-pact-mark="25"] {box-shadow:inset 0 0 0 1px #e7ca88!important}
+body dialog.aq-player-visitor[open] .aq-profile-header {min-height:100px}
+body dialog.aq-player-visitor[open] .aq-profile-details {padding-bottom:12px}
+body dialog.aq-player-visitor[open] .aq-pact-visitor {margin:0 12px 8px;width:auto;min-width:0;padding:8px 10px!important;min-height:56px;border-radius:9px!important}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 12px 12px;gap:7px;min-width:0;border-top:1px solid #b89a6433}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions button {
+  width:100%!important;min-width:0;max-width:100%;min-height:42px;margin:0!important;padding:7px 6px!important;
+  border:1px solid #a98d5e80!important;border-radius:9px!important;background:#152633!important;color:#ecd3a4!important;
+  font:inherit;font-size:12px!important;text-align:center;overflow-wrap:anywhere;cursor:pointer
+}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions .aq-player-relation {grid-column:1/-1;font-size:11px;color:#9cdfbc;text-align:center}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions :is(.aq-player-add,.aq-profile-visitor-close) {grid-column:1/-1}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions .aq-player-add {border-color:#74bfc9!important;background:#13333e!important;color:#d1fafb!important}
+body dialog.aq-player-visitor[open] .aq-profile-visitor-actions button:disabled {opacity:.55;cursor:default}
+@media(max-width:350px) {
+  #appDashboard #profilePage #eliteProfile .elite-header,.aq-compact-profile .aq-profile-header {grid-template-columns:70px minmax(0,1fr);gap:9px!important;padding-inline:9px!important}
+  #appDashboard #profilePage .aq-profile-resources {gap:5px}
+  #appDashboard #profilePage .aq-profile-resources>.aq-pact-profile,#appDashboard #profilePage .aq-profile-resources>.aq-city-shortcut {gap:5px;padding:7px 5px!important}
+  #appDashboard #profilePage .aq-profile-resources :is(.aq-pact-profile-icon,[data-aq-icon="gift"]) {flex-basis:26px;width:26px;height:26px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #appDashboard #profilePage #eliteProfile.aq-profile-founder #profileName,body dialog.aq-player-visitor[open] .aq-profile-founder .aq-royal-title {animation:none!important;background-position:50% 50%!important}
+  .aq-compact-profile .aq-profile-track>i {transition:none}
+}
+/* Rankings open the same public dossier; preserve the approved rank card layout. */
+#appDashboard [data-profile-id]{cursor:pointer;touch-action:manipulation}
+#appDashboard [data-profile-id]:focus-visible{outline:2px solid #9be9ef;outline-offset:2px}
