@@ -109,11 +109,11 @@ function completed(room,owner,stillEnded){
   try{
    const [s,cap]=await Promise.all([api("status"),p.status()]);
    if(plan.cancelled||inter!==plan||!stillEnded()||s.mode!=="live"&&!cap.debug||busy)return;
-   busy=true;acquired=true;
+   busy=true;acquired=true;plan.preparing=true;
    const prepared=await p.prepare({kind:"interstitial",live:s.mode==="live"});
    if(plan.cancelled||inter!==plan||!stillEnded()){if(prepared?.ok)await p.discard();return;}
    if(prepared?.ok)plan.ready=prepared;
-  }catch{}finally{if(acquired)busy=false;}
+  }catch{}finally{plan.preparing=false;if(acquired)busy=false;}
  })();
 }
 function afterLeave(room,owner,safe){
@@ -121,7 +121,7 @@ function afterLeave(room,owner,safe){
  if(!plan||!p)return;
  inter=null;plan.cancelled=true;
  if(!room||room.phase!=="ended"||room.training||room.official||room.championLounge||plan.owner!==owner?.id||plan.gameId!==room.gameId||!plan.ready||busy||!safe()){
-  if(plan.ready)void p.discard().catch(()=>{});return;
+  if(plan.ready||plan.preparing)void p.discard().catch(()=>{});return;
  }
  // Only an already-preloaded ad can show at this transition. Never wait on the next screen.
  busy=true;void p.show({id:plan.ready.id}).then(r=>{

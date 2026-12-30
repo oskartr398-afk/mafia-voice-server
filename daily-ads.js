@@ -37,7 +37,7 @@ function createVerifier({fetchImpl=globalThis.fetch,clock=Date.now}={}){
   attempted=clock();
   refreshing=(async()=>{
    try{
-    const response=await fetchImpl("https://gstatic.com/admob/reward/verifier-keys.json",{signal:AbortSignal.timeout(5000),redirect:"error"});
+    const response=await fetchImpl("https://www.gstatic.com/admob/reward/verifier-keys.json",{signal:AbortSignal.timeout(5000),redirect:"error"});
     if(!response.ok)throw unavailable();
     const list=(await response.json()).keys;
     if(!Array.isArray(list)||!list.length||list.length>64)throw unavailable();

@@ -13,7 +13,7 @@ test("daily stage amounts and Dubai day reset, no extra stage",()=>{
 test("Google verification signs the raw query, rejects tampering and duplicates",async()=>{
  const pair=crypto.generateKeyPairSync("ec",{namedCurve:"prime256v1"});
  let count=0;
- const verifier=a.createVerifier({fetchImpl:async()=>{count++;return {ok:true,json:async()=>({keys:[{keyId:123,pem:pair.publicKey.export({type:"spki",format:"pem"})}]})};}});
+ const verifier=a.createVerifier({fetchImpl:async(url,opts)=>{assert.equal(url,"https://www.gstatic.com/admob/reward/verifier-keys.json");assert.equal(opts.redirect,"error");count++;return {ok:true,json:async()=>({keys:[{keyId:123,pem:pair.publicKey.export({type:"spki",format:"pem"})}]})};}});
  const now=Date.now(),token="a".repeat(64),tx="b".repeat(32);
  const query=ts=>"ad_network=123&ad_unit="+config.rewardedId.split("/")[1]+"&custom_data="+token+"&reward_amount=1&reward_item=Aqua&timestamp="+ts+"&transaction_id="+tx;
  const sign=q=>"/api/ads/ssv?"+q+"&signature="+crypto.sign("sha256",Buffer.from(q),pair.privateKey).toString("base64url")+"&key_id=123";
@@ -65,4 +65,27 @@ test("ad coins fund personal cosmetics only; gifts use regular balance",()=>{
  assert.deepEqual(a.spendPlan(65,10,25,true),{ok:true,adCoins:0,regularCoins:25});
  assert.deepEqual(a.spendPlan(65,10,25,false),{ok:true,adCoins:10,regularCoins:15});
  assert.deepEqual(a.spendPlan(5,5,25,true),{ok:false,reason:"balance"});
+});
+test("Android bridge preserves API 23 support, real IDs and debug isolation",()=>{
+ const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),cp=require("node:child_process");
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),"aqua-ads-"));
+ try{
+  const java=path.join(root,"android/app/src/main/java/com/mafiaaqua/game");
+  fs.mkdirSync(java,{recursive:true});
+  fs.mkdirSync(path.join(root,"scripts/android"),{recursive:true});
+  for(const file of ["admob-config.json","scripts/android-ads.cjs","scripts/android/AquaAdsPlugin.java"])fs.copyFileSync(path.join(__dirname,"..",file),path.join(root,file));
+  fs.writeFileSync(path.join(java,"MainActivity.java"),"registerPlugin(AquaRefereePlugin.class);");
+  fs.writeFileSync(path.join(root,"android/app/src/main/AndroidManifest.xml"),'<manifest><application android:label="Aqua"></application></manifest>');
+  fs.writeFileSync(path.join(root,"android/app/build.gradle"),"dependencies {}");
+  for(let i=0;i<2;i++)cp.execFileSync(process.execPath,[path.join(root,"scripts/android-ads.cjs")]);
+  const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+  const gradle=read("android/app/build.gradle"),manifest=read("android/app/src/main/AndroidManifest.xml"),source=read("android/app/src/main/java/com/mafiaaqua/game/AquaAdsPlugin.java");
+  assert.equal((gradle.match(/play-services-ads:/g)||[]).length,1);
+  assert.match(gradle,/play-services-ads:25\.4\.0/);
+  assert.equal((manifest.match(/APPLICATION_ID/g)||[]).length,1);
+  assert.ok(manifest.includes(config.appId)&&source.includes(config.rewardedId)&&source.includes(config.interstitialId));
+  assert.match(source,/test\?TEST_REWARDED:REWARDED/);
+  assert.match(source,/test\?TEST_INTERSTITIAL:INTERSTITIAL/);
+  assert.match(source,/if\(!test\)reward\.setServerSideVerificationOptions/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
