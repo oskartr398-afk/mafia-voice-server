@@ -92,14 +92,16 @@
       const preview=el("aqStylePreview"),milestones=el("aqStyleMilestones");
       for(const [attr,key] of [["frameStyle","frameStyle"],["cardStyle","cardStyle"],["entryStyle","entryStyle"]])preview.dataset[attr]=result.cosmetics[key]||progress.style;
       el("aqStyleActive").textContent=names[progress.style]||names.classic;
-      preview.querySelector(".aq-style-portrait span").dataset.aqIcon=marks[progress.style]||marks.classic;
+      const portrait=preview.querySelector(".aq-style-portrait"),p=getProfile();
+      portrait.replaceChildren(window.AquaCosmetics.frameImage(document,{style:result.cosmetics.frameStyle||progress.style,id:p?.id,shopFrame:p?.city?.equipped?.frame?.id}));
       preview.querySelector(".aq-style-preview-copy span").textContent="مكافآت المستوى الحالي";
       el("aqStyleLevel").textContent="تفتح المكافآت مع التقدم. جهّز ما اكتسبته من حقيبتي.";
       milestones.replaceChildren();
       for(const [style,min] of Object.entries(result.styleLevels||rules.STYLE_LEVELS)){
         const unlocked=progress.level>=min,current=style===progress.style;
         const card=text("article","","aq-unlock-tile");card.dataset.tier=style;card.dataset.state=current?"active":unlocked?"unlocked":"locked";
-        const emblem=text("span","","aq-unlock-emblem");emblem.dataset.aqIcon=unlocked?(marks[style]||marks.classic):"lock";emblem.setAttribute("aria-hidden","true");
+        const emblem=text("span","","aq-unlock-emblem");emblem.setAttribute("aria-hidden","true");
+        emblem.append(window.AquaCosmetics.frameImage(document,{style,id:getProfile()?.id}));
         const details=text("div","","aq-unlock-info");
         details.append(text("b",names[style]||style),text("small","المستوى "+min+" · "+number(rules.xpForLevel(min))+" XP"));
         const badge=text("span",current?"✓ مُفعّل":unlocked?"✓ مفتوح":"🔒 مقفل","aq-unlock-status");

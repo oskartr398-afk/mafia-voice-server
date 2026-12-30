@@ -170,8 +170,9 @@ function studioPreview(){
  if(img.getAttribute("src"))photo.append(img);
  if(avatarChoice!==null){photo.replaceChildren();const preset=el("span",null,"aq-studio-preset");preset.style.backgroundPosition=(avatarChoice%3)*50+"% "+Math.floor(avatarChoice/3)*100/3+"%";photo.append(preset);}
  const selected=bag?.slots?.frame?.items.find(i=>i.id===selection);
- if(selected?.source==="shop")window.AquaCity?.frame(photo,selected.sku);
- else photo.dataset.frameStyle=selected?.style||bag?.slots?.frame?.autoStyle||"classic";
+ const style=selected?.style||bag?.slots?.frame?.autoStyle||profile?.frame_style||"classic";
+ const sku=selected?.source==="shop"?selected.sku:bag?null:profile?.city?.equipped?.frame?.id;
+ window.AquaCosmetics?.mountFrame(photo,{frameStyle:style,id:profile?.id,shopFrame:sku});
  box.append(photo,el("b",profile?.name||""));return box;
 }
 async function presetAvatar(index){
@@ -197,7 +198,7 @@ async function saveStudio(){
 function studioPage(){
  root.append(studioPreview());const tabs=el("div",null,"aq-social-tabs");
  for(const [key,name] of [["avatar",tr("الشخصيات","Characters")],["frame",tr("الإطارات","Frames")],["background",tr("الخلفيات","Backgrounds")]]){const b=button(name,()=>{studioTab=key;render();},"aq-social-tab");b.disabled=busy;b.setAttribute("aria-pressed",String(studioTab===key));tabs.append(b);}root.append(tabs);
- const grid=el("div",null,"aq-studio-grid");
+ const grid=el("div",null,"aq-studio-grid");grid.dataset.studioTab=studioTab;
  if(studioTab==="avatar"){
   for(let i=0;i<12;i++){const art=el("span",null,"aq-studio-preset");art.style.backgroundPosition=(i%3)*50+"% "+Math.floor(i/3)*100/3+"%";const item=button("",()=>{avatarChoice=i;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(avatarChoice===i));item.append(art,el("b",tr("شخصية ","Character ")+(i+1)));grid.append(item);}
   root.append(grid);const save=button(tr("حفظ صورة الشخصية","Save avatar"),saveStudio,"aq-social-action aq-social-wide");save.disabled=busy||avatarChoice===null;root.append(save);return;
@@ -206,8 +207,10 @@ function studioPage(){
   if(!bag){root.append(button(tr("تحميل الإطارات","Load frames"),getBag));return;}
   for(const i of [{id:"auto",style:bag.slots.frame.autoStyle,name:tr("تلقائي حسب المستوى","Automatic by level")},...bag.slots.frame.items]){
    const item=button("",()=>{selection=i.id;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(selection===i.id));
-   const icon=el("span",null,"aq-studio-frame");icon.dataset.frameStyle=i.style||"classic";if(i.sku)window.AquaCity?.frame(icon,i.sku);
-   icon.textContent="M";item.append(icon,el("b",i.name));grid.append(item);
+   item.dataset.frameChoice=i.id;
+   const visual=el("span",null,"aq-studio-frame-visual");
+   visual.append(window.AquaCosmetics.frameImage(document,{style:i.style,id:profile?.id,shopFrame:i.sku}));
+   item.append(visual,el("b",i.source==="shop"?(window.AquaCity?.labelItem({...i,id:i.sku})||i.name):i.name));grid.append(item);
   }
  }else{
   for(const [k,[ar,en,url]] of Object.entries(bg)){const item=button("",()=>{background=k;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(background===k));const img=el("img");img.src=url;img.alt="";item.append(img,el("b",tr(ar,en)));grid.append(item);}

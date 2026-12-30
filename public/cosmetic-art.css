@@ -48,3 +48,14 @@
 @keyframes aq-entry-storm{0%,14%,31%{opacity:0;transform:skew(30deg)}20%,38%{opacity:1;transform:none}100%{opacity:.85;transform:none}}
 @keyframes aq-entry-crown{from{transform:rotate(-70deg) scale(.2);opacity:0}to{transform:none;opacity:.85}}
 @media(prefers-reduced-motion:reduce){.aq-entrance[data-tier] .aq-crest::after{animation:none!important}}
+
+/* Identical market artwork in the shop, level rewards, bag, studio and player cards. */
+.aq-frame-preview-image{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;pointer-events:none;aspect-ratio:1}
+.aq-cosmetic-frame{width:136%!important;height:136%!important}
+.aq-cosmetic-frame-glow{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:136%!important;height:136%!important;max-width:none!important;max-height:none!important;z-index:6!important}
+.aq-cosmetic-host:not(.player-card)[data-cosmetic-frame]:not([data-cosmetic-frame=""]){border-color:transparent}
+#roomView #playersGrid .player-card>.aq-cosmetic-frame{width:120%!important;height:120%!important}
+#roomView #playersGrid .player-card:is(.dead,.aq-seat-concealed,.aq-seat-selected)>.aq-cosmetic-frame-glow{display:none!important}
+#roomView #playersGrid .player-card>.aq-cosmetic-frame{z-index:5!important}
+#appDashboard #progressionPage #aqStyleMilestones .aq-unlock-emblem:has(.aq-frame-preview-image),#appDashboard #progressionPage #aqStylePreview .aq-style-portrait:has(.aq-frame-preview-image){border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible}
+#appDashboard #progressionPage #aqStylePreview .aq-style-portrait:has(.aq-frame-preview-image){flex:0 0 64px;width:64px;height:64px}

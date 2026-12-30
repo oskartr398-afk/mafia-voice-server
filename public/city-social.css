@@ -62,3 +62,12 @@ html[dir=ltr] #cityPage .aq-social-room{background-image:linear-gradient(to righ
 #cityPage .aq-social-menu-card[data-department="radio"]{background-image:linear-gradient(#06141e55,#06141ee6),url("/city-art/news.webp")}
 #eliteProfile[data-studio-bg]:not([data-studio-bg="classic"]){background-image:linear-gradient(#06131c88,#06131ce8),var(--studio-bg)!important;background-size:cover!important;background-position:center!important}
 @media(prefers-reduced-motion:reduce){#cityPage .aq-social-action::after,#cityPage .aq-social-tab::after{animation:none!important}}
+
+/* Let the full metal silhouette breathe instead of clipping it inside a CSS circle. */
+#cityPage .aq-studio-preview{min-height:180px;padding:22px 12px;gap:14px}
+#cityPage .aq-studio-portrait{width:88px;height:88px;border:0!important;box-shadow:none!important;isolation:isolate}
+#cityPage .aq-studio-preview>b{margin-top:5px}
+#cityPage .aq-studio-grid[data-studio-tab="frame"] .aq-studio-item{padding:8px 5px 9px;gap:5px;align-content:start}
+#cityPage .aq-studio-frame-visual{display:grid;place-items:center;width:100%;max-width:108px;aspect-ratio:1;min-width:0;background:radial-gradient(ellipse,#25445250,transparent 70%)}
+#cityPage .aq-studio-frame-visual>.aq-frame-preview-image{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border:0;background:transparent;filter:drop-shadow(0 3px 4px #0008)}
+#cityPage .aq-studio-grid[data-studio-tab="frame"] .aq-studio-item>b{font-size:12px;line-height:1.4;overflow-wrap:anywhere;min-height:2.8em;display:grid;place-items:center}

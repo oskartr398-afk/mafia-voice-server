@@ -41,3 +41,5 @@ dialog.aq-bag-dialog[open]{position:fixed;inset:0;margin:auto;width:min(95vw,540
 @media(max-width:350px){dialog.aq-bag-dialog[open]{padding:8px}.aq-bag-grid{gap:6px}.aq-bag-tab{padding-inline:1px}.aq-bag-art{height:95px}.aq-bag-portrait{width:60px;height:60px}.aq-bag-auto{grid-template-columns:47px minmax(0,1fr) auto;gap:6px}.aq-bag-auto .aq-bag-art{width:47px}}
 
 @media(max-height:520px){dialog.aq-bag-dialog[open]{height:94dvh;max-height:94dvh}.aq-bag-toolbar{padding-bottom:5px}.aq-bag-tab{gap:1px;padding-block:3px}.aq-bag-head{padding-bottom:4px}}
+
+.aq-bag-auto .aq-bag-art[data-kind="frame"]>.aq-frame-preview-image{width:55px!important;max-width:100%;height:55px!important;object-fit:contain}

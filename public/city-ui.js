@@ -102,7 +102,7 @@ function markFrame(host,id){
  if(valid)host.style.setProperty("--city-frame",frameSpecs[valid].color);
  else host.style.removeProperty("--city-frame");return valid;
 }
-const asset=id=>Object.hasOwn(localItems,id)?"/shop/"+id+".webp":"";
+const asset=id=>isFrame(id)?window.AquaCosmetics.frameAsset("classic",null,id):Object.hasOwn(localItems,id)?"/shop/"+id+".webp":"";
 const localMissions={
  "day-play":["أكمل مباراتين","Complete two matches","İki maç tamamla","Terminer deux parties","Zwei Spiele beenden"],
  "day-win":["انتصر في مباراة","Win one match","Bir maç kazan","Gagner une partie","Ein Spiel gewinnen"],
@@ -134,13 +134,7 @@ function art(id,cls="aq-shop-art"){
 function frame(host,id){
  if(!host)return;
  const valid=markFrame(host,id);
- const old=host.querySelector(":scope > .aq-city-frame-art"),glow=host.querySelector(":scope > .aq-city-frame-glow");
- if(!valid){old?.remove();glow?.remove();return;}
- if(old?.dataset.sku===valid&&glow?.dataset.sku===valid)return;
- old?.remove();glow?.remove();
- const image=art(valid,"aq-city-frame-art"),light=frameGlow(valid);
- image.dataset.sku=valid;image.setAttribute("aria-hidden","true");light.dataset.sku=valid;
- image.addEventListener("error",()=>light.remove(),{once:true});host.append(image,light);
+ window.AquaCosmetics?.mountFrame(host,{shopFrame:valid,showFrame:!!valid});
 }
 // One transparent atlas contains the twelve original title emblems. The title itself
 // is real, localized text and never part of the image or positioned over the emblem.
@@ -175,18 +169,17 @@ function titleBadge(host,item){
 }
 function profile(p){
  window.AquaCitySocial?.updateProfile(p);
- if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;frame(document.querySelector(".elite-avatar"),"");frame(document.querySelector(".aq-home-portrait"),"");return;}
+ if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;return;}
  if(owner?.id!==p.id){generation++;writing=false;writeSerial++;model=null;closeShopDialog();stopWatch();}
  owner=p;paintCityPact();if(!p.city)return;
  wallet(p.city.coins);
  const title=$("cityProfileTitle"),rep=$("cityProfileReputation");
  title.hidden=!p.city.equipped?.title;titleBadge(title,p.city.equipped?.title);
- frame(document.querySelector(".elite-avatar"),p.city.equipped?.frame?.id);
- frame(document.querySelector(".aq-home-portrait"),p.city.equipped?.frame?.id);
+
  if(p.city.reputation){rep.hidden=false;rep.replaceChildren(reputation(p.city.reputation));}
 }
 function reputation(r){const row=el("div",undefined,"aq-city-rep-row");for(const [k,ic] of [["respect","shield"],["teamwork","families"]]){const b=el("span");b.append(icon(ic),el("small",w(k)),number(r?.[k]||0));row.append(b);}return row;}
-function visitor(body,avatar,city){const title=city.equipped?.title;if(title){const badge=el("span",undefined,"aq-city-title-badge");titleBadge(badge,title);body.append(badge);}frame(avatar,city.equipped?.frame?.id);body.append(reputation(city.reputation));}
+function visitor(body,avatar,city){const title=city.equipped?.title;if(title){const badge=el("span",undefined,"aq-city-title-badge");titleBadge(badge,title);body.append(badge);}body.append(reputation(city.reputation));}
 async function request(path,body){
  const options=body===undefined?{cache:"no-store",credentials:"same-origin"}:{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
  const r=await fetch("/api/city"+path,options),data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.error||"تعذر الاتصال");return data;
