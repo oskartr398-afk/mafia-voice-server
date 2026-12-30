@@ -238,6 +238,13 @@ async function initialize() {
         ref text NOT NULL, delta integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY(player_id,ref)
       );
+      CREATE TABLE IF NOT EXISTS aqua_ad_attempts (
+        token_hash text PRIMARY KEY, player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        day date NOT NULL, step smallint NOT NULL CHECK(step BETWEEN 1 AND 3),
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(), expires_at timestamptz NOT NULL,
+        released_at timestamptz, tx_id text UNIQUE
+      );
+      CREATE INDEX IF NOT EXISTS aqua_ad_attempts_player_day ON aqua_ad_attempts(player_id,day);
       CREATE TABLE IF NOT EXISTS aqua_city_inventory (
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
         sku text NOT NULL, acquired_at timestamptz NOT NULL DEFAULT now(),

@@ -312,6 +312,7 @@ function renderShop(){
   const b=btn(undefined,()=>{shopTab=cat;render();},"aq-shop-tab");b.setAttribute("role","tab");b.setAttribute("aria-selected",String(shopTab===cat));b.dataset.active=String(shopTab===cat);b.append(icon(ic),el("span",w(cat)));nav.append(b);
  }
  content.append(nav);
+ window.AquaAds?.mount(content,owner,load);
  const title=el("div",undefined,"aq-shop-section-title");title.append(el("h3",t(...shopNames[shopTab])),refreshButton());content.append(title);
  const items=model.items.filter(x=>x.type===shopTab),grid=el("div",undefined,"aq-shop-grid");grid.dataset.category=shopTab;grid.setAttribute("role","tabpanel");
  items.sort((a,b)=>a.price-b.price);
@@ -383,5 +384,6 @@ $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySele
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden&&!window.AquaCitySocial?.active()){if(watchId)refreshWatch();else if(!writing)load();}});
 window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,titleEmblem,frameGlow,markFrame,isFrame,isEntry,entryLook};
 })();
+
 
 

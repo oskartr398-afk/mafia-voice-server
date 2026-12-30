@@ -48,3 +48,6 @@ if (fs.existsSync(manifestTarget)) {
   if (manifest !== originalManifest) fs.writeFileSync(manifestTarget, manifest, "utf8");
 }
 console.log("Installed Mafia Aqua native startup overlay");
+
+
+if (fs.existsSync(path.join(__dirname,"android-ads.cjs"))) require("./android-ads.cjs");

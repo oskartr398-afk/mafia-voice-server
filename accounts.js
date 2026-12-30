@@ -121,7 +121,7 @@ async function issueSession(client, profile, oldHash, expectedPasswordHash) {
   } else fail(503, "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات.");
   return { token, profile };
 }
-function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor }) {
+function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, adsAllowed=()=>true }) {
   const api = express.Router();
   app.use("/api", api);
   const smallJson=express.json({limit:"8kb"}), avatarJson=express.json({limit:"80kb"});
@@ -132,6 +132,8 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor })
     next();
   }, (req,res,next)=>(req.path==="/profile/avatar"?avatarJson:smallJson)(req,res,next));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+  const dailyAds=require("./daily-ads");
+  dailyAds.installPublic(api,{database:pool,transact:transaction,notify});
   api.use((req, res, next) => getSession(req,{includeAvatar:req.path==="/me"}).then(session => { req.session = session; next(); }, next));
   function profileResult(profile) {
     if(!profile)return {profile:null,roomId:null};
@@ -275,6 +277,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor })
   require("./community").install(api,{route,fail,limited,notify});
   installPact(api,{route,fail,limited,notify});
   installCity(api,{route,fail,limited,notify,watch});
+  dailyAds.installPrivate(api,{database:pool,transact:transaction,route,fail,limited,allowed:adsAllowed});
   require("./bag").installBag(api,{route,fail,limited,notify});
   require("./support")(api, { route, fail, limited, notify });
   require("./admin")(api, { route, fail, limited, moderate, monitor });

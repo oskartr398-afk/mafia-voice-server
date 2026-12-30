@@ -503,6 +503,7 @@
     const isHost = room.hostId === playerId;
     $("roomView").dataset.phase=room.phase;
     gameFx.update(room);window.AquaCommunity?.summary(room);essential.roomState(room);
+    if(room.phase==="ended"){const finished=room.gameId;window.AquaAds?.completed(room,currentProfile,()=>room?.phase==="ended"&&room.gameId===finished&&!document.hidden);}
     if(room.phase==="lobby")roleRevealKey="";
     if(room.myRole&&room.phase!=="ended"){const key=room.id+"|"+room.myRole;if(key!==roleRevealKey){roleRevealKey=key;const card=$("roleCard");card.classList.remove("aq-role-reveal");void card.offsetWidth;card.classList.add("aq-role-reveal");}}
     const phaseNames = { lobby:"ردهة الانتظار", night:"الليل · الأدوار السرية", recap:room.nightReport?.kind==="ballot"?"نتيجة التصويت الحاسم":"شروق الشمس · نتائج الليلة", discussion:"النهار · النقاش", defense:"فرصة التبرير", day:room.ballotStage===3?"التصويت الحاسم":room.ballotStage===2?"إعادة التصويت":"التصويت الأول", ended:"انتهت اللعبة" };
@@ -1158,7 +1159,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{const destination=room?.official||room?.championLounge?"officialPage":room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;essential.roomState(null);window.AquaModes?.room(null);localStorage.removeItem(roomKey());showHubDestination(destination);});
+  $("leaveBtn").addEventListener("click",()=>{const departed=room,account=currentProfile;const destination=room?.official||room?.championLounge?"officialPage":room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;essential.roomState(null);window.AquaModes?.room(null);localStorage.removeItem(roomKey());showHubDestination(destination);window.AquaAds?.afterLeave(departed,account,()=>!room&&currentProfile?.id===account?.id&&!document.hidden&&!$("appDashboard").classList.contains("hidden")&&!document.querySelector("dialog[open]"));});
   $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));

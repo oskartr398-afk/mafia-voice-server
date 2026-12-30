@@ -21,7 +21,8 @@
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.2.1"
+      "tar": "8.2.2",
+      "minimatch": "11.0.25"
     }
   }
 }

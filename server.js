@@ -94,7 +94,8 @@ accounts.installApi(app, {
     for (const ws of wss.clients) if (ws.sessionHash === hash) ws.close(4001, "Session ended");
   },
   notify: notifyPlayer,
-  moderate: moderatePlayer,watch,monitor
+  moderate: moderatePlayer,watch,monitor,
+  adsAllowed:id=>![...rooms.values()].some(r=>r.phase!=="ended"&&r.players.some(p=>p.id===id&&!p.bot)) && !watch.blocked(id)
 });
 let healthProbe=null,healthProbeAt=0;
 function checkDatabase(){
@@ -1179,5 +1180,6 @@ async function start() {
   server.listen(port, () => {monitor.start();console.log("Mafia Aqua listening on " + server.address().port);});
 }
 start().catch(err => { console.error("Database startup", err.code || err.name); process.exit(1); });
+
 
 
