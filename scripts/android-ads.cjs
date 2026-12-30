@@ -23,6 +23,6 @@ if(!xml.includes("com.google.android.gms.ads.APPLICATION_ID")){
 }
 const gradle=path.join(root,"android/app/build.gradle");
 let build=fs.readFileSync(gradle,"utf8");
-if(!build.includes("com.google.android.gms:play-services-ads:"))build+="\n// Aqua AdMob + consent SDK\ndependencies {\n    implementation 'com.google.android.gms:play-services-ads:25.6.0'\n    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\n}\n";
+if(!build.includes("com.google.android.gms:play-services-ads:"))build+="\n// Aqua AdMob + consent SDK\ndependencies {\n    implementation 'com.google.android.gms:play-services-ads:25.4.0'\n    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\n}\n";
 fs.writeFileSync(gradle,build);
 console.log("Installed Aqua Ads native bridge (debug builds use only Google test units)");
