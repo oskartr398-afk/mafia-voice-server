@@ -407,7 +407,7 @@
   })();
   const supportPanel = createSupportPanel({getProfile:()=>currentProfile});
   function renderProfile() {
-    window.AquaPact?.profile(currentProfile);window.AquaCity?.profile(currentProfile);
+    window.AquaPact?.profile(currentProfile);window.AquaCity?.profile(currentProfile);window.AquaHome?.profile(currentProfile);
     renderOwnerProfile(currentProfile);
     window.rankFX.profile(currentProfile);window.AquaModes?.profile(currentProfile);
     ownerAdmin.sync();
