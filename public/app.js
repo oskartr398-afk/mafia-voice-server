@@ -1414,6 +1414,7 @@
   for(const event of ["pointerdown","keydown"])document.addEventListener(event,()=>{lastLobbyInteraction=Date.now();},{passive:true});
   setInterval(()=>{if(room?.phase==="lobby"&&mediaReady&&!document.hidden&&Date.now()-lastLobbyInteraction<120000)send("lobby_keepalive");},30000);
   const social = createAccountPanel({ enterGame, showWelcome, updateProfile, notify: toast });
+  window.AquaCitySocial?.configure({saveAvatar:saveProfileAvatar,refreshProfile:()=>social.refreshProfile()});
   const progression=window.createProgressionPanel({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast});
   const bag=window.createAquaBag({getProfile:()=>currentProfile,refreshProfile:()=>social.refreshProfile(),notify:toast,navigate:()=>showHubDestination("progressionPage","style")});
   $("openBag").onclick=()=>bag.open();
@@ -1468,3 +1469,4 @@
     return true;
   };
 })();
+

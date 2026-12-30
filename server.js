@@ -15,6 +15,7 @@ if (process.env.RENDER) app.set("trust proxy", 1);
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 const rooms = new Map();
+const voiceWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 const watch=require("./watch").createWatch(rooms);
 const {equipment}=require("./city");
 const worldChat = [];
@@ -49,6 +50,14 @@ function iceServersFor(viewerId) {
   if(username&&credential)servers.push({urls,username,credential});
   return servers;
 }
+const cityVoice=require("./city-voice").createCityVoice({
+  ownerId:require("./account-lifecycle").OWNER,iceServers:iceServersFor,
+  maintenance:()=>maintenance.get().enabled,
+  canJoin:id=>![...wss.clients].some(s=>s.readyState===WebSocket.OPEN&&s.identity?.id===id&&s.roomId),
+  blocked:async(id,others)=>others.length>0&&!!(await db.pool.query("SELECT 1 FROM aqua_blocks WHERE (owner_id=$1 AND target_id=ANY($2::text[])) OR (target_id=$1 AND owner_id=ANY($2::text[])) LIMIT 1",[id,others])).rowCount
+});
+voiceWss.on("connection",s=>cityVoice.attach(s));
+setInterval(()=>cityVoice.heartbeat(),10000).unref();
 function cancelDisconnect(p){
   const timer=disconnectTimers.get(p);if(timer)clearTimeout(timer);
   disconnectTimers.delete(p);
@@ -80,6 +89,7 @@ accounts.installApi(app, {
     return latest?.id || null;
   },
   revoke(hash) {
+    cityVoice.revoke(hash);
     for (const ws of wss.clients) if (ws.sessionHash === hash) ws.close(4001, "Session ended");
   },
   notify: notifyPlayer,
@@ -245,6 +255,7 @@ function publish(room) {
   broadcastWorld();
 }
 function notifyPlayer(id, payload) {
+  cityVoice.notify(id,payload);
   if(payload.type==="blocks_changed"&&payload.peer)roomInvites.revokePair(id,payload.peer);
   if(Number.isFinite(payload.xp)){
     // XP only increases. Protect against overlapping match and reward notifications.
@@ -346,6 +357,7 @@ function note(room, text) {
 }
 function sendError(ws, message, details = {}) { send(ws, { type: "error", message, ...details }); }
 function moderatePlayer(id, flags) {
+  cityVoice.moderate(id,flags);
   moderationCache.set(id, flags);
   const blocked = flags.play_banned || flags.suspended;
   for (const ws of wss.clients) {
@@ -850,6 +862,7 @@ function handle(ws, data) {
   }
   if (ws.roomId && (type === "create_room" || type === "create_training" || type === "quick_match" || (type === "join_room" && ws.roomId !== clean(data.roomId, 12).toUpperCase())))
     return sendError(ws, "غادر غرفتك الحالية أولاً.");
+  if(["create_room","create_training","quick_match","join_room","join_official","join_champions"].includes(type))cityVoice.close(pid);
   if(type==="join_official"||type==="join_champions"){if(type==="join_official"&&(pendingAbandons.has(pid)||Date.parse(ws.identity.ranked_until)>Date.now()))return sendError(ws,"الدخول التنافسي موقوف مؤقتاً.");joinSpecial(ws,type,data.tournamentId);return;}
   if(type==="invite_friend"){inviteFriend(ws,data.targetId).catch(()=>sendError(ws,"تعذّر إرسال الدعوة."));return;}
   if (type === "ping") { send(ws, { type: "pong", clientSentAt: Number(data.clientSentAt) || 0, serverTime: Date.now() }); return; }
@@ -1057,6 +1070,15 @@ server.on("upgrade", async (req, socket, head) => {
   try {
     const session = await accounts.getSession(req);
     if (!session?.profile.registered || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
+    if(req.url==="/city-voice"){
+      const flags=moderationCache.get(session.profile.id)||session.profile;
+      if(flags.play_banned||flags.suspended)return reject("403 Forbidden");
+      if(socket.destroyed)return;
+      voiceWss.handleUpgrade(req,socket,head,ws=>{
+        ws.identity={...session.profile,...flags};ws.sessionHash=session.hash;ws.expires=session.expires;
+        voiceWss.emit("connection",ws);
+      });return;
+    }
     const cityEquipped=await equipment(db.pool,session.profile.id);
     if (socket.destroyed) return;
     wss.handleUpgrade(req, socket, head, ws => {
@@ -1156,3 +1178,4 @@ async function start() {
   server.listen(port, () => {monitor.start();console.log("Mafia Aqua listening on " + server.address().port);});
 }
 start().catch(err => { console.error("Database startup", err.code || err.name); process.exit(1); });
+

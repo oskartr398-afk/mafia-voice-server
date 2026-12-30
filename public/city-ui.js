@@ -154,6 +154,7 @@ function titleBadge(host,item){
  host.append(titlePlate(item));
 }
 function profile(p){
+ window.AquaCitySocial?.updateProfile(p);
  if(!p?.registered||!p.id){owner=null;active=false;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();$("cityCoins").textContent="—";$("cityProfileCoins").textContent="—";$("cityProfileTitle").hidden=true;$("cityProfileReputation").hidden=true;frame(document.querySelector(".elite-avatar"),"");frame(document.querySelector(".aq-home-portrait"),"");return;}
  if(owner?.id!==p.id){generation++;writing=false;writeSerial++;model=null;closeShopDialog();stopWatch();}
  owner=p;paintCityPact();if(!p.city)return;
@@ -173,6 +174,12 @@ async function request(path,body){
 const paths={home:"",missions:"",shop:"/shop",competition:"/competition",news:"/news",watch:"/watch",ratings:"/ratings"};
 function stopWatch(){clearInterval(watchTimer);watchTimer=null;watchId=null;watchName="";}
 function show(next){
+ if(window.AquaCitySocial?.pages.includes(next)){
+  view=next;page.dataset.cityView=next;model=null;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();
+  $("cityHeading").textContent=window.AquaCitySocial.title(next);content.replaceChildren();setStatus("");$("appDashboard").scrollTop=0;
+  window.AquaCitySocial.open(next,content,status,owner);return;
+ }
+ window.AquaCitySocial?.stop();
  if(!Object.hasOwn(paths,next))next="home";view=next;page.dataset.cityView=next;model=null;generation++;writing=false;writeSerial++;shopTab="title";closeShopDialog();stopWatch();
  $("cityHeading").textContent=w(next);content.replaceChildren();setStatus(w("loading"));$("appDashboard").scrollTop=0;load();
 }
@@ -210,6 +217,10 @@ function renderHome(){
   ["watch","play",t("الغرف العامة فقط","Public rooms only","Yalnızca açık odalar","Salons publics uniquement","Nur öffentliche Räume")],
   ["ratings","medal",t("احترام وتعاون","Respect & teamwork","Saygı ve iş birliği","Respect et coopération","Respekt & Teamarbeit")]
  ]){const b=btn(undefined,()=>show(k),"aq-city-menu-card");b.dataset.department=k;b.append(icon(ic),el("b",w(k)),el("small",sub));grid.append(b);}
+ if(window.AquaCitySocial)for(const [k,ic] of [["lounges","chat"],["elite","medal"],["studio","custom"],["radio","megaphone"]]){
+  const b=btn(undefined,()=>show(k),"aq-city-menu-card aq-social-menu-card");b.dataset.department=k;
+  b.append(icon(ic),el("b",window.AquaCitySocial.title(k)));grid.append(b);
+ }
  content.append(grid);
  if(model.event.active)content.append(eventCard(model.event));
 }
@@ -347,8 +358,9 @@ function renderRatings(){
  if(!matches.size)content.append(note(w("none")));
 }
 function render(){if(!active||!model)return;content.replaceChildren();({home:renderHome,missions:renderMissions,shop:renderShop,competition:renderCompetition,news:renderNews,watch:renderWatch,ratings:renderRatings}[view]||renderHome)();}
-function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){model=null;writing=false;writeSerial++;return;}show(destination||"home");}
+function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){window.AquaCitySocial?.stop();model=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
-document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden){if(watchId)refreshWatch();else if(!writing)load();}});
+document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden&&!window.AquaCitySocial?.active()){if(watchId)refreshWatch();else if(!writing)load();}});
 window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,frameGlow,markFrame,isFrame,isEntry,entryLook};
 })();
+

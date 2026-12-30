@@ -1,0 +1,64 @@
+/* Scoped city lounges; keep the intro, game table and other pages intact. */
+#cityPage[data-city-view="lounges"] #cityContent,
+#cityPage[data-city-view="elite"] #cityContent,
+#cityPage[data-city-view="studio"] #cityContent,
+#cityPage[data-city-view="radio"] #cityContent {display:grid;gap:10px;min-width:0;color:#e6eff0}
+#cityPage .aq-social-hero,#cityPage .aq-social-room,#cityPage .aq-social-panel,#cityPage .aq-studio-preview {
+ position:relative;min-width:0;overflow:hidden;border:1px solid #b79a68;border-radius:13px;
+ background-color:#07161d;box-shadow:inset 0 0 0 1px #e6ca8522,0 6px 18px #0004;
+}
+#cityPage .aq-social-hero{min-height:125px;display:flex;align-items:end;padding:14px;
+ background-image:linear-gradient(0deg,#051015 3%,#0410184d 75%),var(--social-art);background-size:cover;background-position:center;
+}
+#cityPage .aq-social-hero h3{margin:0;font-size:clamp(22px,6vw,32px);font-weight:900;color:#f4d99a;text-shadow:0 3px 10px #000}
+#cityPage .aq-social-room{min-height:105px;padding:12px;display:flex;align-items:center;gap:8px;
+ background-image:linear-gradient(to left,#07141bf5 23%,#07141be8 50%,#07141b29 99%),var(--room-art);
+ background-size:cover;background-position:center;}
+html[dir=ltr] #cityPage .aq-social-room{background-image:linear-gradient(to right,#07141bf5 23%,#07141be8 50%,#07141b29 99%),var(--room-art)}
+#cityPage .aq-social-copy{display:grid;flex:1;gap:4px;min-width:0;text-shadow:0 2px 5px #000}
+#cityPage .aq-social-copy h4,#cityPage .aq-social-panel h3{font-size:clamp(16px,4.5vw,20px);color:#f4d99a;margin:0;overflow-wrap:anywhere}
+#cityPage .aq-social-copy small{font-size:12px;color:#ccd9dc}
+#cityPage .aq-social-copy .aq-social-level{width:max-content;padding:2px 8px;border:1px solid #b99b63;border-radius:5px;color:#f6d996;background:#0b151b}
+#cityPage .aq-social-action,#cityPage .aq-social-tab,#cityPage .aq-social-quiet{
+ position:relative;display:inline-flex;justify-content:center;align-items:center;min-height:40px;min-width:0;padding:8px 12px;
+ border:1px solid #72e6f1;border-radius:9px;background:linear-gradient(150deg,#143f49,#06171f);color:#d9fcff;
+ font-family:inherit;font-weight:700;font-size:clamp(12px,3.7vw,15px);line-height:1.35;overflow:hidden;touch-action:manipulation;cursor:pointer;
+ box-shadow:0 0 10px #1ddce738,inset 0 0 8px #56d8ed24;
+}
+#cityPage .aq-social-action:not(:disabled)::after,#cityPage .aq-social-tab[aria-pressed="true"]::after{
+ content:"";position:absolute;inset:-80% auto;width:45%;background:linear-gradient(90deg,transparent,#d6ffff4d,transparent);transform:translateX(-220%) rotate(22deg);pointer-events:none;animation:aqSocialSweep 5s ease-in-out infinite;
+}
+@keyframes aqSocialSweep{0%,28%{transform:translateX(-240%) rotate(22deg);opacity:0}40%{opacity:1}68%,100%{transform:translateX(240%) rotate(22deg);opacity:0}}
+#cityPage .aq-social-action:disabled{cursor:default;opacity:.58;border-color:#b09a71;box-shadow:none}
+#cityPage .aq-social-quiet,#cityPage .aq-social-tab[aria-pressed="false"]{border-color:#b19a6e;background:#0b1a22;color:#e7d6b4;box-shadow:none}
+#cityPage .aq-social-wide{width:100%;min-height:48px}
+#cityPage .aq-social-tabs,#cityPage .aq-social-controls{display:flex;gap:7px;flex-wrap:wrap}
+#cityPage .aq-social-tabs>button,#cityPage .aq-social-controls>button{flex:1 1 0;white-space:normal;min-width:80px}
+#cityPage .aq-social-panel{display:grid;gap:12px;padding:14px}
+#cityPage .aq-social-panel p{margin:0;color:#b5cdcf}
+#cityPage .aq-social-members{display:grid;gap:7px}
+#cityPage .aq-social-person{display:flex;align-items:center;gap:9px;border-bottom:1px solid #d3bc7b25;padding:6px 0;min-width:0}
+#cityPage .aq-social-person b{flex:1;overflow-wrap:anywhere}
+#cityPage .aq-social-avatar{width:34px;height:34px;flex:0 0 34px;border:1px solid #cfb47f;border-radius:50%;display:grid;place-items:center;background:#0b2834;color:#eed8a4}
+#cityPage .aq-radio-station{text-align:center;justify-items:center}
+#cityPage .aq-radio-disc{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;color:#d9bd78;font-size:44px;border:1px solid #c6a969;background:repeating-radial-gradient(circle,#080e13 0 3px,#152026 4px 5px);box-shadow:0 0 16px #37cee633}
+#cityPage .aq-radio-live{color:#8cf5d6!important;font-weight:800}
+#cityPage .aq-social-empty{padding:10px;text-align:center;color:#a6bdc5}
+#cityPage .aq-studio-preview{min-height:154px;display:grid;align-content:center;justify-items:center;gap:8px;padding:15px;background-image:linear-gradient(#06131944,#061319b3),var(--studio-art);background-size:cover;background-position:center}
+#cityPage .aq-studio-portrait,#cityPage .aq-studio-frame{position:relative;display:grid;place-items:center;overflow:visible;aspect-ratio:1;width:104px;border:2px solid #d1b477;border-radius:50%;color:#efce86;background:#081b24;font:bold 30px Georgia}
+#cityPage .aq-studio-portrait>img,#cityPage .aq-studio-portrait>.aq-studio-preset{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#cityPage .aq-studio-preview>b{color:#f5dca9;text-shadow:0 2px 4px #000}
+#cityPage .aq-studio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#cityPage .aq-studio-item{min-width:0;display:grid;justify-items:center;align-content:start;gap:6px;padding:7px;border:1px solid #b69a67;border-radius:9px;background:#081820;cursor:pointer;color:#e9d6a9;font-size:12px;overflow:hidden;text-align:center}
+#cityPage .aq-studio-item[aria-pressed="true"]{border-color:#83edff;box-shadow:0 0 9px #52d8ec66;background:#0f303a;color:#e6fdff}
+#cityPage .aq-studio-item>img,#cityPage .aq-studio-preset{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px}
+#cityPage .aq-studio-preset{background-image:url("/profile-avatars.webp");background-size:300% 400%;background-repeat:no-repeat}
+#cityPage .aq-studio-frame{width:min(100%,70px);font-size:22px}
+#cityPage [data-frame-style="aqua"].aq-studio-frame,#cityPage [data-frame-style="aqua"].aq-studio-portrait{border-color:#83e8ff;box-shadow:0 0 8px #4ce4f1}
+#cityPage [data-frame-style="crimson"].aq-studio-frame,#cityPage [data-frame-style="crimson"].aq-studio-portrait{border-color:#f46a83;box-shadow:0 0 8px #e84463}
+#cityPage .aq-social-menu-card[data-department="lounges"]{background-image:linear-gradient(#06141e66,#06141ef0),url("/cinema/city.webp")}
+#cityPage .aq-social-menu-card[data-department="elite"]{background-image:linear-gradient(#06141e55,#06141ee6),url("/arena-art/mode-rooms.webp")}
+#cityPage .aq-social-menu-card[data-department="studio"]{background-image:linear-gradient(#06141e55,#06141ee6),url("/arena-art/mode-training.webp")}
+#cityPage .aq-social-menu-card[data-department="radio"]{background-image:linear-gradient(#06141e55,#06141ee6),url("/city-art/news.webp")}
+#eliteProfile[data-studio-bg]:not([data-studio-bg="classic"]){background-image:linear-gradient(#06131c88,#06131ce8),var(--studio-bg)!important;background-size:cover!important;background-position:center!important}
+@media(prefers-reduced-motion:reduce){#cityPage .aq-social-action::after,#cityPage .aq-social-tab::after{animation:none!important}}
