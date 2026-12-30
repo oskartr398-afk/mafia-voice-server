@@ -95,7 +95,71 @@
      }catch(e){if(seq===keyVersion&&account.open)keyStatus(e.message);}
      finally{if(seq===keyVersion)button.disabled=false;}
    };
-   return {refreshKey,clearKey};
+   // The prompt stores only a per-account reminder time; the secret lives in
+   // the open dialog and is wiped on dismissal/session changes.
+   const setup=el("recoverySetupDialog"),setupStatus=msg=>{el("recoverySetupStatus").textContent=msg||"";};
+   const reminderKey=id=>"aq-recovery-reminder:"+id;
+   const DAY_MS=24*60*60*1000;
+   let setupOwner=null,setupGeneration=0,setupBusy=false,setupAfter=null;
+   function clearSetup(){
+     setupGeneration++;setupOwner=null;setupBusy=false;setupAfter=null;
+     el("recoverySetupForm").reset();el("recoverySetupForm").hidden=false;
+     el("recoverySetupCreate").disabled=false;el("recoverySetupLater").disabled=false;
+     el("recoverySetupResult").hidden=true;el("recoverySetupKey").value="";
+     el("recoverySetupSaved").checked=false;el("recoverySetupDone").disabled=true;
+     el("recoverySetupName").textContent="";el("recoverySetupId").textContent="";
+     el("recoverySetupTitle").textContent="احمِ حسابك";el("recoverySetupIntro").hidden=false;setupStatus("");
+   }
+   function closeSetup(){clearSetup();if(setup.open)setup.close();}
+   function recent(id){try{const at=Number(localStorage.getItem(reminderKey(id)));return at>0&&Date.now()-at>=0&&Date.now()-at<DAY_MS;}catch{return false;}}
+   function markReminder(id){try{localStorage.setItem(reminderKey(id),String(Date.now()));}catch{}}
+   function finishSetup(){
+     // Clear secrets synchronously, before another modal can open.
+     const after=setupAfter;clearSetup();setup.close();after?.();
+   }
+   setup.addEventListener("cancel",e=>{
+     e.preventDefault();
+     if(setupBusy){if(!window.confirm("جارٍ إنشاء المفتاح. إذا أغلقت الآن قد تحتاج لإنشاء مفتاح بديل لاحقاً. هل تريد المتابعة؟"))return;}
+     if(el("recoverySetupKey").value&&!el("recoverySetupSaved").checked&&!window.confirm("لم تؤكد حفظ المفتاح. لن يظهر مرة أخرى إذا أغلقت النافذة. هل تريد الإغلاق؟"))return;
+     finishSetup();
+   });
+   setup.addEventListener("close",()=>{if(!setup.open&&setupOwner){const after=setupAfter;clearSetup();after?.();}});
+   el("recoverySetupLater").onclick=()=>{if(!setupBusy)finishSetup();};
+   el("recoverySetupSaved").onchange=()=>{el("recoverySetupDone").disabled=!el("recoverySetupSaved").checked;};
+   el("recoverySetupDone").onclick=()=>{if(el("recoverySetupSaved").checked)finishSetup();};
+   el("recoverySetupCopy").onclick=async()=>{
+     const key=el("recoverySetupKey"),seq=setupGeneration;
+     if(!setup.open||!key.value)return;
+     const bundle="MAFIA AQUA 27\nاسم الحساب: "+el("recoverySetupName").textContent+"\nمعرّف اللاعب: "+el("recoverySetupId").textContent+"\nمفتاح الاسترداد: "+key.value;
+     try{await navigator.clipboard.writeText(bundle);if(setup.open&&seq===setupGeneration)setupStatus("تم نسخ البيانات. احفظها في مكان آمن، ثم أكد الحفظ.");}
+     catch{if(setup.open&&seq===setupGeneration){key.focus();key.select();setupStatus("انسخ المفتاح يدوياً، واحفظ اسم الحساب والمعرّف أيضاً.");}}
+   };
+   el("recoverySetupForm").onsubmit=async e=>{
+     e.preventDefault();const p=getProfile(),input=el("recoverySetupPassword");
+     if(!setup.open||setupBusy||p?.id!==setupOwner||!input.value)return;
+     const password=input.value,seq=setupGeneration;input.value="";setupBusy=true;
+     el("recoverySetupCreate").disabled=el("recoverySetupLater").disabled=true;setupStatus("جارٍ إنشاء المفتاح…");
+     try{
+       const data=await request("account/recovery-key",{password,onlyIfMissing:true});
+       if(seq!==setupGeneration||!setup.open||getProfile()?.id!==p.id)return;
+       if(typeof data?.key!=="string"||!/^AQ-RK-[A-Za-z0-9_-]{43}$/.test(data.key))throw Error("تعذّر عرض المفتاح. راجع أمان الحساب.");
+       el("recoverySetupName").textContent=p.name;el("recoverySetupId").textContent=p.publicId||p.id;
+       el("recoverySetupKey").value=data.key;el("recoverySetupForm").hidden=true;el("recoverySetupIntro").hidden=true;
+       el("recoverySetupTitle").textContent="مفتاحك السري جاهز";el("recoverySetupResult").hidden=false;setupStatus("");
+       el("recoverySetupCopy").focus();
+     }catch(e){if(seq===setupGeneration&&setup.open)setupStatus(e.message||"تعذّر إنشاء المفتاح. حاول مجدداً.");}
+     finally{if(seq===setupGeneration){setupBusy=false;el("recoverySetupCreate").disabled=el("recoverySetupLater").disabled=false;}}
+   };
+   async function maybeSetup({registration=false,safe=()=>true,after}={}){
+     const p=getProfile();if(!p?.registered||p.id==="AQ-0B4A5585"||!safe()||setup.open||(!registration&&recent(p.id)))return false;
+     const seq=++setupGeneration;
+     try{
+       const data=await request("account/recovery-key");
+       if(seq!==setupGeneration||getProfile()?.id!==p.id||!safe()||setup.open||data?.protected||data?.configured!==false)return false;
+       clearSetup();setupOwner=p.id;setupAfter=after;setup.showModal();markReminder(p.id);return true;
+     }catch{return false;}
+   }
+   return {refreshKey,clearKey,maybeSetup,closeSetup};
  }
  function installAdmin({parent,anchor,api,isOwner}){
    const button=node("button","طلبات استرداد الحسابات");button.type="button";anchor.after(button);

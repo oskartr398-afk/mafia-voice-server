@@ -95,21 +95,24 @@ function installPrivate(api,{route,fail,limited,verifyPassword}){
    const id=req.session.profile.id;
    limited("recovery-key-status:"+id,60,60000);
    const {rows:[p]}=await pool.query("SELECT recovery_key_created_at FROM aqua_players WHERE id=$1",[id]);
-   res.json({protected:id===OWNER,configured:Boolean(p?.recovery_key_created_at),createdAt:p?.recovery_key_created_at||null});
+   res.set("Cache-Control","no-store");res.json({protected:id===OWNER,configured:Boolean(p?.recovery_key_created_at),createdAt:p?.recovery_key_created_at||null});
  }));
  api.post("/account/recovery-key",route(async(req,res)=>{
-   const id=req.session.profile.id,password=req.body?.password;
+   const id=req.session.profile.id,password=req.body?.password,onlyIfMissing=req.body?.onlyIfMissing===true;
    if(id===OWNER)fail(403,"حساب المؤسس محمي من مسار استرداد اللاعبين.");
    if(typeof password!=="string"||!password||password.length>128)fail(400,"أدخل كلمة المرور الحالية.");
    limited("recovery-key-create:"+id,5,600000);
    const key=await transaction(async c=>{
      const p=await lockPlayer(c,id);
      if(!eligible(p)||p.delete_after||!(await verifyPassword(password,p?.password_hash)))fail(401,"تعذّر التحقق من كلمة المرور.");
+     // The first-run prompt must never replace an existing recovery key, even
+     // if another signed-in device created one after its status check.
+     if(onlyIfMissing&&p.recovery_key_hash)fail(409,"لديك مفتاح استرداد بالفعل. يمكنك استبداله من أمان الحساب.");
      await invalidate(c,id);
      const generated=make("key");
      await c.query("UPDATE aqua_players SET recovery_key_hash=$2,recovery_key_created_at=now() WHERE id=$1",[id,digest(generated)]);
      return generated;
-   });res.json({key});
+   });res.set("Cache-Control","no-store");res.json({key});
  }));
  // The general admin middleware runs before these endpoints. Re-check explicitly.
  function owner(req){if(req.session?.profile?.id!==OWNER||!req.session.profile.registered||req.session.profile.suspended)fail(403,"هذه اللوحة خاصة بصاحب اللعبة.");}

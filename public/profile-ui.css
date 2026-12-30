@@ -202,3 +202,23 @@ body dialog.aq-player-visitor[open] .aq-profile-visitor-actions button:disabled 
 .aq-recovery-dialog .aq-recovery-note{padding:10px;border:1px solid #ad8b5940;border-radius:9px;}
 .aq-admin-recovery .aq-recovery-status-card{margin:8px 0;}
 .aq-admin-recovery input[type=password]{box-sizing:border-box;width:100%;min-width:0;background:#0a1c2a;color:white;padding:10px;border:1px solid #406078;border-radius:8px;margin:6px 0 12px}
+
+/* First-run account recovery: lightweight, accessible, with no persistent secret. */
+.aq-recovery-setup{max-width:390px;text-align:center;padding:19px 17px;}
+.aq-recovery-setup-emblem{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 12px;font-size:32px;color:#eac785;border:1px solid #c6a96c77;border-radius:16px;background:linear-gradient(145deg,#153340,#101c26);box-shadow:inset 0 0 18px #51cbd018}
+.aq-recovery-setup-emblem svg{width:31px;height:31px}
+.aq-recovery-setup h2{font-size:22px}
+.aq-recovery-setup #recoverySetupIntro{margin:9px 0 16px}
+.aq-recovery-setup form,.aq-recovery-setup #recoverySetupResult{display:grid;gap:10px;text-align:start}
+.aq-recovery-setup button{min-height:44px}
+.aq-recovery-setup .aq-recovery-primary{border-color:#6cd0e7;background:linear-gradient(180deg,#205667,#102f3c);color:#dcf8ff;font-weight:700;width:100%}
+.aq-recovery-setup .aq-recovery-primary:disabled{opacity:.48;cursor:not-allowed}
+.aq-recovery-setup .aq-recovery-secondary{background:transparent;color:#b6c8ce}
+.aq-recovery-setup .aq-recovery-secret{margin:0;text-align:start}
+.aq-recovery-setup .aq-recovery-identity{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 8px;font-size:12px;align-items:center;color:#b4c8d3}
+.aq-recovery-identity b{color:#ecdbb6;text-align:end;overflow-wrap:anywhere}
+.aq-recovery-setup textarea{width:100%;box-sizing:border-box;resize:none;border:1px solid #74ced85c;border-radius:8px;background:#070f18;color:#d7f8ff;padding:10px;font:13px/1.6 monospace;overflow-wrap:anywhere;word-break:break-all}
+.aq-recovery-setup label.aq-recovery-check{display:flex;align-items:flex-start;gap:8px;line-height:1.5;padding:3px 0}
+.aq-recovery-setup #recoverySetupStatus{color:#e9c989;margin:8px 0 0;min-height:0;}
+.aq-recovery-setup #recoverySetupStatus:empty{display:none}
+@media(max-height:760px){.aq-recovery-setup{max-height:92dvh;padding:14px 15px}.aq-recovery-setup-emblem{width:48px;height:48px;margin-bottom:8px}.aq-recovery-setup .aq-recovery-secret{padding:10px;gap:6px}.aq-recovery-setup #recoverySetupResult{gap:8px}}

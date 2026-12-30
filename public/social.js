@@ -93,6 +93,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   }
   function resetSession() {
     clearSocial();
+    recoveryUI.closeSetup();
     if(el("accountSettingsDialog").open)el("accountSettingsDialog").close();
     if(el("firstRunDialog").open)el("firstRunDialog").close();
     active = false;
@@ -159,7 +160,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const name=el("welcomeName").value.trim(),password=el("accountPassword").value;
     if(name!==pendingRestore.name||!password){el("accountStatus").textContent="أعد إدخال اسم الحساب وكلمة المرور.";return;}
     authBusy=true;el("restoreAccountBtn").disabled=true;el("enterAppBtn").disabled=true;
-    try{const result=await request("account/restore",{name,password});clearSocial();adopt(result);setMode("resume");await enterGame();notify("تم استعادة حسابك وإلغاء طلب الحذف.");}
+    try{const result=await request("account/restore",{name,password});clearSocial();adopt(result);setMode("resume");await enterGame();notify("تم استعادة حسابك وإلغاء طلب الحذف.");void promptRecovery(result,false);}
     catch(error){el("accountStatus").textContent=error.message;}finally{authBusy=false;el("restoreAccountBtn").disabled=false;el("enterAppBtn").disabled=false;}
   };
   el("authModes").addEventListener("click", event => {
@@ -186,6 +187,15 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       if (password.length > 128) throw new Error("خطأ: الحد الأقصى لكلمة المرور 128 حرفاً.");
     }
   }
+  async function promptRecovery(result,registration){
+    const id=profile?.id,version=sessionVersion;
+    const safe=()=>!!id&&profile?.id===id&&sessionVersion===version&&!result.roomId&&!document.hidden&&
+      !el("appDashboard").classList.contains("hidden")&&el("appDashboard").dataset.hubActive==="hubHomePage"&&
+      el("roomView").classList.contains("hidden")&&!document.querySelector("dialog[open]");
+    const after=()=>{if(registration&&safe())openFirstRun();};
+    const shown=await recoveryUI.maybeSetup({registration,safe,after});
+    if(!shown)after();
+  }
   async function submitAccount() {
     if (authBusy) return false;
     authBusy = true;
@@ -207,7 +217,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       clearSocial();
       adopt(result); setMode("resume");
       await enterGame();
-      if(wasRegistration){notify("أهلاً بك "+result.profile.name+" في مدينة أكوا! تم إنشاء حسابك بنجاح.");openFirstRun();}
+      if(wasRegistration)notify("أهلاً بك "+result.profile.name+" في مدينة أكوا! تم إنشاء حسابك بنجاح.");
+      void promptRecovery(result,wasRegistration);
       return true;
     } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; return false; }
     finally { authBusy = false; el("enterAppBtn").disabled = false; }
