@@ -37,10 +37,22 @@ const nextOfficialQueued=new WeakSet();
 const roomPassword = require("./room-password");
 const passwordAttempts = roomPassword.createLimiter();
 const roomInvites=require("./room-invites").createInvites();
+// Managed TURN for actual authenticated media rooms, without blocking the
+// game's dashboard or matchmaking on an external service.
+const managedTurn=require("./managed-turn").createManagedTurn({onReady:viewerId=>{
+  for(const ws of wss.clients){
+    if(ws.readyState!==WebSocket.OPEN||ws.expires<=Date.now()||ws.identity?.id!==viewerId||!ws.roomId)continue;
+    const r=roomFor(ws.roomId);
+    if(r&&player(r,viewerId))send(ws,{type:"room_state",room:publicRoom(r,viewerId)});
+  }
+  cityVoice.refreshIce(viewerId);
+}});
 // Optional authenticated TURN relay. The server derives short-lived credentials
 // when TURN_SHARED_SECRET is set; the shared secret is never sent to clients.
 function iceServersFor(viewerId) {
   const servers=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
+  const managed=viewerId?managedTurn.get(viewerId):[];
+  if(managed.length)return [{urls:["stun:stun.cloudflare.com:3478","stun:stun.cloudflare.com:443"]},...managed];
   const urls=(process.env.TURN_URLS||process.env.TURN_URL||"").split(/[\s,]+/).filter(url=>/^turns?:[^\s]+$/i.test(url));
   if(!urls.length||!viewerId)return servers;
   let username=process.env.TURN_USERNAME,credential=process.env.TURN_CREDENTIAL;
@@ -51,19 +63,36 @@ function iceServersFor(viewerId) {
   if(username&&credential)servers.push({urls,username,credential});
   return servers;
 }
+function staticTurnConfigured(){
+  const urls=(process.env.TURN_URLS||process.env.TURN_URL||"").split(/[\s,]+/).some(url=>/^turns?:[^\s]+$/i.test(url));
+  return Boolean(urls&&(process.env.TURN_SHARED_SECRET||process.env.TURN_USERNAME&&process.env.TURN_CREDENTIAL));
+}
 function cancelDisconnect(p){
   const timer=disconnectTimers.get(p);if(timer)clearTimeout(timer);
   disconnectTimers.delete(p);
 }
 
 const cityVoice=require("./city-voice").createCityVoice({
-  ownerId:require("./account-lifecycle").OWNER,iceServers:iceServersFor,
+  ownerId:require("./account-lifecycle").OWNER,iceServers:iceServersFor,prepareIce:id=>managedTurn.prepare(id),
   maintenance:()=>maintenance.get().enabled,
   canJoin:id=>![...wss.clients].some(s=>s.readyState===WebSocket.OPEN&&s.identity?.id===id&&s.roomId),
   blocked:async(id,others)=>others.length>0&&!!(await db.pool.query("SELECT 1 FROM aqua_blocks WHERE (owner_id=$1 AND target_id=ANY($2::text[])) OR (target_id=$1 AND owner_id=ANY($2::text[])) LIMIT 1",[id,others])).rowCount
 });
 voiceWss.on("connection",s=>cityVoice.attach(s));
+// Probe once on startup and occasionally so health distinguishes configured
+// credentials from a successfully verified provider; never probe on public GET.
+if(managedTurn.configured){
+  void managedTurn.prepare("health-probe");
+  setInterval(()=>void managedTurn.prepare("health-probe"),300000).unref();
+}
 setInterval(()=>cityVoice.heartbeat(),10000).unref();
+if(managedTurn.configured)setInterval(()=>{
+  for(const ws of wss.clients){
+    if(ws.readyState===WebSocket.OPEN&&ws.expires>Date.now()&&ws.roomId&&ws.identity?.id)void managedTurn.prepare(ws.identity.id);
+  }
+  cityVoice.prepareActive();
+},30000).unref();
+
 let expiringTrials=false;
 setInterval(async()=>{
  if(!db.pool||expiringTrials)return;expiringTrials=true;
@@ -117,7 +146,7 @@ function checkDatabase(){
 app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
   const probe=await checkDatabase(),ok=probe.database!=="unavailable";
-  res.status(ok?200:503).json({ok,service:"mafia-aqua",mafiaMeetingSeconds:nightSeconds("meeting"),rooms:rooms.size,...probe,mediaRelayConfigured:iceServersFor("health-probe").length>2,uptimeSeconds:Math.floor(process.uptime())});
+  res.status(ok?200:503).json({ok,service:"mafia-aqua",mafiaMeetingSeconds:nightSeconds("meeting"),rooms:rooms.size,...probe,mediaRelayConfigured:managedTurn.configured||staticTurnConfigured(),mediaRelayReady:managedTurn.configured?managedTurn.status().ready:false,mediaRelayStatus:managedTurn.configured?managedTurn.status().state:staticTurnConfigured()?"configured":"inactive",uptimeSeconds:Math.floor(process.uptime())});
 });
 app.get("/status",(_req,res)=>{res.set("Cache-Control","no-store");res.sendFile(path.join(__dirname,"public","server-status.html"));});
 app.get("/maintenance-status",(_req,res)=>{res.set("Cache-Control","no-store").json(maintenance.get());});

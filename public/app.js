@@ -918,9 +918,27 @@
       if(pc)dropPeer(id);
     }
   }
+  function relaySignature(servers){
+    // Signed static TURN usernames change with each snapshot; use provider
+    // and URLs, not the short-lived password, to trigger a new ICE attempt.
+    return (servers||[]).flatMap(s=>(Array.isArray(s.urls)?s.urls:[s.urls])).filter(u=>typeof u==="string"&&/^turns?:/i.test(u)).sort().join("|");
+  }
+  function installRelay(id,pc){
+    const servers=room?.iceServers||defaultIceServers,signature=relaySignature(servers);
+    if(!signature)return;
+    if(pc.mafiaRelay===signature){
+      // Managed credentials are stable in the cache until rotated.
+      const username=servers.find(s=>s.username&&String(s.urls).includes("turn.cloudflare.com"))?.username;
+      if(username&&pc.mafiaRelayUsername!==username){try{pc.setConfiguration({...pc.getConfiguration(),iceServers:servers});pc.mafiaRelayUsername=username;}catch{}}
+      return;
+    }
+    try{pc.setConfiguration({...pc.getConfiguration(),iceServers:servers});pc.mafiaRelay=signature;}catch{return;}
+    const connected=pc.connectionState==="connected"||["connected","completed"].includes(pc.iceConnectionState);
+    if(!connected&&offerer(id))requestRepair(id,pc,true);
+  }
   function syncPeers(){
     const ids=mediaReady?(room?.mediaIds||[]):[];
-    for(const id of [...peers.keys()])if(!ids.includes(id))dropPeer(id);
+    for(const id of [...peers.keys()])if(!ids.includes(id))dropPeer(id);else installRelay(id,peers.get(id));
     for(const id of [...pendingIce.keys()])if(!ids.includes(id))pendingIce.delete(id);
     for(const id of [...repairAfter.keys()])if(!ids.includes(id))repairAfter.delete(id);
     for(const id of ids)if(!peers.has(id)&&offerer(id)&&Date.now()>=(repairAfter.get(id)||0))createPeer(id).catch(()=>{});
@@ -929,6 +947,8 @@
     if(!mediaAllowedHere(id)||peers.has(id)||!window.RTCPeerConnection)return null;
     if(!attempt&&!offerer(id))return null;
     const pc=new RTCPeerConnection({iceServers:room.iceServers?.length?room.iceServers:defaultIceServers});
+    pc.mafiaRelay=relaySignature(room.iceServers||defaultIceServers);
+    pc.mafiaRelayUsername=room.iceServers?.find(s=>s.username&&String(s.urls).includes("turn.cloudflare.com"))?.username;
     pc.mafiaAttempt=attempt||crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
     pc.mafiaBorn=Date.now();pc.mafiaBadSince=0;
     peers.set(id,pc);

@@ -11,9 +11,11 @@ function harness(id="A"){
       setAttribute(){},closest(){return this.seat},querySelector(){return {}},querySelectorAll(){return children},replaceChildren(){children.length=0},appendChild(e){children.push(e)},remove(){},addEventListener(n,f){listeners.set(n,f)},emit(n){listeners.get(n)?.()},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
   };
   class PC{
-    constructor(){this.signalingState="stable";this.connectionState="new";this.iceConnectionState="new";this.trans=[];this.candidates=[];}
+    constructor(config){this.config=config;this.signalingState="stable";this.connectionState="new";this.iceConnectionState="new";this.trans=[];this.candidates=[];}
     addTransceiver(kind){const sender={track:null,async replaceTrack(t){this.track=t}};this.trans.push({sender,receiver:{track:{kind}},mid:null});}
     getTransceivers(){return this.trans}
+    getConfiguration(){return this.config||{}}
+    setConfiguration(config){this.config=config}
     async createOffer(){return {type:"offer",sdp:"o"}}
     async createAnswer(){return {type:"answer",sdp:"a"}}
     async setLocalDescription(d){this.localDescription=d;this.signalingState=d.type==="offer"?"have-local-offer":"stable"}
@@ -60,7 +62,7 @@ test("camera preference pauses actual capture during forbidden phase and resumes
   assert.equal(c.cameraWanted,false);assert.equal(c.cameraOn,false);assert.equal(tracks.length,2);
 });
 test("TURN optional configuration and phase media authorization",()=>{
-  const c={process:{env:{}},crypto,Date,isMafia:p=>p.role==="mafia",Map,WeakMap};
+  const c={process:{env:{}},managedTurn:{get:()=>[]},crypto,Date,isMafia:p=>p.role==="mafia",Map,WeakMap};
   vm.createContext(c);
   vm.runInContext(server.slice(server.indexOf("function iceServersFor"),server.indexOf("function cancelDisconnect"))+server.slice(server.indexOf("function canSpeak"),server.indexOf("function eligibleVote")),c);
   assert.equal(c.iceServersFor("A").length,2);
@@ -97,4 +99,14 @@ test("blocked audio exposes a retry button, hidden when listening not permitted"
   const {c}=harness(),audio=c.$("audio-B");audio.id="audio-B";audio.srcObject={};audio.play=()=>Promise.reject(new Error("not allowed"));c.$("remoteAudio").appendChild(audio);
   c.refreshRemoteAudio();await new Promise(setImmediate);assert.equal(c.$("voiceUnlockBtn").hidden,false);
   c.room.mediaIds=[];c.refreshRemoteAudio();assert.equal(c.$("voiceUnlockBtn").hidden,true);
+});
+
+test("an arriving TURN relay rebuilds an unconnected peer; connected media is not dropped",async()=>{
+ const {c}=harness();await c.createPeer("B");const first=c.peers.get("B");
+ c.room.iceServers=[{urls:"turn:turn.cloudflare.com:3478?transport=udp",username:"u",credential:"c"}];
+ c.syncPeers();await new Promise(setImmediate);
+ const second=c.peers.get("B");assert.notEqual(first,second);assert.equal(second.config.iceServers[0].username,"u");
+ second.connectionState="connected";
+ c.room.iceServers=[{urls:"turns:turn.cloudflare.com:443?transport=tcp",username:"new",credential:"new-secret"}];
+ c.syncPeers();assert.equal(c.peers.get("B"),second);assert.equal(second.config.iceServers[0].username,"new");
 });
