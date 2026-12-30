@@ -245,6 +245,13 @@ async function initialize() {
         released_at timestamptz, tx_id text UNIQUE
       );
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_player_day ON aqua_ad_attempts(player_id,day);
+      ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'coins' CHECK(purpose IN ('coins','weekly','monthly'));
+      CREATE INDEX IF NOT EXISTS aqua_ad_attempts_period ON aqua_ad_attempts(player_id,purpose,day);
+      CREATE TABLE IF NOT EXISTS aqua_progression_reward_claims (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        kind text NOT NULL CHECK(kind IN ('weekly','monthly')), period date NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(player_id,kind,period)
+      );
       CREATE TABLE IF NOT EXISTS aqua_city_inventory (
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
         sku text NOT NULL, acquired_at timestamptz NOT NULL DEFAULT now(),

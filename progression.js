@@ -3,24 +3,15 @@ const { publicIdFor } = require("./identity");
 const DAILY_COINS=5,STREAK_BONUS=20;
 const rules = require("./public/progression-rules");
 const { STYLE_LEVELS, MAX_LEVEL, levelOf, availableStyle, cosmeticsFor, progressFor } = rules;
-const localNow="(now() AT TIME ZONE 'Asia/Dubai')";
-const day=localNow+"::date";
-const week="date_trunc('week', "+localNow+")::date";
-const month="date_trunc('month', "+localNow+")::date";
-const REWARDS=Object.freeze({
-  daily:Object.freeze({xp:25,required:0,column:"daily_reward_date",start:day,step:"1 day"}),
-  weekly:Object.freeze({xp:150,required:5,column:"weekly_reward_date",start:week,step:"7 days"}),
-  monthly:Object.freeze({xp:500,required:20,column:"monthly_reward_date",start:month,step:"1 month"})
-});
-const endOf=r=>"("+r.start+" + interval '"+r.step+"')::date";
-const boundary=date=>"("+date+"::timestamp AT TIME ZONE 'Asia/Dubai')";
-function gameRange(r){return "NOT abandoned AND finished_at >= "+boundary("("+r.start+")")+" AND finished_at < "+boundary("("+endOf(r)+")");}
+const {REWARDS,isPeriod,endOf,gameRange,claimedSql,pendingSql,periodState,claimPeriod}=require("./period-rewards");
+const {mode:adMode,lock:lockPlayer}=require("./daily-ads");
+const day=REWARDS.daily.start;
 function rewardState(p,key,r){
   const played=r.required?Number(p[key+"_games"])||0:0,claimed=Boolean(p[key+"_claimed"]);
   const daily=key==="daily"?{streak:Number(p.daily_streak)||0,nextStreak:claimed?Number(p.daily_streak)||1:(Number(p.daily_streak)||0)+1,coins:DAILY_COINS,bonus:STREAK_BONUS}:{}; 
-  return {key,xp:r.xp,required:r.required,played,claimed,ready:!claimed&&played>=r.required,day:p[key+"_day"],reset:p[key+"_reset"],...daily};
+  return {key,xp:r.xp,required:r.required,played,claimed,ready:!claimed&&played>=r.required,day:p[key+"_day"],reset:p[key+"_reset"],...daily,...(isPeriod(key)? {adRequired:adMode()==="live",pending:adMode()==="live"&&!!p[key+"_pending"]}: {})};
 }
-function installProgression(api,{route,fail,limited,notify,database=pool}){
+function installProgression(api,{route,fail,limited,notify,database=pool,transact}){
   api.get("/progression",route(async(req,res)=>{
     const id=req.session.profile.id;limited("progression:"+id,30,60000);
     const [leaderboard,history,me]=await Promise.all([
@@ -32,7 +23,7 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
       database.query(`SELECT game_id::text AS game_id,won,side,winning_side,finished_at,rounds,player_count,mvp,abandoned,EXISTS(SELECT 1 FROM aqua_match_archive a WHERE a.game_id=aqua_results.game_id) AS archived FROM aqua_results
         WHERE player_id=$1 ORDER BY finished_at DESC NULLS LAST,game_id DESC LIMIT 50`,[id]),
       database.query(`SELECT p.xp,p.bag_frame,p.bag_ring,p.bag_title,p.bag_entry, CASE WHEN p.daily_reward_date >= ${day}-1 THEN greatest(p.daily_reward_streak,1) ELSE 0 END AS daily_streak,
-        ${Object.entries(REWARDS).map(([key,r])=>`COALESCE(p.${r.column}=${r.start},false) AS ${key}_claimed, (${r.start})::text AS ${key}_day, (${endOf(r)})::text AS ${key}_reset`).join(",\n")},
+        ${Object.entries(REWARDS).map(([key,r])=>`${isPeriod(key)?claimedSql(key,r.start):`COALESCE(p.${r.column}=${r.start},false)`} AS ${key}_claimed, (${r.start})::text AS ${key}_day, (${endOf(r)})::text AS ${key}_reset${isPeriod(key)?`, ${pendingSql(key,r.start)} AS ${key}_pending`:""}`).join(",\n")},
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.weekly)}) AS weekly_games,
         (SELECT count(*)::int FROM aqua_results WHERE player_id=p.id AND ${gameRange(REWARDS.monthly)}) AS monthly_games
         FROM aqua_players p WHERE p.id=$1`,[id])
@@ -58,6 +49,19 @@ function installProgression(api,{route,fail,limited,notify,database=pool}){
   for(const [key,r] of Object.entries(REWARDS)){
     api.post("/progression/"+key,route(async(req,res)=>{
       const id=req.session.profile.id;limited(key+":"+id,15,60000);
+      if(isPeriod(key)){
+        if(adMode()==="live")fail(409,"شاهد إعلان المكافأة من زر الاستلام أولاً.");
+        // Preserve ordinary bonus claims until production ads are activated.
+        const row=await transact(async c=>{
+          if(!await lockPlayer(c,id))return null;
+          const state=await periodState(c,id,key);
+          return state?.ready?claimPeriod(c,id,key,state.day):null;
+        });
+        if(!row)fail(409,"لم تكتمل مباريات المكافأة أو استلمتها سابقاً في هذه الفترة.");
+        const cosmetics=cosmeticsFor(row);
+        notify(id,{type:"profile_changed",xp:row.xp,cosmetics});
+        return res.json({xp:row.xp,day:row.day,reward:r.xp,progress:progressFor(row.xp),cosmetics});
+      }
       const requirement=r.required?`AND (SELECT count(*) FROM aqua_results WHERE player_id=p.id AND ${gameRange(r)}) >= $3`:"";
       const args=r.required?[id,r.xp,r.required]:[id,r.xp];
       const update=`UPDATE aqua_players p SET xp=p.xp+$2,${r.column}=${r.start}${key==="daily"?`,daily_reward_streak=CASE WHEN p.daily_reward_date=${day}-1 THEN greatest(p.daily_reward_streak,1)+1 ELSE 1 END`:""}

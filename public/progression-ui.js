@@ -11,7 +11,7 @@
   window.createProgressionPanel=function({getProfile,refreshProfile,notify}){
     const el=id=>document.getElementById(id);
     const page=el("progressionPage");
-    let generation=0,active=false,busy=false,data=null,tab="rank";
+    let generation=0,active=false,busy=false,data=null,tab="rank",adCapability=null;
     const text=(tag,value,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value;return n;};
     const status=value=>{el("aqProgressStatus").textContent=value||"";};
     async function request(path,body){
@@ -23,11 +23,20 @@
       page.dataset.progressActive=tab;
       page.classList.toggle("aq-noir-community",["rank","style"].includes(tab));
       el("aqProgressHeading").textContent={rank:"ترتيب اللاعبين",history:"مبارياتي",daily:"المكافآت",style:"التخصيص"}[tab];
+      if(tab==="daily")void loadAdCapability();
       el("aqProgressCityNav").hidden=!["rank","style"].includes(tab);
       el("aqOverallRankingSwitch").hidden=tab!=="rank";
       page.querySelectorAll("[data-progress-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.progressTab===tab)));
       page.querySelectorAll("[data-progress-panel]").forEach(p=>p.hidden=p.dataset.progressPanel!==tab);
       page.querySelectorAll("[data-city-rank],[data-city-style]").forEach(b=>{const on=(tab==="rank"&&b.hasAttribute("data-city-rank"))||(tab==="style"&&b.hasAttribute("data-city-style"));if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+    }
+    async function loadAdCapability(){
+      const id=getProfile()?.id;
+      try{
+        const capability=await window.AquaAds?.progressionCapability?.();
+        if(!active||tab!=="daily"||id!==getProfile()?.id)return;
+        adCapability=capability||null;if(data&&!busy)showRewards(data.rewards);
+      }catch{}
     }
     function showProgress(progress){
       const hero=el("aqProgressSummary");
@@ -63,9 +72,19 @@
         card.append(meter);
         const bottom=text("div","","aq-reward-bottom");
         const info=text("span",r.claimed?"✓ تم الاستلام":"تجدد "+date(r.reset),"aq-reward-date");
-        const button=text("button",r.claimed?"تم الاستلام":r.ready?"استلام":"مقفل","aq-reward-claim");
-        button.type="button";button.dataset.claimReward=key;button.disabled=busy||!r.ready;
-        bottom.append(info,button);card.append(bottom);list.append(card);
+        const gated=key!=="daily"&&r.adRequired===true,debug=!!adCapability?.debug;
+        const pending=gated&&r.pending&&!r.claimed;
+        const label=r.claimed?"تم الاستلام":pending?"بانتظار التأكيد":!r.ready?"مقفل":gated?(debug?"تجربة إعلان (بدون XP)":"▶ إعلان · استلام XP"):"استلام";
+        const button=text("button",label,"aq-reward-claim");
+        button.type="button";button.dataset.claimReward=key;
+        button.disabled=busy||!r.ready||pending||(gated&&!adCapability);
+        bottom.append(info,button);card.append(bottom);
+        if(key!=="daily"&&!r.claimed){
+          if(gated)details.append(text("small",debug?"إعلان تجريبي لا يمنح XP":"إعلان واحد لاستلام "+number(r.xp)+" XP بعد اكتمال المباريات"));
+          if(gated&&!adCapability&&r.ready)card.append(text("small","الاستلام بالإعلان متاح من تطبيق أندرويد.","aq-progress-note"));
+          if(!gated&&debug&&r.ready){const test=text("button","▶ تجربة إعلان (بدون XP)","aq-reward-claim");test.type="button";test.dataset.testReward=key;test.disabled=busy;card.append(test);}
+        }
+        list.append(card);
       }
     }
     function showStyles(result,progress){
@@ -147,8 +166,25 @@
       try{const result=await request("");if(version!==generation||!active||id!==getProfile()?.id)return;render(result);status("");}
       catch(e){if(version===generation&&active)status(e.message);}
     }
+    async function watchReward(key){
+      const reward=data?.rewards?.[key],id=getProfile()?.id;
+      if(!active||tab!=="daily"||busy||!id||!reward?.ready||key==="daily"||reward.pending)return;
+      const safe=()=>active&&tab==="daily"&&id===getProfile()?.id&&!document.hidden&&!page.classList.contains("hidden")&&document.getElementById("roomView")?.classList.contains("hidden")&&!document.querySelector("dialog[open]");
+      if(!safe()||!window.AquaAds?.claimProgression)return;
+      busy=true;showRewards(data.rewards);
+      try{
+        const result=await window.AquaAds.claimProgression({key,period:reward.day,xp:reward.xp,adRequired:!!reward.adRequired,safe,onStatus:status});
+        if(id!==getProfile()?.id||result.cancelled)return;
+        if(result.test){if(safe())status(result.earned?"تم الإعلان التجريبي. لم تُضف نقاط XP.":"تم إغلاق الإعلان التجريبي.");}
+        else if(result.confirmed){notify("تمت إضافة "+number(reward.xp)+" XP إلى حسابك.");await refreshProfile();if(active)await load();}
+        else if(result.earned){if(active)await load();if(safe())status("رح تضاف المكافأة تلقائياً بعد تأكيد الإعلان. حدّث الصفحة بعد قليل.");}
+        else if(safe()){status("لم يتم استكمال الإعلان. يمكنك المحاولة لاحقاً.");}
+      }catch(e){if(safe()){status(e.message);notify(e.message);}}
+      finally{busy=false;if(active&&data)showRewards(data.rewards);}
+    }
     async function action(key){
       if(!active||busy||!getProfile()?.id||!data?.rewards?.[key]?.ready)return;
+      if(key!=="daily"&&data.rewards[key].adRequired)return watchReward(key);
       const id=getProfile().id;busy=true;showRewards(data.rewards);
       try{
         const result=await request("/"+key,{});
@@ -163,9 +199,10 @@
     }
     page.addEventListener("click",e=>{
       const b=e.target.closest("[data-progress-tab]");if(b){choose(b.dataset.progressTab);return;}
+      const test=e.target.closest("[data-test-reward]");if(test&&!test.disabled){watchReward(test.dataset.testReward);return;}
       const reward=e.target.closest("[data-claim-reward]");if(reward&&!reward.disabled)action(reward.dataset.claimReward);
     });
     setInterval(()=>{if(active&&!busy&&!document.hidden)load();},60000);
-    return {visit(next,destination){if(next){active=true;choose(destination||"rank");load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;busy=false;for(const id of ["aqLeaderboard","aqHistory","aqRewardList","aqStyleMilestones"])el(id).replaceChildren();el("aqProgressSummary").hidden=true;status("");choose("rank");}};
+    return {visit(next,destination){if(next){active=true;choose(destination||"rank");load();}else{active=false;generation++;}},reset(){active=false;generation++;data=null;adCapability=null;busy=false;for(const id of ["aqLeaderboard","aqHistory","aqRewardList","aqStyleMilestones"])el(id).replaceChildren();el("aqProgressSummary").hidden=true;status("");choose("rank");}};
   };
 })();

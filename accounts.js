@@ -273,7 +273,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
     if(!result.rowCount)fail(401,"سجّل الدخول من جديد.");
     res.sendStatus(204);
   }));
-  require("./progression").installProgression(api, { route, fail, limited, notify });
+  require("./progression").installProgression(api, { route, fail, limited, notify, transact:transaction });
   require("./community").install(api,{route,fail,limited,notify});
   installPact(api,{route,fail,limited,notify});
   installCity(api,{route,fail,limited,notify,watch});
