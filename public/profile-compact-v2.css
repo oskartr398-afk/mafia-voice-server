@@ -1,0 +1,114 @@
+/* Personal profile only: compact account shortcuts, no changes to public profile cosmetics. */
+#appDashboard>#profilePage:not(.hidden){gap:7px!important;padding-bottom:12px!important;min-width:0}
+#appDashboard>#profilePage .aq-profile-topline{
+  display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:43px;
+  padding:5px 8px;flex:0 0 auto;border:1px solid #aa8b5e80;border-radius:9px;
+  background:linear-gradient(90deg,#091822e8,#102331cc),url('/cinema/city.webp') center 35%/cover;
+}
+#appDashboard>#profilePage .aq-profile-topline h2{
+  color:#f3d9a5;font-size:clamp(18px,5vw,25px);line-height:1.25;margin:0;font-weight:800;
+}
+#appDashboard>#profilePage .aq-profile-top-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;margin:0}
+#appDashboard>#profilePage .aq-profile-top-actions button{
+  min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;
+  gap:4px;padding:5px 7px;border:1px solid #6c929e8c;border-radius:7px;color:#bcebf0;
+  background:linear-gradient(#14303e,#0a1c27);font:700 11px/1.2 'IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+#appDashboard>#profilePage .aq-profile-top-actions button:last-child{font-size:20px;color:#e5c88d}
+#appDashboard>#profilePage .aq-profile-top-actions button span{font-size:16px}
+#appDashboard>#profilePage #eliteProfile .elite-header{gap:10px!important;padding:10px 10px!important}
+#appDashboard>#profilePage #eliteProfile .aq-profile-details{padding:8px 10px!important;gap:5px!important}
+#appDashboard>#profilePage #eliteProfile .aq-profile-stats{margin:0!important}
+#appDashboard>#profilePage .aq-profile-resources{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+  margin:0!important;flex:0 0 auto;align-items:stretch!important;
+}
+#appDashboard>#profilePage .aq-profile-resources>:is(.aq-pact-profile,.aq-city-shortcut,.aq-bag-shortcut){
+  display:flex!important;flex-direction:column;align-items:center!important;justify-content:flex-start!important;
+  min-width:0!important;min-height:77px!important;gap:3px!important;margin:0!important;padding:6px 4px!important;
+  color:#f0d9aa;border:1px solid #a58c5d91!important;border-radius:9px!important;
+  background:linear-gradient(145deg,#142c37,#0a1a24)!important;box-shadow:none!important;text-align:center;cursor:pointer;
+}
+#appDashboard>#profilePage .aq-profile-resources>:is(.aq-pact-profile,.aq-city-shortcut,.aq-bag-shortcut)>span[data-aq-icon]{
+  display:grid!important;place-items:center;width:27px!important;height:27px!important;flex:0 0 27px!important;
+  border:0!important;border-radius:5px!important;background:none!important;color:#ade7ef!important;font-size:21px!important;
+}
+#appDashboard>#profilePage .aq-profile-resources>:is(.aq-pact-profile,.aq-city-shortcut,.aq-bag-shortcut)>span:not([data-aq-icon]){
+  display:grid!important;justify-items:center;gap:2px!important;flex:initial!important;min-width:0;width:100%;text-align:center;
+}
+#appDashboard>#profilePage .aq-profile-resources b{font-size:clamp(11px,3.3vw,14px)!important;line-height:1.2;color:#f3dcad;overflow-wrap:anywhere}
+#appDashboard>#profilePage .aq-profile-resources small{font-size:10px!important;line-height:1.2;color:#bfd6dd;overflow-wrap:anywhere}
+#appDashboard>#profilePage .aq-profile-resources i[aria-hidden],
+#appDashboard>#profilePage .aq-profile-resources #openBag small{display:none!important}
+#appDashboard>#profilePage .aq-profile-resources .aq-pact-mini-track{width:78%;height:3px;margin:1px 0 0!important}
+#appDashboard>#profilePage .aq-profile-resources #pactProfileMark[hidden]{display:none!important}
+#appDashboard>#profilePage .aq-profile-resources #pactProfileMark{font-size:9px!important}
+#appDashboard>#profilePage .aq-profile-destinations{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;flex:0 0 auto;
+  margin:0!important;
+}
+#appDashboard>#profilePage .aq-profile-destinations>button{
+  min-width:0;min-height:59px!important;display:flex!important;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px!important;padding:6px 3px!important;margin:0!important;
+  border:1px solid #8b7b5d95!important;border-radius:9px!important;background:linear-gradient(150deg,#142936,#0b1924)!important;
+  color:#f0d8a7!important;box-shadow:inset 0 1px #f2ca8310!important;text-align:center;
+}
+#appDashboard>#profilePage .aq-profile-destinations>button>[data-aq-icon]{
+  --aq-icon-size:22px;display:grid;place-items:center;font-size:20px!important;line-height:1;color:#ace9ef!important;
+}
+#appDashboard>#profilePage .aq-profile-destinations>button>b{
+  min-width:0;font-size:clamp(10px,3.15vw,13px)!important;line-height:1.25;font-weight:700;overflow-wrap:anywhere;white-space:normal;
+}
+#appDashboard>#profilePage .aq-profile-admin-tools[hidden],
+#appDashboard>#profilePage .aq-profile-admin-tools>button[hidden]{display:none!important}
+#appDashboard>#profilePage .aq-profile-admin-tools{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;flex:0 0 auto;
+  padding:6px;margin:0!important;border:1px solid #a88b5f80;border-radius:9px;background:#111e27;
+}
+#appDashboard>#profilePage .aq-profile-admin-tools>button{
+  display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px!important;
+  padding:5px 6px!important;margin:0!important;border:1px solid #ac905b9c!important;border-radius:7px!important;
+  color:#f2d599!important;background:linear-gradient(#202f39,#0f202a)!important;font:700 11px/1.35 'IBM Plex Sans Arabic',system-ui,sans-serif!important;overflow-wrap:anywhere
+}
+#appDashboard>#profilePage .aq-profile-footer{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;align-items:stretch;
+  width:100%;margin:0!important;padding:6px 0 0;border-top:1px solid #a58c5d43;flex:0 0 auto;
+}
+#appDashboard>#profilePage .aq-profile-footer>:is(button,a){
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  min-width:0;min-height:44px!important;padding:5px 5px!important;margin:0!important;
+  border:1px solid #66868f88!important;border-radius:8px!important;background:#10232d!important;
+  color:#c8e5e9!important;text-align:center;text-decoration:none!important;box-shadow:none!important;
+  font:650 clamp(10px,3.1vw,13px)/1.35 'IBM Plex Sans Arabic',system-ui,sans-serif!important;overflow-wrap:anywhere;
+}
+#appDashboard>#profilePage .aq-profile-footer [data-aq-icon]{font-size:15px;flex:0 0 auto;color:#a4dde3}
+#appDashboard>#profilePage .aq-profile-footer>.aq-profile-logout{
+  color:#f4c3c0!important;border-color:#a65a626e!important;background:linear-gradient(#321e29,#23171e)!important;
+}
+#appDashboard>#profilePage :is(.aq-profile-top-actions,.aq-profile-resources,.aq-profile-destinations,.aq-profile-footer,.aq-profile-admin-tools) :is(button,a):active{filter:brightness(1.18)}
+#profileAudioDialog:not([open]){display:none!important}
+#profileAudioDialog[open]{
+  position:fixed;inset:0;margin:auto!important;width:min(91vw,380px)!important;max-height:85dvh;box-sizing:border-box;
+  padding:12px!important;border:1px solid #b49b6d!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#152936,#091721)!important;color:#ecf4f6;overflow:auto;
+}
+#profileAudioDialog::backdrop{background:#030910d9}
+#profileAudioDialog header{padding:0 0 8px;margin:0!important;border-bottom:1px solid #a68c5a4f}
+#profileAudioDialog header h2{font-size:17px;color:#f2d6a0}
+#profileAudioDialog header form{margin:0}
+#profileAudioDialog #profileAudioClose{
+  width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid #7499a4;border-radius:7px;
+  background:#0d2431;color:#c9e8ee;font:500 24px/1 system-ui;
+}
+#profileAudioDialog .aq-audio-settings{display:grid;gap:0;padding:0;margin:0!important}
+#profileAudioDialog .aq-audio-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:43px;padding:6px 2px;color:#ecf1f2;font:500 13px/1.35 'IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+#profileAudioDialog .aq-audio-row+.aq-audio-row{border-top:1px solid #a68c5a4a}
+#profileAudioDialog .aq-audio-row>.elite-switch{flex:0 0 35px;width:35px;height:20px;margin:0!important}
+#profileAudioDialog .elite-switch input+span{border-radius:20px;background:#243d4b;border:1px solid #739aaa55}
+#profileAudioDialog .elite-switch input+span:after{width:12px;height:12px;top:3px;left:3px;background:#dceaf0}
+#profileAudioDialog .elite-switch input:checked+span{background:#138aa4;border-color:#7bd2df88}
+#profileAudioDialog .elite-switch input:checked+span:after{transform:translateX(14px);background:#fff}
+#profileAudioDialog .elite-switch:focus-within{outline:2px solid #a2e8ef;outline-offset:2px;border-radius:20px}

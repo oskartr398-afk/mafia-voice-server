@@ -317,7 +317,7 @@
     const button = document.createElement("button");
     button.type = "button"; button.className = "aq-admin-open";
     button.textContent = "⚙ لوحة إدارة اللاعبين"; button.hidden = true;
-    $("profilePage").querySelector(".aq-profile-footer").prepend(button);
+    $("profilePage").querySelector(".aq-profile-admin-tools").prepend(button);
     const dialog = document.createElement("dialog"); dialog.className = "aq-admin-dialog";
     dialog.dir = "rtl"; dialog.setAttribute("aria-label", "لوحة إدارة اللاعبين");
     dialog.innerHTML = '<header><h2>إدارة اللاعبين</h2><button type="button" data-admin-close>إغلاق</button></header><div class="aq-admin-counts"></div><form class="aq-admin-search"><input type="search" placeholder="البحث بالاسم أو الآيدي" maxlength="40" aria-label="بحث اللاعبين"><button type="submit">بحث</button></form><p class="aq-admin-status" aria-live="polite"></p><div class="aq-admin-list"></div><div class="aq-admin-paging"><button type="button" data-admin-prev>السابق</button><span data-admin-page></span><button type="button" data-admin-next>التالي</button></div>';
@@ -447,6 +447,7 @@
     try { await navigator.clipboard.writeText(publicId); toast("تم نسخ معرّف اللاعب"); }
     catch { toast(publicId); }
   };
+  $("profileAudioOpen").addEventListener("click",()=>{const d=$("profileAudioDialog");if(!d.open)d.showModal();});
   $("musicPreference").checked=localStorage.getItem("mafiaMusic")!=="off";$("musicPreference").onchange=()=>localStorage.setItem("mafiaMusic",$("musicPreference").checked?"on":"off");
   let avatarSaving=false;
   async function saveProfileAvatar(avatar,account){
