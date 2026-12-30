@@ -58,3 +58,11 @@ test("natural break ads every third unique match and local frequency cap",()=>{
  const next=ui.recordCompleted(data,crypto.randomUUID(),Date.parse("2026-12-30T20:00:00Z"));
  assert.equal(next.data.day,"2026-12-31");assert.equal(next.data.shown,0);
 });
+
+test("ad coins fund personal cosmetics only; gifts use regular balance",()=>{
+ assert.deepEqual(a.spendPlan(50,50,25,true),{ok:false,reason:"gift"});
+ assert.deepEqual(a.spendPlan(60,50,25,false),{ok:true,adCoins:25,regularCoins:0});
+ assert.deepEqual(a.spendPlan(65,10,25,true),{ok:true,adCoins:0,regularCoins:25});
+ assert.deepEqual(a.spendPlan(65,10,25,false),{ok:true,adCoins:10,regularCoins:15});
+ assert.deepEqual(a.spendPlan(5,5,25,true),{ok:false,reason:"balance"});
+});

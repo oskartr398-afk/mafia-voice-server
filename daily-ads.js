@@ -57,6 +57,14 @@ function createVerifier({fetchImpl=globalThis.fetch,clock=Date.now}={}){
  };
 }
 const verify=createVerifier();
+// Reward-ad coins are personal only: never fund gifts to a third party.
+function spendPlan(total,restricted,price,gift){
+ const personal=Math.max(0,Math.min(total,restricted));
+ if(total<price)return {ok:false,reason:"balance"};
+ if(gift&&total-personal<price)return {ok:false,reason:"gift"};
+ const adCoins=gift?0:Math.min(personal,price);
+ return {ok:true,adCoins,regularCoins:price-adCoins};
+}
 function statusFrom(day,resetAt,rows,pending=false){
  const completed=new Set(rows.map(r=>r.ref));
  const stages=REWARDS.map((coins,i)=>({step:i+1,coins,claimed:completed.has(ref(day,i+1))}));
@@ -127,4 +135,4 @@ function installPrivate(api,{database,transact,route,limited,fail,allowed=()=>tr
   await database.query("UPDATE aqua_ad_attempts SET released_at=now() WHERE token_hash=$1 AND player_id=$2 AND tx_id IS NULL",[hash(token),id(req)]);res.json({ok:true});
  }));
 }
-module.exports={REWARDS,ref,hash,mode,statusFrom,state,begin,grant,parseCallback,createVerifier,installPublic,installPrivate};
+module.exports={spendPlan,REWARDS,ref,hash,mode,statusFrom,state,begin,grant,parseCallback,createVerifier,installPublic,installPrivate};

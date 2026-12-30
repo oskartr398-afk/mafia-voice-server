@@ -269,7 +269,7 @@ function openShopDialog(item,mode){
    let selected=null;const list=el("div",undefined,"aq-shop-peer-list");
    const confirm=btn(t("إرسال الهدية","Send gift","Hediye gönder","Envoyer le cadeau","Geschenk senden")+" · "+item.price+" "+w("coins"),()=>{if(!selected)return;closeShopDialog();mutate("/buy",{sku:item.id,giftTo:selected});},"aq-shop-buy");
    confirm.disabled=true;
-   for(const peer of model.peers){const b=btn(peer.name+" · "+peer.publicId,()=>{selected=peer.publicId;for(const node of list.children)node.dataset.active=String(node===b);confirm.disabled=writing||model.coins<item.price;},"aq-city-friend-choice");list.append(b);}
+   for(const peer of model.peers){const b=btn(peer.name+" · "+peer.publicId,()=>{selected=peer.publicId;for(const node of list.children)node.dataset.active=String(node===b);confirm.disabled=writing||(model.giftCoins??model.coins)<item.price;},"aq-city-friend-choice");list.append(b);}
    dialog.append(list,confirm);
   }
  }else if(mode==="buy"){
@@ -303,7 +303,7 @@ function product(item,featured){
  const main=btn(owned?(equipped?w("unequip"):w("equip")):w("buy"),()=>owned?mutate("/equip",{category:cat,sku:equipped?null:item.id}):openShopDialog(item,"buy"),"aq-shop-buy");
  main.disabled=writing||(!owned&&model.coins<item.price);actions.append(main);
  const preview=btn(undefined,()=>openShopDialog(item,"preview"),"aq-shop-tool");preview.append(icon("play"));preview.setAttribute("aria-label",t("معاينة","Preview","Önizleme","Aperçu","Vorschau"));preview.title=preview.getAttribute("aria-label");actions.append(preview);
- const gift=btn(undefined,()=>openShopDialog(item,"gift"),"aq-shop-tool");gift.append(icon("gift"));gift.disabled=writing||model.coins<item.price;gift.setAttribute("aria-label",w("gift"));gift.title=w("gift");actions.append(gift);
+ const gift=btn(undefined,()=>openShopDialog(item,"gift"),"aq-shop-tool");gift.append(icon("gift"));gift.disabled=writing||(model.giftCoins??model.coins)<item.price;gift.setAttribute("aria-label",w("gift"));gift.title=(model.giftCoins??model.coins)<item.price&&model.coins>=item.price?t("أكوا الإعلانات لمقتنياتك فقط","Ad rewards are for your own items","Reklam ödülleri kişisel","Récompenses publicitaires personnelles","Werbeprämien sind persönlich"):w("gift");actions.append(gift);
  copy.append(actions);e.append(itemArt(item),copy);return e;
 }
 function renderShop(){

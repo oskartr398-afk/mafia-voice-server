@@ -2,6 +2,7 @@
 const crypto=require("node:crypto");
 const {conduct,settleFamilies,FAMILY_PRIZES}=require("./competition-extras");
 const {pool,transaction}=require("./database");
+const {spendPlan}=require("./daily-ads");
 const {publicIdFor,resolvePublicId}=require("./identity");
 const {ITEMS,itemById,MISSIONS,missionById,TOURNAMENT_PRIZES,eventInfo}=require("./city-rules");
 const DAY="((now() AT TIME ZONE 'Asia/Dubai')::date)";
@@ -17,6 +18,10 @@ async function balance(db,id){
   COALESCE((SELECT sum(CASE WHEN won THEN 15 ELSE 8 END) FROM aqua_results WHERE player_id=$1 AND NOT abandoned AND finished_at IS NOT NULL),0)+
   COALESCE((SELECT sum(delta) FROM aqua_city_ledger WHERE player_id=$1),0))::int AS coins`,[id]);
  return Number(rows[0].coins)||0;
+}
+async function adCoinBalance(db,id){
+ const {rows}=await db.query("SELECT COALESCE(sum(delta),0)::int AS coins FROM aqua_city_ledger WHERE player_id=$1 AND (ref LIKE 'reward-ad:%' OR ref LIKE 'reward-ad-spend:%')",[id]);
+ return Math.max(0,Number(rows[0].coins)||0);
 }
 async function equipment(db,id){
  const {rows}=await db.query("SELECT category,sku FROM aqua_city_equipped WHERE player_id=$1",[id]);
@@ -44,8 +49,8 @@ async function missions(db,id){
  return list.map(({ref,...m})=>({...m,claimed:claimed.has(ref),ready:m.progress>=m.goal&&!claimed.has(ref)}));
 }
 async function shop(db,id){
- const [coins,owned,equipped,peers]=await Promise.all([balance(db,id),db.query("SELECT sku FROM aqua_city_inventory WHERE player_id=$1",[id]),equipment(db,id),friends(db,id)]);
- return {coins,items:ITEMS,owned:owned.rows.map(r=>r.sku),equipped,peers};
+ const [coins,owned,equipped,peers,personalCoins]=await Promise.all([balance(db,id),db.query("SELECT sku FROM aqua_city_inventory WHERE player_id=$1",[id]),equipment(db,id),friends(db,id),adCoinBalance(db,id)]);
+ return {coins,giftCoins:Math.max(0,coins-personalCoins),items:ITEMS,owned:owned.rows.map(r=>r.sku),equipped,peers};
 }
 async function weeklyClans(db,id){
  const {rows}=await db.query(`WITH members AS (
@@ -158,10 +163,13 @@ function installCity(api,{route,fail,limited,notify,database=pool,transact=trans
   const result=await transact(async c=>{
    await lock(c,[...new Set([id,target])]);
    if(target!==id){const f=await c.query("SELECT 1 FROM aqua_friends WHERE "+friendSQL,[id,target]);if(!f.rowCount)fail(403,"يمكن إرسال هدية لصديق مقبول فقط.");}
-   if(await balance(c,id)<item.price)fail(409,"رصيد أكوا غير كافٍ.");
+   const plan=spendPlan(await balance(c,id),await adCoinBalance(c,id),item.price,target!==id);
+   if(!plan.ok)fail(409,plan.reason==="gift"?"أكوا الإعلانات مخصصة لمقتنيات حسابك فقط. استخدم أكوا اللعب للهدايا.":"رصيد أكوا غير كافٍ.");
    const q=await c.query("INSERT INTO aqua_city_inventory(player_id,sku) VALUES($1,$2) ON CONFLICT DO NOTHING",[target,item.id]);
    if(!q.rowCount)fail(409,"هذا العنصر موجود بالفعل في المقتنيات.");
-   await c.query("INSERT INTO aqua_city_ledger(player_id,ref,delta) VALUES($1,$2,$3)",[id,"buy:"+crypto.randomUUID(),-item.price]);
+   const purchaseId=crypto.randomUUID();
+   if(plan.adCoins)await c.query("INSERT INTO aqua_city_ledger(player_id,ref,delta) VALUES($1,$2,$3)",[id,"reward-ad-spend:"+purchaseId,-plan.adCoins]);
+   if(plan.regularCoins)await c.query("INSERT INTO aqua_city_ledger(player_id,ref,delta) VALUES($1,$2,$3)",[id,"buy:"+purchaseId,-plan.regularCoins]);
    return {coins:await balance(c,id),gift:target!==id,sku:item.id};
   });
   notify(id,{type:"profile_changed"});if(target!==id)notify(target,{type:"profile_changed"});res.json(result);

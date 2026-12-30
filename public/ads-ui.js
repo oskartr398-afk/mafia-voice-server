@@ -45,7 +45,7 @@ async function mount(parent,owner,refresh){
  function draw(message){
   panel.replaceChildren();
   const head=element("div","aq-ad-head"),copy=element("div","aq-ad-head-copy");
-  copy.append(element("strong","",t("مكافآت يومية","Daily ad rewards")),element("small","",test?t("نسخة تجريبية · لا تضيف أكوا للرصيد","Test build · no real Aqua credited"):t("تتجدد عند منتصف الليل · توقيت دبي","Resets at midnight · Dubai time")));
+  copy.append(element("strong","",t("مكافآت يومية","Daily ad rewards")),element("small","",test?t("نسخة تجريبية · لا تضيف أكوا للرصيد","Test build · no real Aqua credited"):t("تتجدد منتصف الليل (دبي) · لمقتنياتك فقط","Midnight Dubai reset · personal items only")));
   const total=element("b","aq-ad-total",(test?"0":s.earned)+" / 50 "+t("أكوا","AQUA"));
   head.append(copy,total);panel.append(head);
   steps=element("div","aq-ad-steps");
