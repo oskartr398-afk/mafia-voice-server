@@ -1103,8 +1103,9 @@
     stopTalking();send("end_turn",request);
     setTimeout(()=>{if(pendingEndTurn===key){pendingEndTurn="";if(room)render();}},1500);
   };
-  $("trainingRestart").onclick=()=>send("training_restart");
-  $("nightCurtainTrainingRestart").onclick=()=>send("training_restart");
+  const restartTraining=()=>{const game=room?.gameId,id=currentProfile?.id;const safe=()=>room?.gameId===game&&room?.phase==="ended"&&currentProfile?.id===id&&!document.hidden&&!document.querySelector("dialog[open]");if(window.AquaAds?.beforeTrainingRestart)window.AquaAds.beforeTrainingRestart(room,currentProfile,safe,()=>send("training_restart"));else send("training_restart");};
+  $("trainingRestart").onclick=restartTraining;
+  $("nightCurtainTrainingRestart").onclick=restartTraining;
   $("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("roomJoinPassword").focus();}});
   $("joinPasteCode").addEventListener("click",async()=>{
     const input=$("roomCode");
@@ -1160,7 +1161,7 @@
     try { await navigator.clipboard.writeText(room.id); toast("تم نسخ رمز الغرفة: "+room.id); }
     catch { toast("رمز الغرفة: "+room.id); }
   });
-  $("leaveBtn").addEventListener("click",()=>{const departed=room,account=currentProfile;const destination=room?.official||room?.championLounge?"officialPage":room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;essential.roomState(null);window.AquaModes?.room(null);localStorage.removeItem(roomKey());showHubDestination(destination);window.AquaAds?.afterLeave(departed,account,()=>!room&&currentProfile?.id===account?.id&&!document.hidden&&!$("appDashboard").classList.contains("hidden")&&!document.querySelector("dialog[open]"));});
+  $("leaveBtn").addEventListener("click",()=>{const departed=room,account=currentProfile;const destination=room?.official||room?.championLounge?"officialPage":room?.training?"worldPlayPage":"roomsPage";closeRoomUtility();setNightCurtainVisible(false);stopTalking();resetMedia();$("playersGrid").querySelectorAll("[data-arrived]").forEach(el=>delete el.dataset.arrived);send("leave_room");room=null;essential.roomState(null);window.AquaModes?.room(null);localStorage.removeItem(roomKey());showHubDestination(destination);window.AquaAds?.afterLeave(departed,account,()=>!room&&currentProfile?.id===account?.id&&!document.hidden&&!$("appDashboard").classList.contains("hidden")&&!document.querySelector("dialog[open]"));const slot=$("matchAdSlot");slot.replaceChildren();if(destination==="roomsPage"&&departed?.phase==="ended"&&!departed.spectator)window.AquaAds?.mountExtra(slot,"match",{ownerId:account?.id,reference:departed.gameId,retryEmpty:true,safe:()=>!room&&currentProfile?.id===account?.id&&!$("roomsPage").classList.contains("hidden")&&!$("appDashboard").classList.contains("hidden"),refresh:()=>social.refreshProfile()});});
   $("botStartBtn").onclick=()=>send("start_with_bots");
   $("startBtn").addEventListener("click",()=>send("start_game"));
   $("nextBtn").addEventListener("click",()=>send("host_next"));
@@ -1383,7 +1384,7 @@
   }
   function updateProfile(profile, savedRoom) {
     profile = profile?.registered ? profile : null;
-    if(currentProfile?.id!==profile?.id)window.AquaBag?.close();
+    if(currentProfile?.id!==profile?.id){window.AquaBag?.close();$("matchAdSlot")?.replaceChildren();}
     currentProfile = profile; playerId = profile?.id || ""; myName = profile?.name || "";essential.profile();window.AquaAnalytics?.account(profile?.id||null);
     if (profile) {
       if (!localStorage.getItem("mafiaLegacyOwner") && myName === localStorage.getItem("mafiaLegacyName") && (legacyStats || localStorage.getItem("mafiaAvatar"))) {

@@ -85,6 +85,7 @@
           if(!gated&&debug&&r.ready){const test=text("button","▶ تجربة إعلان (بدون XP)","aq-reward-claim");test.type="button";test.dataset.testReward=key;test.disabled=busy;card.append(test);}
         }
         list.append(card);
+        if(key==="daily"&&r.claimed){const id=getProfile()?.id;window.AquaAds?.mountExtra(list,"attendance",{ownerId:id,safe:()=>active&&tab==="daily"&&getProfile()?.id===id&&!page.classList.contains("hidden")&&el("roomView")?.classList.contains("hidden"),refresh:async()=>{await refreshProfile();if(active)await load();}});}
       }
     }
     function showStyles(result,progress){
@@ -156,6 +157,7 @@
         history.append(row);
       }
       if(!history.children.length)history.append(text("p","لم تلعب مباريات حقيقية بعد.","aq-progress-note"));
+      else{const slot=text("div",""),id=getProfile()?.id;history.prepend(slot);window.AquaAds?.mountExtra(slot,"match",{ownerId:id,safe:()=>active&&tab==="history"&&getProfile()?.id===id&&!page.classList.contains("hidden")&&el("roomView")?.classList.contains("hidden"),refresh:async()=>{await refreshProfile();if(active)await load();}});}
       const progress=result.progress||rules.progressFor(getProfile()?.xp);
       showProgress(progress);showRewards(result.rewards);showStyles(result,progress);
     }

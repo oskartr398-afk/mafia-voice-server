@@ -28,7 +28,7 @@ const PACT_QUERY=`
  )
  SELECT to_char(p.season,'YYYY-MM-DD') AS season,
    to_char(p.season+interval '1 month','YYYY-MM-DD') AS ends,
-   t.points,t.matches,
+   t.points+COALESCE((SELECT sum(a.points)::int FROM aqua_extra_ad_awards a WHERE a.player_id=$1 AND a.kind='pact' AND a.day>=p.season AND a.day<p.season+interval '1 month'),0) AS points,t.matches,
    ARRAY(SELECT c.tier FROM aqua_pact_claims c WHERE c.player_id=$1 AND c.season=p.season ORDER BY c.tier) AS claimed,
    ARRAY(SELECT DISTINCT c.tier FROM aqua_pact_claims c WHERE c.player_id=$1 AND c.tier IN (5,10,15,20,25) ORDER BY c.tier) AS collection
  FROM period p CROSS JOIN totals t`;

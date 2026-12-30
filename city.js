@@ -4,6 +4,7 @@ const {conduct,settleFamilies,FAMILY_PRIZES}=require("./competition-extras");
 const {pool,transaction}=require("./database");
 const {spendPlan,mode:adMode}=require("./daily-ads");
 const {missionList,missionState}=require("./mission-rewards");
+const {effectiveEquipment,endTrial,activeTrial}=require("./extra-rewards");
 const {publicIdFor,resolvePublicId}=require("./identity");
 const {ITEMS,itemById,missionById,TOURNAMENT_PRIZES,eventInfo}=require("./city-rules");
 const WEEK="(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')::date)";
@@ -23,10 +24,7 @@ async function adCoinBalance(db,id){
  const {rows}=await db.query("SELECT COALESCE(sum(delta),0)::int AS coins FROM aqua_city_ledger WHERE player_id=$1 AND (ref LIKE 'reward-ad:%' OR ref LIKE 'reward-ad-spend:%')",[id]);
  return Math.max(0,Number(rows[0].coins)||0);
 }
-async function equipment(db,id){
- const {rows}=await db.query("SELECT category,sku FROM aqua_city_equipped WHERE player_id=$1",[id]);
- return Object.fromEntries(rows.filter(r=>itemById(r.sku)?.type===r.category).map(r=>[r.category,itemById(r.sku)]));
-}
+async function equipment(db,id){return effectiveEquipment(db,id);}
 async function cityProfile(db,id,own=false){
  const [equipped,reputation,coins]=await Promise.all([equipment(db,id),db.query("SELECT count(*) FILTER(WHERE kind='respect')::int AS respect,count(*) FILTER(WHERE kind='teamwork')::int AS teamwork FROM aqua_city_ratings WHERE target=$1",[id]),own?balance(db,id):Promise.resolve(undefined)]);
  return {equipped,reputation:reputation.rows[0],...(own?{coins}:{})};
@@ -41,8 +39,8 @@ async function missions(db,id){
  return (await missionList(db,id)).map(m=>({...m,adRequired:live,pending:live&&m.pending}));
 }
 async function shop(db,id){
- const [coins,owned,equipped,peers,personalCoins]=await Promise.all([balance(db,id),db.query("SELECT sku FROM aqua_city_inventory WHERE player_id=$1",[id]),equipment(db,id),friends(db,id),adCoinBalance(db,id)]);
- return {coins,giftCoins:Math.max(0,coins-personalCoins),items:ITEMS,owned:owned.rows.map(r=>r.sku),equipped,peers};
+ const [coins,owned,equipped,peers,personalCoins,trial]=await Promise.all([balance(db,id),db.query("SELECT sku FROM aqua_city_inventory WHERE player_id=$1",[id]),equipment(db,id),friends(db,id),adCoinBalance(db,id),activeTrial(db,id)]);
+ return {coins,giftCoins:Math.max(0,coins-personalCoins),items:ITEMS,owned:owned.rows.map(r=>r.sku),equipped,peers,trial};
 }
 async function weeklyClans(db,id){
  const {rows}=await db.query(`WITH members AS (
@@ -167,10 +165,18 @@ function installCity(api,{route,fail,limited,notify,database=pool,transact=trans
   });
   notify(id,{type:"profile_changed"});if(target!==id)notify(target,{type:"profile_changed"});res.json(result);
  });
+ post("/trial/end",async(req,res,id)=>{
+  const equipped=await transact(async c=>{
+   await lock(c,[id]);const trial=await activeTrial(c,id);
+   if(trial)await endTrial(c,id,trial.category);
+   return equipment(c,id);
+  });notify(id,{type:"profile_changed",cityEquipped:equipped});res.json({equipped});
+ });
  post("/equip",async(req,res,id)=>{
   const {category,sku}=req.body||{};if(!["title","frame","entry"].includes(category)||!(sku===null||itemById(sku)?.type===category))fail(400,"اختيار غير صالح.");
   const equipped=await transact(async c=>{
    await lock(c,[id]);
+   await endTrial(c,id,category);
    if(sku===null)await c.query("DELETE FROM aqua_city_equipped WHERE player_id=$1 AND category=$2",[id,category]);
    else{
     const q=await c.query("INSERT INTO aqua_city_equipped(player_id,category,sku) SELECT player_id,$2,sku FROM aqua_city_inventory WHERE player_id=$1 AND sku=$3 ON CONFLICT(player_id,category) DO UPDATE SET sku=EXCLUDED.sku",[id,category,sku]);

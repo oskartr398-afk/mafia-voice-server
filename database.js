@@ -247,13 +247,29 @@ async function initialize() {
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_player_day ON aqua_ad_attempts(player_id,day);
       ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'coins' CHECK(purpose IN ('coins','weekly','monthly'));
       ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS mission_id text;
+      ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS extra_kind text;
+      ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS extra_ref text;
       ALTER TABLE aqua_ad_attempts DROP CONSTRAINT IF EXISTS aqua_ad_attempts_purpose_check;
+      ALTER TABLE aqua_ad_attempts DROP CONSTRAINT IF EXISTS aqua_ad_attempts_purpose_v2_check;
       DO $$ BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='aqua_ad_attempts'::regclass AND conname='aqua_ad_attempts_purpose_v2_check') THEN
-          ALTER TABLE aqua_ad_attempts ADD CONSTRAINT aqua_ad_attempts_purpose_v2_check
-            CHECK(purpose IN ('coins','weekly','monthly','mission') AND ((purpose='mission')=(mission_id IS NOT NULL)));
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='aqua_ad_attempts'::regclass AND conname='aqua_ad_attempts_purpose_v3_check') THEN
+          ALTER TABLE aqua_ad_attempts ADD CONSTRAINT aqua_ad_attempts_purpose_v3_check CHECK(
+            purpose IN ('coins','weekly','monthly','mission','extra') AND ((purpose='mission')=(mission_id IS NOT NULL))
+            AND ((purpose='extra')=(extra_kind IS NOT NULL AND extra_ref IS NOT NULL))
+            AND (extra_kind IS NULL OR extra_kind IN ('match','attendance','pact','trial'))
+          );
         END IF;
       END; $$;
+      CREATE TABLE IF NOT EXISTS aqua_extra_ad_awards (
+        player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
+        kind text NOT NULL CHECK(kind IN ('match','attendance','pact','trial')),ref text NOT NULL,day date NOT NULL,
+        coins integer NOT NULL DEFAULT 0,xp integer NOT NULL DEFAULT 0,points integer NOT NULL DEFAULT 0,
+        sku text,category text,expires_at timestamptz,ended_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(player_id,kind,ref)
+      );
+      CREATE INDEX IF NOT EXISTS aqua_extra_awards_day ON aqua_extra_ad_awards(player_id,kind,day);
+      CREATE INDEX IF NOT EXISTS aqua_extra_trials_expiry ON aqua_extra_ad_awards(expires_at) WHERE kind='trial' AND ended_at IS NULL;
+      CREATE INDEX IF NOT EXISTS aqua_ad_attempts_extra ON aqua_ad_attempts(player_id,extra_kind,day) WHERE purpose='extra';
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_mission ON aqua_ad_attempts(player_id,mission_id,day) WHERE purpose='mission';
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_period ON aqua_ad_attempts(player_id,purpose,day);
       CREATE TABLE IF NOT EXISTS aqua_progression_reward_claims (

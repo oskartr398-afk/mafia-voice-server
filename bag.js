@@ -3,6 +3,7 @@
 const {pool,transaction}=require("./database");
 const {ITEMS,itemById}=require("./city-rules");
 const {equipment}=require("./city");
+const {endTrial}=require("./extra-rewards");
 const {pactProfile}=require("./pact");
 const {awardFor}=require("./tournament");
 const rules=require("./public/progression-rules");
@@ -43,6 +44,7 @@ function installBag(api,{route,fail,limited,notify,database=pool,transact=transa
   if(fromShop&&(!item||item.type!==category))fail(400,"العنصر لا ينتمي لهذه الفئة.");
   const result=await transact(async c=>{
    const p=await member(c,id,true);
+   if(category!=="ring")await endTrial(c,id,category);
    if(fromLevel&&!availableStyle(style,p.xp))fail(403,"هذا العنصر لم تكتسبه بعد.");
    if(fromShop){
     // The inventory FK and SELECT prevent another player's items or forged purchases.

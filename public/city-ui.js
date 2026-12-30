@@ -336,6 +336,7 @@ function product(item,featured){
  const copy=el("div",undefined,"aq-shop-copy"),title=el("h3",labelItem(item)),price=el("span",undefined,"aq-shop-price");
  if(owned){price.textContent=equipped?t("مفعّل","Equipped","Etkin","Équipé","Ausgerüstet"):t("مملوك","Owned","Sahip","Possédé","Besitzt");price.dataset.owned="true";}else{const n=el("bdi",String(item.price));price.append(el("i",undefined,"aq-shop-coin"),n,el("small",w("coins")));}
  copy.append(title,price);
+ if(!owned&&equipped&&model.trial?.sku===item.id)copy.append(el("small",t("تجربة مؤقتة","Temporary trial","Geçici deneme","Essai temporaire","Testzeit"),"aq-ad-status"));
  const actions=el("div",undefined,"aq-shop-actions");
  const main=btn(owned?(equipped?w("unequip"):w("equip")):w("buy"),()=>owned?mutate("/equip",{category:cat,sku:equipped?null:item.id}):openShopDialog(item,"buy"),"aq-shop-buy");
  main.disabled=writing||(!owned&&model.coins<item.price);actions.append(main);
@@ -350,6 +351,15 @@ function renderShop(){
  }
  content.append(nav);
  window.AquaAds?.mount(content,owner,load);
+ if(model.trial){
+  const trial=el("section",undefined,"aq-ad-rewards"),item=model.items.find(x=>x.id===model.trial.sku);
+  trial.append(el("strong",t("تجربة مفعّلة","Active trial","Etkin deneme","Essai actif","Aktiver Test")),
+   el("small",(item?labelItem(item)+" · ":"")+new Date(model.trial.expiresAt).toLocaleString(document.documentElement.lang||"ar",{timeZone:"Asia/Dubai",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),"aq-ad-status"),
+   btn(t("إنهاء التجربة","End trial","Denemeyi bitir","Terminer l’essai","Test beenden"),()=>mutate("/trial/end",{}),"aq-ad-watch"));content.append(trial);
+ }else{
+  const id=owner?.id,choices=model.items.filter(x=>["title","frame"].includes(x.type)&&!model.owned.includes(x.id)).map(x=>({id:x.id,label:labelItem(x)}));
+  window.AquaAds?.mountExtra(content,"trial",{ownerId:id,choices,safe:()=>active&&!writing&&view==="shop"&&owner?.id===id&&!page.classList.contains("hidden")&&$("roomView")?.classList.contains("hidden"),refresh:load});
+ }
  const title=el("div",undefined,"aq-shop-section-title");title.append(el("h3",t(...shopNames[shopTab])),refreshButton());content.append(title);
  const items=model.items.filter(x=>x.type===shopTab),grid=el("div",undefined,"aq-shop-grid");grid.dataset.category=shopTab;grid.setAttribute("role","tabpanel");
  items.sort((a,b)=>a.price-b.price);

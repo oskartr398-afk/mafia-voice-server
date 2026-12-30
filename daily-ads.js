@@ -4,6 +4,7 @@ const config=require("./admob-config.json");
 const {isPeriod,periodState,claimPeriod}=require("./period-rewards");
 const {missionById}=require("./city-rules");
 const {missionState,grantMission}=require("./mission-rewards");
+const extra=require("./extra-rewards");
 const REWARDS=Object.freeze([5,20,25]);
 const DAY="((now() AT TIME ZONE 'Asia/Dubai')::date)";
 const NEXT="(("+DAY+"+1)::timestamp AT TIME ZONE 'Asia/Dubai')";
@@ -116,6 +117,17 @@ async function beginMission(c,id,key,stamp,fail,allowed){
  await c.query("INSERT INTO aqua_ad_attempts(token_hash,player_id,day,step,purpose,mission_id,expires_at) VALUES($1,$2,$3,1,'mission',$4,clock_timestamp()+interval '5 minutes')",[hash(token),id,s.stamp,key]);
  return {token,key,day:s.stamp,coins:s.coins};
 }
+async function beginExtra(c,id,kind,key,day,fail,allowed){
+ if(!extra.isExtra(kind))fail(400,"مكافأة غير صالحة.");
+ if(!await lock(c,id))fail(403,"الحساب غير متاح.");
+ if(!allowed(id))fail(409,"الإعلانات متاحة خارج الغرف فقط.");
+ const s=await extra.status(c,id,kind,key);
+ if(!s||!s.ready||s.day!==day||s.reference!==key)fail(409,"المكافأة غير متاحة أو تغيّرت. حدّث الصفحة.");
+ if(s.pending)fail(409,"بانتظار تأكيد الإعلان السابق.");
+ const token=crypto.randomBytes(32).toString("hex");
+ await c.query("INSERT INTO aqua_ad_attempts(token_hash,player_id,day,step,purpose,extra_kind,extra_ref,expires_at) VALUES($1,$2,$3,1,'extra',$4,$5,clock_timestamp()+interval '5 minutes')",[hash(token),id,day,kind,key]);
+ return {token,...s};
+}
 async function grant(c,d){
  if(!d.eligible)return null;
  // Lock accounts in the same order as begin and all other wallet writes.
@@ -129,6 +141,7 @@ async function grant(c,d){
  if(t<new Date(a.created_at).getTime()-60000||t>new Date(a.expires_at).getTime()||t>now+60000||now-t>86400000)return null;
  const tx=await c.query("UPDATE aqua_ad_attempts SET tx_id=$2 WHERE token_hash=$1 AND NOT EXISTS(SELECT 1 FROM aqua_ad_attempts WHERE tx_id=$2) RETURNING token_hash",[a.token_hash,d.transaction]);
  if(!tx.rowCount)return null;
+ if(a.purpose==="extra")return extra.grantExtra(c,id,a.extra_kind,a.extra_ref,a.stamp);
  if(a.purpose==="mission")return await grantMission(c,id,a.mission_id,a.stamp)?id:null;
  if(isPeriod(a.purpose)){
   const reward=await claimPeriod(c,id,a.purpose,a.stamp);
@@ -146,8 +159,8 @@ function installPublic(api,{database,transact,notify}){
    const signed=await verify(req.originalUrl);
    // The AdMob console can verify this endpoint before live activation.
    if(mode()!=="live"||!signed.eligible)return res.sendStatus(200);
-   const id=await transact(c=>grant(c,signed));
-   if(id)notify(id,{type:"profile_changed"});
+   const result=await transact(c=>grant(c,signed));
+   if(result){const {id,...payload}=typeof result==="object"?result:{id:result};notify(id,{type:"profile_changed",...payload});}
    return res.sendStatus(200);
   }catch(e){return res.sendStatus(e.status===400?400:503);}
  });
@@ -169,16 +182,22 @@ function installPrivate(api,{database,transact,route,limited,fail,allowed=()=>tr
   if(!s)fail(403,"الحساب غير متاح.");
   res.json({...s,mode:mode()});
  }));
+ api.get("/ads/extra/:kind/status",route(async(req,res)=>{
+  limited("ads-extra-status:"+id(req),90,60000);
+  const s=await extra.status(database,id(req),req.params.kind,req.query?.ref);
+  if(!s)fail(400,"مكافأة غير صالحة.");
+  res.json({...s,mode:mode()});
+ }));
  api.post("/ads/begin",route(async(req,res)=>{
   limited("ads-begin:"+id(req),12,60000);
   if(mode()!=="live")fail(503,"إعلانات المكافآت الحقيقية غير مفعّلة بعد.");
   const key=req.body?.reward;
-  if(key!==undefined&&!isPeriod(key)&&key!=="mission")fail(400,"مكافأة غير صالحة.");
-  res.json(await transact(c=>key==="mission"?beginMission(c,id(req),req.body?.mission,req.body?.period,fail,allowed):isPeriod(key)?beginPeriod(c,id(req),key,req.body?.period,fail,allowed):begin(c,id(req),fail,allowed)));
+  if(key!==undefined&&!isPeriod(key)&&key!=="mission"&&key!=="extra")fail(400,"مكافأة غير صالحة.");
+  res.json(await transact(c=>key==="extra"?beginExtra(c,id(req),req.body?.kind,req.body?.ref,req.body?.period,fail,allowed):key==="mission"?beginMission(c,id(req),req.body?.mission,req.body?.period,fail,allowed):isPeriod(key)?beginPeriod(c,id(req),key,req.body?.period,fail,allowed):begin(c,id(req),fail,allowed)));
  }));
  api.post("/ads/release",route(async(req,res)=>{
   limited("ads-release:"+id(req),20,60000);const token=req.body?.token;if(!TOKEN.test(token||""))fail(400,"طلب غير صالح.");
   await database.query("UPDATE aqua_ad_attempts SET released_at=now() WHERE token_hash=$1 AND player_id=$2 AND tx_id IS NULL",[hash(token),id(req)]);res.json({ok:true});
  }));
 }
-module.exports={spendPlan,REWARDS,ref,hash,mode,statusFrom,state,begin,beginPeriod,beginMission,lock,grant,parseCallback,createVerifier,installPublic,installPrivate};
+module.exports={spendPlan,REWARDS,ref,hash,mode,statusFrom,state,begin,beginPeriod,beginMission,beginExtra,lock,grant,parseCallback,createVerifier,installPublic,installPrivate};

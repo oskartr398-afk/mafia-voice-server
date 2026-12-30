@@ -68,6 +68,7 @@ function render(){
  caption.append(node("small",d.next===null?t("أكملت عهد الموسم!","Season pact complete!","Sezon paktı tamamlandı!","Pacte de saison terminé !","Saisonpakt abgeschlossen!"):d.remaining+" "+t("نقطة للمرحلة التالية","points to next tier","puan sonraki aşamaya","points avant le palier suivant","Punkte bis zur nächsten Stufe")),node("small",d.matches+" "+t("مباراة مكتملة","matches completed","tamamlanan maç","parties terminées","abgeschlossene Spiele")));
  banner.append(caption);
  const claimAll=button(t("استلام المكافآت","Claim rewards","Ödülleri al","Récupérer les récompenses","Belohnungen abholen")+(available?" ("+available+")":""),()=>claim("all"),"aq-pact-claim-all");claimAll.disabled=busy||!available;banner.append(claimAll);content.append(banner);
+ if(d.tier<25){const id=ownerId;window.AquaAds?.mountExtra(content,"pact",{ownerId:id,safe:()=>active&&!busy&&ownerId===id&&!page.classList.contains("hidden")&&$("roomView")?.classList.contains("hidden"),refresh:load});}
  const rules=node("div",undefined,"aq-pact-rules");
  rules.append(icon("lightning"),node("span",t("الفوز 15 • الخسارة المكتملة 10 • التدريب والانسحاب 0","Win 15 • Complete a loss 10 • Practice/leaving 0","Galibiyet 15 • Tamamlanan mağlubiyet 10 • Antrenman/ayrılma 0","Victoire 15 • Défaite terminée 10 • Entraînement/abandon 0","Sieg 15 • Beendete Niederlage 10 • Training/Verlassen 0")));
  content.append(rules);

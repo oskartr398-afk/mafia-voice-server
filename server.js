@@ -18,6 +18,7 @@ const rooms = new Map();
 const voiceWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 const watch=require("./watch").createWatch(rooms);
 const {equipment}=require("./city");
+const {expireTrials}=require("./extra-rewards");
 const worldChat = [];
 const WORLD_CHAT_LIMIT = 100;
 const { ROOM_TTL } = db;
@@ -63,6 +64,13 @@ const cityVoice=require("./city-voice").createCityVoice({
 });
 voiceWss.on("connection",s=>cityVoice.attach(s));
 setInterval(()=>cityVoice.heartbeat(),10000).unref();
+let expiringTrials=false;
+setInterval(async()=>{
+ if(!db.pool||expiringTrials)return;expiringTrials=true;
+ try{for(const id of await expireTrials(db.pool))notifyPlayer(id,{type:"profile_changed",cityEquipped:await equipment(db.pool,id)});}
+ catch(e){monitor.record("trial_expiry");}
+ finally{expiringTrials=false;}
+},30000).unref();
 
 // All observations are aggregate counters, with no player IDs or request content.
 const monitor=require("./server-monitor").createMonitor({
