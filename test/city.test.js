@@ -77,7 +77,14 @@ test("The compact title market preserves existing SKUs with new tiered title pri
  const css=fs.readFileSync(path.join(__dirname,"../public/market-noir.css"),"utf8");
  assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
  const bag=fs.readFileSync(path.join(__dirname,"../public/bag-ui.js"),"utf8");
- assert.match(bag,/AquaCity\.titlePlate/);
+ assert.match(bag,/AquaCity\.titleEmblem/);
+ const atlas=fs.readFileSync(path.join(__dirname,"../public/shop/title-emblems-v1.webp"));
+ assert.equal(atlas.toString("ascii",0,4),"RIFF");
+ assert.equal(atlas.toString("ascii",8,12),"WEBP");
+ assert.ok(atlas.length<250000,"single compact title emblem atlas");
+ assert.match(ui,/visual\.append\(titleEmblem\(item\)\)/);
+ assert.match(ui,/plate\.append\(titleEmblem\(item\),el\("span",labelItem\(item\),"aq-market-title-text"\)\)/);
+
 });
 
 test("Waterfront city uses original art with six live department buttons and one compact Pact link",()=>{
@@ -98,3 +105,4 @@ test("Waterfront city uses original art with six live department buttons and one
   assert.ok(file.length<90000,name);
  }
 });
+

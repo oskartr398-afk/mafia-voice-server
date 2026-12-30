@@ -50,6 +50,11 @@ function iceServersFor(viewerId) {
   if(username&&credential)servers.push({urls,username,credential});
   return servers;
 }
+function cancelDisconnect(p){
+  const timer=disconnectTimers.get(p);if(timer)clearTimeout(timer);
+  disconnectTimers.delete(p);
+}
+
 const cityVoice=require("./city-voice").createCityVoice({
   ownerId:require("./account-lifecycle").OWNER,iceServers:iceServersFor,
   maintenance:()=>maintenance.get().enabled,
@@ -58,10 +63,6 @@ const cityVoice=require("./city-voice").createCityVoice({
 });
 voiceWss.on("connection",s=>cityVoice.attach(s));
 setInterval(()=>cityVoice.heartbeat(),10000).unref();
-function cancelDisconnect(p){
-  const timer=disconnectTimers.get(p);if(timer)clearTimeout(timer);
-  disconnectTimers.delete(p);
-}
 
 // All observations are aggregate counters, with no player IDs or request content.
 const monitor=require("./server-monitor").createMonitor({
@@ -1178,4 +1179,5 @@ async function start() {
   server.listen(port, () => {monitor.start();console.log("Mafia Aqua listening on " + server.address().port);});
 }
 start().catch(err => { console.error("Database startup", err.code || err.name); process.exit(1); });
+
 

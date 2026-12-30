@@ -142,11 +142,31 @@ function frame(host,id){
  image.dataset.sku=valid;image.setAttribute("aria-hidden","true");light.dataset.sku=valid;
  image.addEventListener("error",()=>light.remove(),{once:true});host.append(image,light);
 }
+// One transparent atlas contains the twelve original title emblems. The title itself
+// is real, localized text and never part of the image or positioned over the emblem.
+const titleEmblemIds=Object.freeze(["city-newcomer-title","aqua-eye-title","alley-guard-title","noir-title","raven-title","identity-title","city-ghost-title","council-title","aqua-prestige-title","shadow-boss-title","city-crown-title","shadow-legend-title"]);
+function titleEmblem(item){
+ const emblem=el("span",undefined,"aq-market-title-emblem");
+ emblem.setAttribute("aria-hidden","true");
+ const index=titleEmblemIds.indexOf(item?.id);
+ const color=/^#[0-9a-f]{6}$/i.test(item?.color||"")?item.color:"#e8c88e";
+ emblem.style.setProperty("--title-metal",color);
+ emblem.style.setProperty("--title-cycle",index>=8?"4.8s":index>=4?"6s":"7s");
+ const fallback=icon(item?.icon||"medal","aq-market-title-fallback");
+ if(index<0){emblem.append(fallback);return emblem;}
+ const crop=el("span",undefined,"aq-market-title-crop"),img=el("img",undefined,"aq-market-title-sprite");
+ img.alt="";img.decoding="async";
+ img.style.setProperty("--title-x",String(index%4));img.style.setProperty("--title-y",String(Math.floor(index/4)));
+ fallback.hidden=true;img.onerror=()=>{crop.remove();fallback.hidden=false;};
+ img.src="/shop/title-emblems-v1.webp";
+ crop.append(img);emblem.append(crop,fallback);return emblem;
+}
 function titlePlate(item){
  const plate=el("span",undefined,"aq-market-title-plate");
- plate.style.setProperty("--plate-color",item.color||"#e8c88e");
- if(asset(item.id))plate.append(art(item.id,"aq-market-title-art"));
- plate.append(el("span",labelItem(item),"aq-market-title-text"));
+ const index=titleEmblemIds.indexOf(item?.id);
+ const color=/^#[0-9a-f]{6}$/i.test(item?.color||"")?item.color:"#e8c88e";
+ plate.style.setProperty("--plate-color",color);plate.style.setProperty("--title-cycle",index>=8?"4.8s":index>=4?"6s":"7s");
+ plate.append(titleEmblem(item),el("span",labelItem(item),"aq-market-title-text"));
  return plate;
 }
 function titleBadge(host,item){
@@ -269,7 +289,7 @@ function itemArt(item,preview=false){
   if(owner?.avatar||owner?.id==="AQ-0B4A5585"){const img=el("img",undefined,"aq-shop-avatar-photo");img.alt="";img.src=owner.avatar||"/svqpro-royal-cover-v2.png";img.onerror=()=>img.remove();portrait.append(img);}
   const image=art(item.id,"aq-shop-frame-visual"),light=frameGlow(item.id,"aq-shop-frame-glow");
   visual.append(portrait,image);if(light){image.addEventListener("error",()=>light.remove(),{once:true});visual.append(light);}
- }else if(item.type==="title"){visual.append(titlePlate(item));}
+ }else if(item.type==="title"){visual.append(titleEmblem(item));}
  else visual.append(art(item.id));
  return visual;
 }
@@ -361,6 +381,7 @@ function render(){if(!active||!model)return;content.replaceChildren();({home:ren
 function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){window.AquaCitySocial?.stop();model=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden&&!window.AquaCitySocial?.active()){if(watchId)refreshWatch();else if(!writing)load();}});
-window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,frameGlow,markFrame,isFrame,isEntry,entryLook};
+window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,titleEmblem,frameGlow,markFrame,isFrame,isEntry,entryLook};
 })();
+
 
