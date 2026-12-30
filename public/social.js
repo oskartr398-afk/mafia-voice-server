@@ -14,19 +14,27 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
   let authBusy = false;
   let pendingRestore = null;
   let sessionVersion = 0;
+  let verifiedSnapshot = null, verifiedAt = 0, refreshGeneration = 0, refreshing = 0;
   let lastResult = null;
   let searchMatches=[];
   let directoryTab = "friends";
   const rows = new Map();
 
   async function request(path, body) {
-    const response = await fetch("/api/" + path, body === undefined
-      ? { cache: "no-store", credentials: "same-origin" }
-      : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (response.status === 204) return null;
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "تعذّر الاتصال بالسيرفر. حاول مجدداً.");
-    return result;
+    const controller=path==="me"&&body===undefined?new AbortController():null;
+    const timer=controller?setTimeout(()=>controller.abort(),12000):null;
+    try {
+      const response = await fetch("/api/" + path, body === undefined
+        ? { cache: "no-store", credentials: "same-origin", ...(controller?{signal:controller.signal}:{}) }
+        : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (response.status === 204) return null;
+      const result = await response.json().catch(()=>{if(controller?.signal.aborted)throw new Error("تعذّر الاتصال بالسيرفر. حاول مجدداً.");return {};});
+      if (!response.ok) throw new Error(result.error || "تعذّر الاتصال بالسيرفر. حاول مجدداً.");
+      return result;
+    } catch(error) {
+      if(controller?.signal.aborted)throw new Error("استغرق الاتصال بالحساب وقتاً طويلاً. حاول مجدداً.");
+      throw error;
+    } finally { if(timer)clearTimeout(timer); }
   }
   function status(text = "") { el("friendsStatus").textContent = text; }
   function setMode(next) {
@@ -55,33 +63,56 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("accountPassword").value = "";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
   }
-  function adopt(result) {
+  function rememberVerified(result,at=Date.now()){
+    verifiedSnapshot=result?.profile?.registered?result:null;
+    verifiedAt=verifiedSnapshot?at:0;
+  }
+  function adopt(result,at=Date.now()) {
     profile = result.profile?.registered ? result.profile : null;
     sessionVersion++;
+    rememberVerified(result,at);
+    el("retryAccountSession").hidden=true;
     updateProfile(profile, result.roomId);
     if (profile) el("welcomeName").value = profile.name;
   }
   async function init() {
+    if(authBusy)return;
+    authBusy=true;
+    el("enterAppBtn").disabled=true;
+    el("retryAccountSession").disabled=true;
+    el("accountStatus").textContent="جارٍ الاتصال بالحساب…";
     try {
-      const result = await request("me");
-      adopt(result);
+      const early=window.AquaInitialAccount;
+      delete window.AquaInitialAccount;
+      const prefetched=early?await early:null;
+      if(early&&!prefetched)throw new Error("تعذّر الاتصال بالحساب");
+      const fresh=prefetched&&Date.now()-prefetched.at<15000;
+      const result=fresh?prefetched.result:await request("me");
+      adopt(result,fresh?prefetched.at:Date.now());
       setMode(profile ? "resume" : "login");
     } catch {
       setMode("login");
-      el("accountStatus").textContent = "تعذّر تحميل الحساب. يمكنك المحاولة مجدداً.";
-    } finally { el("enterAppBtn").disabled = false; }
+      el("accountStatus").textContent = "تعذّر تحميل الحساب. يمكنك إعادة الاتصال دون تسجيل خروج.";
+      el("retryAccountSession").hidden=false;
+    } finally { authBusy=false;el("enterAppBtn").disabled = false;el("retryAccountSession").disabled=false; }
   }
-  async function refreshProfile() {
-    const version = sessionVersion;
+  el("retryAccountSession").onclick=()=>void init();
+  async function refreshProfile({background=false}={}) {
+    if(!profile?.registered)return;
+    if(background&&(refreshing||Date.now()-verifiedAt<5000))return;
+    const version=sessionVersion,generation=++refreshGeneration;
+    refreshing++;
     try {
       const result = await request("me");
-      if (version !== sessionVersion) return;
+      if (version !== sessionVersion||generation!==refreshGeneration) return;
       if (profile && (!result.profile?.registered || result.profile.id !== profile.id)) return resetSession();
       if (profile && result.profile?.id === profile.id) {
         profile = result.profile;
+        rememberVerified(result);
         updateProfile(profile, result.roomId);
       }
     } catch { /* The next reconnect or profile visit retries. */ }
+    finally{refreshing--;}
   }
   function clearSocial() {
     closeRoyalProfile();
@@ -206,7 +237,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       const name = el("welcomeName").value.trim();
       validateAccountInput(mode, name, el("accountPassword").value);
       const wasRegistration=mode==="register";
-      const result = mode === "resume" ? await request("me")
+      const freshResume=mode==="resume"&&verifiedSnapshot?.profile?.id===profile?.id&&!!profile&&Date.now()-verifiedAt<15000;
+      const result = mode === "resume" ? (freshResume?verifiedSnapshot:await request("me"))
         : await request(mode, { name, password: el("accountPassword").value });
       if(result.deletionPending){
         pendingRestore={name,deleteAfter:result.deleteAfter};el("restoreAccountBtn").hidden=false;
@@ -215,7 +247,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       }
       if (!result.profile?.registered) { resetSession(); throw new Error("انتهت الجلسة. سجّل الدخول من جديد."); }
       clearSocial();
-      adopt(result); setMode("resume");
+      adopt(result,freshResume?verifiedAt:Date.now()); setMode("resume");
       await enterGame();
       if(wasRegistration)notify("أهلاً بك "+result.profile.name+" في مدينة أكوا! تم إنشاء حسابك بنجاح.");
       void promptRecovery(result,wasRegistration);
@@ -546,7 +578,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     if (message.type === "messages_changed" && active && thread?.id === message.peer) loadMessages().catch(e => status(e.message));
   }
   function reconnect() {
-    refreshProfile();
+    refreshProfile({background:true});
     if (active) visit(true);
   }
   return { init, resumeFromCinema, visit, socketEvent, refreshProfile, reconnect, resetSession, openPlayerProfile, closePlayerProfile:closeRoyalProfile };

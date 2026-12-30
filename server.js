@@ -121,12 +121,11 @@ app.get("/health", async (_req, res) => {
 });
 app.get("/status",(_req,res)=>{res.set("Cache-Control","no-store");res.sendFile(path.join(__dirname,"public","server-status.html"));});
 app.get("/maintenance-status",(_req,res)=>{res.set("Cache-Control","no-store").json(maintenance.get());});
-// The native WebView must revalidate UI files after a release; keep image caching intact.
-app.use(express.static(path.join(__dirname, "public"), {
-  setHeaders(res, filePath) {
-    if (/\.(?:html?|css|js)$/i.test(filePath)) res.setHeader("Cache-Control", "no-store");
-  }
-}));
+// Keep the entry point fresh while caching content-fingerprinted assets.
+const publicDir = path.join(__dirname, "public");
+const staticAssets = require("./static-assets").createStaticAssets(publicDir);
+app.get(["/", "/index.html"], staticAssets.entry);
+app.use(express.static(publicDir, { setHeaders: staticAssets.headers }));
 app.get("*", (_req, res) => {
   res.set("Cache-Control", "no-store");
   res.status(404).sendFile(path.join(__dirname, "public", "404.html"));

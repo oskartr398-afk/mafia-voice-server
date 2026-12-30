@@ -59,8 +59,15 @@
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       const socket = new WebSocket(proto + "//" + location.host);
       ws = socket;
+      $("connectionLabel").textContent="جارٍ الاتصال…";
+      $("connectionLabel").previousElementSibling.classList.remove("on");
+      const timeout=setTimeout(()=>{
+        if(socket.readyState===WebSocket.CONNECTING){reject(new Error("استغرق الاتصال بالسيرفر وقتاً طويلاً."));socket.close();}
+      },12000);
       ws.onopen = () => {
+        clearTimeout(timeout);
         if (socket !== ws) { socket.close(); reject(new Error("تغيّرت الجلسة.")); return; }
+        reconnectDelay=1000;
         $("connectionLabel").textContent = "متصل"; $("connectionLabel").previousElementSibling.classList.add("on");
         const savedName = myName || localStorage.getItem("mafiaAquaName") || "";
         if (savedName) ws.send(JSON.stringify({type:"world_join",playerId,name:savedName,subscription:currentWorldSubscription()}));
@@ -71,8 +78,10 @@
         if (savedRoom) ws.send(JSON.stringify({type:"join_room",playerId,roomId:savedRoom,name:localStorage.getItem("mafiaAquaName")||"لاعب"}));
         resolve();
       };
-      ws.onerror = () => reject(new Error("تعذر الاتصال بالسيرفر."));
+      ws.onerror = () => {clearTimeout(timeout);reject(new Error("تعذر الاتصال بالسيرفر."));try{socket.close();}catch{}};
       ws.onclose = event => {
+        clearTimeout(timeout);
+        reject(new Error("انقطع الاتصال بالسيرفر."));
         if (socket !== ws) return;
         updateArenaOnline(null);
         if (event.code === 4001) { social.resetSession(); toast(event.reason==="Account suspended"?"تم إيقاف حسابك بواسطة الإدارة.":"انتهت الجلسة. سجّل الدخول مجدداً."); return; }
@@ -120,7 +129,7 @@
   }
   function scheduleReconnect(){
     clearTimeout(reconnectTimer);
-    if(!currentProfile||ws?.readyState===WebSocket.OPEN)return;
+    if(!currentProfile||!$("welcomeView").classList.contains("hidden")||ws?.readyState===WebSocket.OPEN)return;
     reconnectTimer=setTimeout(()=>ensureConnection().catch(()=>scheduleReconnect()),reconnectDelay+Math.floor(Math.random()*500));
     reconnectDelay=Math.min(reconnectDelay*2,8000);
   }
@@ -1029,8 +1038,8 @@
   setInterval(checkMediaHealth,2500);
   document.addEventListener("pointerdown",refreshRemoteAudio,{passive:true,capture:true});
   document.addEventListener("click",refreshRemoteAudio,{passive:true});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(room&&!mediaReady)scheduleReconnect();checkMediaHealth();}});
-  window.addEventListener("online",()=>{if(room&&!mediaReady)scheduleReconnect();checkMediaHealth();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(currentProfile&&$("welcomeView").classList.contains("hidden")&&ws?.readyState!==WebSocket.OPEN)scheduleReconnect();checkMediaHealth();}});
+  window.addEventListener("online",()=>{if(currentProfile&&$("welcomeView").classList.contains("hidden")&&ws?.readyState!==WebSocket.OPEN)scheduleReconnect();checkMediaHealth();});
   $("cameraBtn").addEventListener("click",toggleCamera);
   function stopTalking() {
     holdingTalk=false;window.MafiaAudio?.mic(false);
@@ -1239,7 +1248,7 @@
     $("appDashboard").dataset.hubActive=target;mountRoomDirectory();window.AquaModes?.visit(target);
     social.visit(target === "friendsPage");
     progression.visit(target==="progressionPage",detail);window.AquaCommunity?.visit(target==="communityPage",detail);window.AquaPact?.visit(target==="pactPage");window.AquaCity?.visit(target==="cityPage",detail);
-    if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile();
+    if ((target === "hubHomePage" || target === "profilePage") && currentProfile) social.refreshProfile({background:target==="hubHomePage"});
     updateWorldSubscription();
     if(target==="worldPlayPage"||target==="pactPage"||target==="cityPage") $("appDashboard").scrollTop=0;
 
@@ -1407,8 +1416,16 @@
     $("appDashboard").classList.remove("hidden");
     setHubPage("hubHomePage");
     window.dispatchEvent(new Event("aq:entered"));
-    try { if(localStorage.getItem(roomKey()))toast("جاري استعادة مقعدك السابق…"); await ensureConnection(); send("world_list"); }
-    catch { toast("تعذّر الاتصال بالغرف. حاول مجدداً."); }
+    const owner=currentProfile.id;
+    if(localStorage.getItem(roomKey()))toast("جاري استعادة مقعدك السابق…");
+    void ensureConnection().then(()=>{
+      if(currentProfile?.id===owner&&$("welcomeView").classList.contains("hidden"))send("world_list");
+    }).catch(()=>{
+      if(currentProfile?.id===owner&&$("welcomeView").classList.contains("hidden")){
+        $("connectionLabel").textContent="جارٍ إعادة الاتصال…";
+        scheduleReconnect();
+      }
+    });
   }
   const essential=window.createAquaEssential({getProfile:()=>currentProfile,getRoom:()=>room,send,toast,navigate:(page,detail)=>{if(room)return toast("غادر الغرفة قبل الانتقال إلى القوائم.");showHubDestination(page,detail);},train:role=>{showRoomSetup("training");$("trainingRole").value=role;},roleInfo});
   window.AquaEssential=essential;
