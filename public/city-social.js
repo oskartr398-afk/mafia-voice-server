@@ -108,9 +108,10 @@ async function toggleMic(){
  try{
   if(!stream){
    const captured=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-   if(epoch!==token||mediaEpoch!==mediaToken||member?.id!==roomId||document.hidden){captured.getTracks().forEach(t=>t.stop());return;}stream=captured;
-   for(const p of peers.values())if(p.tx&&p.direction!=="recvonly")await p.tx.sender.replaceTrack(stream.getAudioTracks()[0]);
+   if(epoch!==token||mediaEpoch!==mediaToken||member?.id!==roomId||document.hidden){captured.getTracks().forEach(t=>t.stop());return;}captured.getTracks().forEach(t=>t.enabled=false);stream=captured;
+   for(const p of peers.values()){if(epoch!==token||mediaEpoch!==mediaToken||member?.id!==roomId||document.hidden)return;if(p.tx&&p.direction!=="recvonly")await p.tx.sender.replaceTrack(captured.getAudioTracks()[0]);}
   }
+  if(epoch!==token||mediaEpoch!==mediaToken||member?.id!==roomId||document.hidden||!stream)return;
   stream.getAudioTracks().forEach(t=>t.enabled=true);mic=true;notify();render();
  }catch{if(token===epoch)notify(tr("تعذّر تشغيل الميكروفون. تحقق من الإذن.","Microphone unavailable. Check permissions."));}finally{if(token===epoch&&mediaEpoch===mediaToken)micPending=false;}
 }
@@ -180,36 +181,36 @@ async function presetAvatar(index){
  const webp=cv.toDataURL("image/webp",.82);return webp.startsWith("data:image/webp;")?webp:cv.toDataURL("image/jpeg",.82);
 }
 async function saveStudio(){
- if(busy)return;const token=epoch,id=profile?.id;busy=true;render();
+ if(busy)return;const token=epoch,id=profile?.id,tab=studioTab,avatarIndex=avatarChoice,frameChoice=selection,bgChoice=background;busy=true;render();
  try{
-  if(studioTab==="avatar"&&avatarChoice!==null){
-   const avatar=await presetAvatar(avatarChoice);if(token!==epoch||id!==profile?.id)return;
+  if(tab==="avatar"&&avatarIndex!==null){
+   const avatar=await presetAvatar(avatarIndex);if(token!==epoch||id!==profile?.id)return;
    if(!saveAvatar)throw Error(tr("تعذّر حفظ الصورة.","Unable to save avatar."));
    await saveAvatar(avatar,id);if(token===epoch)avatarChoice=null;
   }
-  if(studioTab==="frame"&&selection&&bag&&selection!==bag.slots.frame.active){const next=await api("/api/bag/equip",{category:"frame",choice:selection});if(token!==epoch)return;bag=next;await refreshProfile?.();}
+  if(tab==="frame"&&frameChoice&&bag&&frameChoice!==bag.slots.frame.active){const next=await api("/api/bag/equip",{category:"frame",choice:frameChoice});if(token!==epoch)return;bag=next;await refreshProfile?.();}
   if(token!==epoch||id!==profile?.id)return;
-  if(studioTab==="background"){localStorage.setItem("aq-studio-background:"+id,background);applyBackground(profile);}
+  if(tab==="background"){localStorage.setItem("aq-studio-background:"+id,bgChoice);applyBackground(profile);}
   notify(tr("تم حفظ التصميم.","Design saved."));
  }catch(e){if(token===epoch)notify(e.message);}finally{if(token===epoch){busy=false;render();}}
 }
 function studioPage(){
  root.append(studioPreview());const tabs=el("div",null,"aq-social-tabs");
- for(const [key,name] of [["avatar",tr("الشخصيات","Characters")],["frame",tr("الإطارات","Frames")],["background",tr("الخلفيات","Backgrounds")]]){const b=button(name,()=>{studioTab=key;render();},"aq-social-tab");b.setAttribute("aria-pressed",String(studioTab===key));tabs.append(b);}root.append(tabs);
+ for(const [key,name] of [["avatar",tr("الشخصيات","Characters")],["frame",tr("الإطارات","Frames")],["background",tr("الخلفيات","Backgrounds")]]){const b=button(name,()=>{studioTab=key;render();},"aq-social-tab");b.disabled=busy;b.setAttribute("aria-pressed",String(studioTab===key));tabs.append(b);}root.append(tabs);
  const grid=el("div",null,"aq-studio-grid");
  if(studioTab==="avatar"){
-  for(let i=0;i<12;i++){const art=el("span",null,"aq-studio-preset");art.style.backgroundPosition=(i%3)*50+"% "+Math.floor(i/3)*100/3+"%";const item=button("",()=>{avatarChoice=i;render();},"aq-studio-item");item.setAttribute("aria-pressed",String(avatarChoice===i));item.append(art,el("b",tr("شخصية ","Character ")+(i+1)));grid.append(item);}
+  for(let i=0;i<12;i++){const art=el("span",null,"aq-studio-preset");art.style.backgroundPosition=(i%3)*50+"% "+Math.floor(i/3)*100/3+"%";const item=button("",()=>{avatarChoice=i;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(avatarChoice===i));item.append(art,el("b",tr("شخصية ","Character ")+(i+1)));grid.append(item);}
   root.append(grid);const save=button(tr("حفظ صورة الشخصية","Save avatar"),saveStudio,"aq-social-action aq-social-wide");save.disabled=busy||avatarChoice===null;root.append(save);return;
  }
  if(studioTab==="frame"){
   if(!bag){root.append(button(tr("تحميل الإطارات","Load frames"),getBag));return;}
   for(const i of [{id:"auto",style:bag.slots.frame.autoStyle,name:tr("تلقائي حسب المستوى","Automatic by level")},...bag.slots.frame.items]){
-   const item=button("",()=>{selection=i.id;render();},"aq-studio-item");item.setAttribute("aria-pressed",String(selection===i.id));
+   const item=button("",()=>{selection=i.id;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(selection===i.id));
    const icon=el("span",null,"aq-studio-frame");icon.dataset.frameStyle=i.style||"classic";if(i.sku)window.AquaCity?.frame(icon,i.sku);
    icon.textContent="M";item.append(icon,el("b",i.name));grid.append(item);
   }
  }else{
-  for(const [k,[ar,en,url]] of Object.entries(bg)){const item=button("",()=>{background=k;render();},"aq-studio-item");item.setAttribute("aria-pressed",String(background===k));const img=el("img");img.src=url;img.alt="";item.append(img,el("b",tr(ar,en)));grid.append(item);}
+  for(const [k,[ar,en,url]] of Object.entries(bg)){const item=button("",()=>{background=k;render();},"aq-studio-item");item.disabled=busy;item.setAttribute("aria-pressed",String(background===k));const img=el("img");img.src=url;img.alt="";item.append(img,el("b",tr(ar,en)));grid.append(item);}
   root.append(el("small",tr("الخلفية تخص ملفك على هذا الجهاز.","Background applies to your profile on this device."),"aq-social-empty"));
  }
  root.append(grid);const save=button(tr("حفظ التصميم","Save design"),saveStudio,"aq-social-action aq-social-wide");save.disabled=busy;root.append(save);

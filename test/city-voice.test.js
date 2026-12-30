@@ -51,3 +51,23 @@ test("voice cannot join while playing or in maintenance; duplicate socket is rep
  assert.equal(old.readyState,3);assert.equal(voice.summaries().find(r=>r.id==="night").count,0);
  await join(a,"night");voice.heartbeat();assert.equal(a.readyState,1);
 });
+test("radio host cannot be replaced by a listener during an asynchronous join",async()=>{
+ let release,entered;
+ const {voice,client,join}=setup({blocked:async(id)=>{if(id!=="listener")return false;return new Promise(resolve=>{release=resolve;entered?.();});}});
+ const owner=client("owner"),listener=client("listener");await join(owner,"radio");
+ const gate=new Promise(resolve=>entered=resolve),pending=join(listener,"radio");await gate;voice.handle(owner,{type:"leave"});release(false);await pending;
+ assert.equal(listener.last("state"),undefined);assert.equal(voice.summaries().find(r=>r.id==="radio").live,false);
+});
+test("block changes and explicit leave cancel a pending membership",async()=>{
+ let release,entered;
+ const {voice,client,join}=setup({blocked:async(id)=>{if(id!=="listener")return false;return new Promise(resolve=>{release=resolve;entered?.();});}});
+ const host=client("host"),listener=client("listener");await join(host,"night");
+ let gate=new Promise(resolve=>entered=resolve),pending=join(listener,"night");await gate;voice.notify("listener",{type:"blocks_changed",peer:"host"});release(false);await pending;assert.equal(listener.last("state"),undefined);
+ gate=new Promise(resolve=>entered=resolve);pending=join(listener,"night");await gate;voice.handle(listener,{type:"leave"});release(false);await pending;assert.equal(listener.last("state"),undefined);
+});
+test("deep or malformed signaling is contained and forwarded fields are normalized",async()=>{
+ const {voice,client,join}=setup(),a=client("a"),b=client("b");await join(a,"night");await join(b,"night");
+ const deep='{"type":"signal","target":"b","signal":{"junk":'+'['.repeat(7500)+'0'+']'.repeat(7500)+'}}';
+ assert.doesNotThrow(()=>a.emit("message",Buffer.from(deep)));assert.equal(b.last("signal"),undefined);
+ voice.handle(a,{type:"signal",target:"b",signal:{candidate:{candidate:"ok",junk:{secret:1}}}});assert.deepEqual(b.last("signal").signal,{candidate:{candidate:"ok"}});
+});
