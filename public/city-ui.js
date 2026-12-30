@@ -119,7 +119,7 @@ const card=(title,sub)=>{const e=el("section",undefined,"aq-city-panel");e.appen
 const progress=(n,max)=>{const e=el("progress");e.max=max;e.value=Math.min(n,max);return e;};
 const number=(n,suffix)=>{const e=el("b",String(n)+(suffix?" "+suffix:""));e.dir="ltr";return e;};
 const fmtDate=d=>new Date(d.length===10?d+"T00:00:00+04:00":d).toLocaleDateString(lang()===0?"ar":document.documentElement.lang,{timeZone:"Asia/Dubai",month:"short",day:"numeric",year:"numeric"});
-let active=false,view="home",generation=0,writing=false,model=null,owner=null,competitionTab="clan",watchId=null,watchName="",watchTimer=null,writeSerial=0,shopTab="title";
+let active=false,view="home",generation=0,writing=false,model=null,owner=null,competitionTab="clan",watchId=null,watchName="",watchTimer=null,writeSerial=0,shopTab="title",missionAds=null;
 function setStatus(text=""){status.textContent=text;}
 function wallet(coins){if(Number.isFinite(Number(coins))&&coins!==null){$("cityCoins").textContent=String(coins);$("cityProfileCoins").textContent=coins+" "+w("coins");}}
 function paintCityPact(){
@@ -194,6 +194,7 @@ async function request(path,body){
 const paths={home:"",missions:"",shop:"/shop",competition:"/competition",news:"/news",watch:"/watch",ratings:"/ratings"};
 function stopWatch(){clearInterval(watchTimer);watchTimer=null;watchId=null;watchName="";}
 function show(next){
+ missionAds=null;
  if(window.AquaCitySocial?.pages.includes(next)){
   view=next;page.dataset.cityView=next;model=null;generation++;writing=false;writeSerial++;closeShopDialog();stopWatch();
   $("cityHeading").textContent=window.AquaCitySocial.title(next);content.replaceChildren();setStatus("");$("appDashboard").scrollTop=0;
@@ -204,7 +205,7 @@ function show(next){
  $("cityHeading").textContent=w(next);content.replaceChildren();setStatus(w("loading"));$("appDashboard").scrollTop=0;load();
 }
 async function load(){
- const g=++generation;try{const d=await request(paths[view]);if(!active||g!==generation)return;model=d;if(d.coins!==undefined)wallet(d.coins);render();setStatus("");}
+ const g=++generation;try{const d=await request(paths[view]);if(!active||g!==generation)return;model=d;if(d.coins!==undefined)wallet(d.coins);render();setStatus("");if(view==="missions")void detectMissionAds(g);}
  catch(e){if(active&&g===generation){setStatus(e.message);if(!model)content.replaceChildren(btn(w("retry"),load));}}
 }
 async function mutate(path,body){
@@ -244,13 +245,49 @@ function renderHome(){
  content.append(grid);
  if(model.event.active)content.append(eventCard(model.event));
 }
+async function detectMissionAds(g){
+ const id=owner?.id;
+ try{
+  const cap=await window.AquaAds?.progressionCapability?.();
+  if(!active||view!=="missions"||g!==generation||id!==owner?.id)return;
+  missionAds=cap||null;if(!writing&&model)render();
+ }catch{}
+}
+async function watchMission(m){
+ if(!active||view!=="missions"||writing||!m.ready||m.pending||!missionAds||!window.AquaAds?.claimMission)return;
+ const id=owner?.id,token=++writeSerial;
+ const current=()=>active&&view==="missions"&&owner?.id===id&&token===writeSerial;
+ const safe=()=>current()&&!document.hidden&&!page.classList.contains("hidden")&&$("roomView")?.classList.contains("hidden")&&!document.querySelector("dialog[open]");
+ if(!safe())return;
+ writing=true;render();
+ try{
+  const r=await window.AquaAds.claimMission({key:m.id,period:m.stamp,coins:m.coins,adRequired:!!m.adRequired,safe,onStatus:setStatus});
+  if(!current()||r.cancelled)return;
+  if(r.test){setStatus(r.earned?t("تم الإعلان التجريبي، لم يتغير الرصيد.","Test ad completed. Balance unchanged.","Test reklamı tamamlandı. Bakiye değişmedi.","Annonce test terminée. Solde inchangé.","Testanzeige beendet. Guthaben unverändert."):t("تم إغلاق الإعلان التجريبي.","Test ad closed.","Test reklamı kapandı.","Annonce test fermée.","Testanzeige geschlossen."));}
+  else if(r.confirmed){window.MafiaAudio?.cue("reward");await load();if(current())setStatus(t("تم استلام +"+m.coins+" أكوا.","Received +"+m.coins+" Aqua.","+"+m.coins+" Aqua alındı.","+"+m.coins+" Aqua reçus.","+"+m.coins+" Aqua erhalten."));}
+  else if(r.earned){await load();if(current())setStatus(t("بانتظار تأكيد المكافأة. ستضاف أكوا تلقائياً.","Waiting for confirmation. Aqua will be added automatically.","Onay bekleniyor. Aqua otomatik eklenir.","En attente de confirmation.","Bestätigung steht aus."));}
+  else setStatus(t("لم يتم استكمال الإعلان. حاول لاحقاً.","Ad not completed. Try later.","Reklam tamamlanmadı.","Annonce non terminée.","Anzeige nicht beendet."));
+ }catch(e){if(current())setStatus(e.message);}
+ finally{if(current()){writing=false;if(model)render();}}
+}
 function renderMissions(){
  content.append(heading(w("missions")));
  for(const [period,title] of [["day",w("daily")],["week",w("weekly")]]){
   const box=card(title);
   for(const m of model.missions.filter(x=>x.period===period)){
    const row=el("div",undefined,"aq-city-mission"),copy=el("div");const detail=el("small",Math.min(m.progress,m.goal)+" / "+m.goal+" · +"+m.coins+" "+w("coins"));detail.dir="ltr";copy.append(el("b",localMissions[m.id]?t(...localMissions[m.id]):m.name),detail,progress(m.progress,m.goal));
-   const b=btn(m.claimed?w("claimed"):m.ready?w("claim"):w("locked"),()=>mutate("/mission",{id:m.id,stamp:m.stamp}));b.disabled=writing||!m.ready;row.append(icon("target","aq-city-icon"),copy,b);box.append(row);
+   const gated=!!m.adRequired,debug=!!missionAds?.debug,pending=gated&&m.pending&&!m.claimed;
+   const adLabel=t("إعلان واستلام","Watch & claim","İzle ve al","Voir et recevoir","Ansehen & abholen");
+   const testLabel=t("تجربة إعلان","Test ad","Test reklamı","Annonce test","Testanzeige");
+   if(gated&&!m.claimed&&m.ready){
+    copy.append(el("small",debug?t("تجريبي · بدون رصيد","Test · no coins","Test · ödülsüz","Test · sans pièces","Test · keine Münzen"):t("إعلان واحد للاستلام","1 ad to claim","Almak için 1 reklam","1 annonce pour recevoir","1 Anzeige zum Abholen")));
+   }
+   const label=m.claimed?w("claimed"):pending?t("بانتظار التأكيد","Confirming","Onay bekleniyor","Confirmation","Bestätigung"):!m.ready?w("locked"):gated?(debug?testLabel:missionAds?adLabel:t("من أندرويد","Android app","Android uygulaması","Appli Android","Android-App")):w("claim");
+   const b=btn(label,()=>gated?watchMission(m):mutate("/mission",{id:m.id,stamp:m.stamp}));b.dataset.missionClaim=m.id;
+   b.disabled=writing||!m.ready||pending||(gated&&!missionAds);
+   if(gated&&m.ready&&!pending)b.setAttribute("aria-label",debug?testLabel:adLabel+" +"+m.coins+" "+w("coins"));
+   if(!gated&&debug&&m.ready&&!m.claimed){const test=btn(testLabel+" · "+t("بدون أكوا","no coins","ödülsüz","sans pièces","keine Münzen"),()=>watchMission(m),"aq-city-tiny");test.dataset.missionTest=m.id;test.disabled=writing;copy.append(test);}
+   row.append(icon("target","aq-city-icon"),copy,b);box.append(row);
   }content.append(box);
  }
  content.append(note(t("المباريات المكتملة فقط. التدريب والانسحاب لا يمنحان نقاطاً أو عملة.","Only completed real matches. Practice and leaving earn nothing.","Yalnızca tamamlanan gerçek maçlar.","Parties réelles terminées uniquement.","Nur abgeschlossene echte Spiele.")));
@@ -379,7 +416,7 @@ function renderRatings(){
  if(!matches.size)content.append(note(w("none")));
 }
 function render(){if(!active||!model)return;content.replaceChildren();({home:renderHome,missions:renderMissions,shop:renderShop,competition:renderCompetition,news:renderNews,watch:renderWatch,ratings:renderRatings}[view]||renderHome)();}
-function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){window.AquaCitySocial?.stop();model=null;writing=false;writeSerial++;return;}show(destination||"home");}
+function visit(on,destination){active=!!on;generation++;closeShopDialog();stopWatch();if(!active){window.AquaCitySocial?.stop();model=null;missionAds=null;writing=false;writeSerial++;return;}show(destination||"home");}
 $("cityBack").onclick=()=>{if(view!=="home")show("home");else document.querySelector('.hub-nav-item[data-hub-page="hubHomePage"]')?.click();};
 document.addEventListener("visibilitychange",()=>{if(active&&!document.hidden&&!window.AquaCitySocial?.active()){if(watchId)refreshWatch();else if(!writing)load();}});
 window.AquaCity={visit,profile,visitor,frame,labelItem,asset,titlePlate,titleEmblem,frameGlow,markFrame,isFrame,isEntry,entryLook};

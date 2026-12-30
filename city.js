@@ -2,10 +2,10 @@
 const crypto=require("node:crypto");
 const {conduct,settleFamilies,FAMILY_PRIZES}=require("./competition-extras");
 const {pool,transaction}=require("./database");
-const {spendPlan}=require("./daily-ads");
+const {spendPlan,mode:adMode}=require("./daily-ads");
+const {missionList,missionState}=require("./mission-rewards");
 const {publicIdFor,resolvePublicId}=require("./identity");
-const {ITEMS,itemById,MISSIONS,missionById,TOURNAMENT_PRIZES,eventInfo}=require("./city-rules");
-const DAY="((now() AT TIME ZONE 'Asia/Dubai')::date)";
+const {ITEMS,itemById,missionById,TOURNAMENT_PRIZES,eventInfo}=require("./city-rules");
 const WEEK="(date_trunc('week',now() AT TIME ZONE 'Asia/Dubai')::date)";
 const boundary=d=>"(("+d+")::timestamp AT TIME ZONE 'Asia/Dubai')";
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -37,16 +37,8 @@ async function friends(db,id){
  return rows.map(p=>({id:p.id,publicId:publicIdFor(p.id),name:p.name}));
 }
 async function missions(db,id){
- const {rows:[d]}=await db.query(`SELECT ${asDate(DAY)} AS day,${asDate(WEEK)} AS week,
- (SELECT count(*)::int FROM aqua_results WHERE player_id=$1 AND NOT abandoned AND finished_at>=${boundary(DAY)} AND finished_at<${boundary(DAY+"+1")}) AS day_games,
- (SELECT count(*)::int FROM aqua_results WHERE player_id=$1 AND won AND NOT abandoned AND finished_at>=${boundary(DAY)} AND finished_at<${boundary(DAY+"+1")}) AS day_wins,
- (SELECT count(*)::int FROM aqua_results WHERE player_id=$1 AND NOT abandoned AND finished_at>=${boundary(WEEK)} AND finished_at<${boundary(WEEK+"+7")}) AS week_games,
- (SELECT count(*)::int FROM aqua_results WHERE player_id=$1 AND won AND NOT abandoned AND finished_at>=${boundary(WEEK)} AND finished_at<${boundary(WEEK+"+7")}) AS week_wins,
- (SELECT count(*)::int FROM aqua_results WHERE player_id=$1 AND mvp AND NOT abandoned AND finished_at>=${boundary(WEEK)} AND finished_at<${boundary(WEEK+"+7")}) AS week_mvps`,[id]);
- const list=MISSIONS.map(m=>({...m,stamp:d[m.period],progress:Number(d[m.period+"_"+m.metric])||0,ref:"mission:"+m.id+":"+d[m.period]}));
- const {rows}=await db.query("SELECT ref FROM aqua_city_ledger WHERE player_id=$1 AND ref=ANY($2::text[])",[id,list.map(m=>m.ref)]);
- const claimed=new Set(rows.map(r=>r.ref));
- return list.map(({ref,...m})=>({...m,claimed:claimed.has(ref),ready:m.progress>=m.goal&&!claimed.has(ref)}));
+ const live=adMode()==="live";
+ return (await missionList(db,id)).map(m=>({...m,adRequired:live,pending:live&&m.pending}));
 }
 async function shop(db,id){
  const [coins,owned,equipped,peers,personalCoins]=await Promise.all([balance(db,id),db.query("SELECT sku FROM aqua_city_inventory WHERE player_id=$1",[id]),equipment(db,id),friends(db,id),adCoinBalance(db,id)]);
@@ -147,9 +139,10 @@ function installCity(api,{route,fail,limited,notify,database=pool,transact=trans
  });
  post("/mission",async(req,res,id)=>{
   const m=missionById(req.body?.id);if(!m||typeof req.body?.stamp!=="string")fail(400,"مهمة غير صالحة.");
+  if(adMode()==="live")fail(409,"شاهد إعلان المهمة من زر الاستلام أولاً.");
   const result=await transact(async c=>{
-   await lock(c,[id]);const state=(await missions(c,id)).find(x=>x.id===m.id);
-   if(state.stamp!==req.body.stamp||!state.ready)fail(409,"المهمة غير مكتملة أو مستلمة سابقاً.");
+   await lock(c,[id]);const state=await missionState(c,id,m.id);
+   if(!state||state.stamp!==req.body.stamp||!state.ready)fail(409,"المهمة غير مكتملة أو مستلمة سابقاً.");
    const ref="mission:"+m.id+":"+state.stamp;
    const q=await c.query("INSERT INTO aqua_city_ledger(player_id,ref,delta) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[id,ref,m.coins]);
    if(!q.rowCount)fail(409,"تم الاستلام سابقاً.");

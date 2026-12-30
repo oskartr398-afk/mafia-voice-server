@@ -100,14 +100,15 @@ async function progressionCapability(){
  const p=plugin();if(!p)return null;
  try{return await p.status();}catch{return null;}
 }
-async function claimProgression({key,period,xp,adRequired,safe,onStatus}){
- if(!["weekly","monthly"].includes(key)||busy||!safe())throw Error(t("الإعلان غير متاح حالياً.","Ad unavailable."));
+async function claimBonus({key,period,xp,coins,mission=false,adRequired,safe,onStatus}){
+ const valid=mission?["day-play","day-win","week-play","week-win","week-mvp"].includes(key):["weekly","monthly"].includes(key);
+ if(!valid||busy||!safe())throw Error(t("الإعلان غير متاح حالياً.","Ad unavailable."));
  const p=plugin();if(!p)throw Error(t("استلم مكافأة الإعلان من تطبيق أندرويد.","Claim this ad reward in the Android app."));
  busy=true;let token=null,earned=false,shown=false,preparing=true;
  const report=m=>{if(safe())onStatus?.(m);};
  const cancelIfAway=()=>{if(preparing&&!safe())void p.discard().catch(()=>{});};
  const observer=new MutationObserver(cancelIfAway);
- observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","data-progress-active"]});
+ observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","data-progress-active","data-city-view"]});
  doc.addEventListener("visibilitychange",cancelIfAway);
  try{
   const cap=await p.status(),test=!!cap.debug;
@@ -118,9 +119,9 @@ async function claimProgression({key,period,xp,adRequired,safe,onStatus}){
   if(!ready?.ok)throw Error(t("ما في إعلان متاح حالياً. جرّب لاحقاً.","No ad available. Try again later."));
   if(!safe()){await p.discard();return {cancelled:true};}
   if(!test){
-   const reserve=await api("begin",{reward:key,period});
+   const reserve=await api("begin",mission?{reward:"mission",mission:key,period}:{reward:key,period});
    token=reserve.token;
-   if(!token||reserve.key!==key||reserve.day!==period||reserve.xp!==xp||!safe()){
+   if(!token||reserve.key!==key||reserve.day!==period||(mission?reserve.coins!==coins:reserve.xp!==xp)||!safe()){
     await p.discard();throw Error(t("تغيّرت المكافأة. حدّث الصفحة.","Reward changed. Refresh."));
    }
   }
@@ -131,13 +132,14 @@ async function claimProgression({key,period,xp,adRequired,safe,onStatus}){
   if(!earned){await release(token);token=null;return {earned:false};}
   report(t("بانتظار تأكيد الإعلان…","Waiting for ad confirmation…"));
   for(let i=0;i<6&&safe();i++){
-   const state=await api("progression/"+key+"/status");
-   if(state.day!==period)return {earned:true,pending:true};
+   const state=await api((mission?"mission/":"progression/")+key+"/status");
+   if((mission?state.stamp:state.day)!==period)return {earned:true,pending:true};
    if(state.claimed)return {earned:true,confirmed:true};
    await delay(2200);
   }
   return {earned:true,pending:true};
  }catch(e){
+  if(preparing)try{await p.discard();}catch{}
   if(token&&!earned&&!shown)await release(token);
   if(earned)return {earned:true,pending:true};
   throw e;
@@ -145,6 +147,8 @@ async function claimProgression({key,period,xp,adRequired,safe,onStatus}){
   observer.disconnect();doc.removeEventListener("visibilitychange",cancelIfAway);busy=false;
  }
 }
+const claimProgression=options=>claimBonus(options);
+const claimMission=options=>claimBonus({...options,mission:true});
 function storage(id){try{return JSON.parse(localStorage.getItem("aq-ad-frequency:"+id)||"{}");}catch{return {};}}
 function save(id,data){try{localStorage.setItem("aq-ad-frequency:"+id,JSON.stringify(data));}catch{}}
 function completed(room,owner,stillEnded){
@@ -184,6 +188,6 @@ function bindPrivacy(){
  const b=doc.getElementById("aquaAdPrivacy");if(!b)return;
  if(plugin()){b.hidden=false;b.onclick=()=>privacy(doc.getElementById("aquaAdPrivacyStatus"));}
 }
-root.AquaAds={mount,completed,afterLeave,bindPrivacy,progressionCapability,claimProgression};
+root.AquaAds={mount,completed,afterLeave,bindPrivacy,progressionCapability,claimProgression,claimMission};
 if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",bindPrivacy,{once:true});else bindPrivacy();
 })(typeof window!=="undefined"?window:globalThis);

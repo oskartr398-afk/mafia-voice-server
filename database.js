@@ -246,6 +246,15 @@ async function initialize() {
       );
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_player_day ON aqua_ad_attempts(player_id,day);
       ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'coins' CHECK(purpose IN ('coins','weekly','monthly'));
+      ALTER TABLE aqua_ad_attempts ADD COLUMN IF NOT EXISTS mission_id text;
+      ALTER TABLE aqua_ad_attempts DROP CONSTRAINT IF EXISTS aqua_ad_attempts_purpose_check;
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='aqua_ad_attempts'::regclass AND conname='aqua_ad_attempts_purpose_v2_check') THEN
+          ALTER TABLE aqua_ad_attempts ADD CONSTRAINT aqua_ad_attempts_purpose_v2_check
+            CHECK(purpose IN ('coins','weekly','monthly','mission') AND ((purpose='mission')=(mission_id IS NOT NULL)));
+        END IF;
+      END; $$;
+      CREATE INDEX IF NOT EXISTS aqua_ad_attempts_mission ON aqua_ad_attempts(player_id,mission_id,day) WHERE purpose='mission';
       CREATE INDEX IF NOT EXISTS aqua_ad_attempts_period ON aqua_ad_attempts(player_id,purpose,day);
       CREATE TABLE IF NOT EXISTS aqua_progression_reward_claims (
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
