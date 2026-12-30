@@ -4,7 +4,12 @@ const server=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
 const block=client.slice(client.indexOf("  function mediaAllowedHere"),client.indexOf('  $("cameraBtn").addEventListener("click",toggleCamera);'));
 function harness(id="A"){
   let now=10000, counter=0;const sent=[],elements=new Map();
-  const el=()=>({paused:true,srcObject:null,currentTime:0,muted:false,classList:{toggle(){},add(){},remove(){}},setAttribute(){},querySelector(){return {}},querySelectorAll(){return []},replaceChildren(){},appendChild(){},remove(){},play(){this.paused=false;return Promise.resolve()}});
+  const el=()=>{
+    const classes=new Set(),listeners=new Map(),children=[];
+    return {paused:true,srcObject:null,currentTime:0,readyState:0,videoWidth:0,videoHeight:0,muted:false,hidden:true,
+      classList:{contains:n=>classes.has(n),toggle(n,on){if(on)classes.add(n);else classes.delete(n)},add:n=>classes.add(n),remove:n=>classes.delete(n)},
+      setAttribute(){},closest(){return this.seat},querySelector(){return {}},querySelectorAll(){return children},replaceChildren(){children.length=0},appendChild(e){children.push(e)},remove(){},addEventListener(n,f){listeners.set(n,f)},emit(n){listeners.get(n)?.()},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
+  };
   class PC{
     constructor(){this.signalingState="stable";this.connectionState="new";this.iceConnectionState="new";this.trans=[];this.candidates=[];}
     addTransceiver(kind){const sender={track:null,async replaceTrack(t){this.track=t}};this.trans.push({sender,receiver:{track:{kind}},mid:null});}
@@ -17,7 +22,7 @@ function harness(id="A"){
     close(){this.signalingState="closed"}
   }
   const tracks=[],getUserMedia=async()=>{const t={kind:"video",readyState:"live",enabled:true,muted:false,stop(){this.readyState="ended"}};tracks.push(t);return {getTracks:()=>[t],getVideoTracks:()=>[t]};};
-  const c={console,Date:{now:()=>now},Math,crypto:{randomUUID:()=>String(++counter)},Map,Set,Promise,RTCPeerConnection:PC,window:{RTCPeerConnection:PC,addEventListener(){}},document:{hidden:false,addEventListener(){},createElement:el},navigator:{mediaDevices:{getUserMedia}},setInterval(){},WebSocket:{OPEN:1},ws:{readyState:1},send:(type,data)=>sent.push({type,...data}),render(){},toast(){},$:id=>{if(!elements.has(id))elements.set(id,el());return elements.get(id)},playerId:id,room:{id:"room",phase:"lobby",canSpeak:true,canCamera:true,mediaIds:[id==="A"?"B":"A"],players:[{id,cameraOn:false},{id:id==="A"?"B":"A",cameraOn:true}]},mediaReady:true,mediaEpoch:0,cameraWanted:false,cameraRequest:false,cameraOn:false,cameraRetryAt:0,cameraMutedAt:0,cameraAnnouncedAt:0,localCameraStream:null,localMicStream:null,micOn:false,holdingTalk:false,micRequest:false,audioUnlocked:false,remoteMuted:false,peers:new Map(),pendingIce:new Map(),remoteStreams:new Map(),signalChains:new Map(),repairAfter:new Map(),videoProgress:new Map(),retiredAttempts:new Map(),defaultIceServers:[],canSpeak(){return c.mediaReady&&c.room.canSpeak},scheduleReconnect(){}};
+  const c={console,Date:{now:()=>now},Math,crypto:{randomUUID:()=>String(++counter)},Map,Set,Promise,RTCPeerConnection:PC,window:{RTCPeerConnection:PC,addEventListener(){}},document:{hidden:false,addEventListener(){},createElement:el},navigator:{mediaDevices:{getUserMedia}},setInterval(){},WebSocket:{OPEN:1},ws:{readyState:1},send:(type,data)=>sent.push({type,...data}),render(){},toast(){},$:id=>{if(!elements.has(id)){const e=el();if(id.startsWith("video-"))e.seat=el();elements.set(id,e)}return elements.get(id)},playerId:id,room:{id:"room",phase:"lobby",canSpeak:true,canCamera:true,mediaIds:[id==="A"?"B":"A"],players:[{id,cameraOn:false},{id:id==="A"?"B":"A",cameraOn:true}]},mediaReady:true,mediaEpoch:0,cameraWanted:false,cameraRequest:false,cameraOn:false,cameraRetryAt:0,cameraMutedAt:0,cameraAnnouncedAt:0,localCameraStream:null,localMicStream:null,micOn:false,holdingTalk:false,micRequest:false,voiceContext:null,voiceOutputs:new Map(),currentProfile:{registered:true},localVideoProgress:null,remoteMuted:false,peers:new Map(),pendingIce:new Map(),remoteStreams:new Map(),signalChains:new Map(),repairAfter:new Map(),videoProgress:new Map(),retiredAttempts:new Map(),defaultIceServers:[],canSpeak(){return c.mediaReady&&c.room.canSpeak},scheduleReconnect(){}};
   vm.createContext(c);vm.runInContext(block,c);
   return {c,sent,tracks,advance:ms=>now+=ms};
 }
@@ -65,4 +70,31 @@ test("TURN optional configuration and phase media authorization",()=>{
   assert.equal(c.mediaAllowed({phase:"night",nightStep:"meeting"},a,b),false);
   assert.equal(c.canCamera({phase:"night",nightStep:"meeting"},b),false);
   a.connected=false;assert.equal(c.canSpeak({phase:"lobby"},a),false);assert.equal(c.canCamera({phase:"lobby"},a),false);
+});
+
+test("remote camera shows avatar until decoded; mute does not detach media; revoked access hides video",()=>{
+  const {c}=harness(),video=c.$("video-B"),track={readyState:"live",muted:false},stream={getVideoTracks:()=>[track]};
+  c.updateSeatVideo("B");assert.equal(video.classList.contains("visible"),false);
+  c.remoteStreams.set("B",stream);c.updateSeatVideo("B");
+  assert.equal(video.srcObject,stream);assert.equal(video.classList.contains("visible"),false);
+  video.readyState=2;video.videoWidth=640;video.videoHeight=480;c.updateSeatVideo("B");
+  assert.equal(video.classList.contains("visible"),true);assert.equal(video.seat.classList.contains("camera-live"),true);
+  track.muted=true;c.updateSeatVideo("B");assert.equal(video.srcObject,stream);assert.equal(video.classList.contains("visible"),false);
+  track.muted=false;c.updateSeatVideo("B");assert.equal(video.classList.contains("visible"),true);
+  c.room.mediaIds=[];c.updateSeatVideo("B");assert.equal(video.srcObject,null);assert.equal(video.seat.classList.contains("camera-live"),false);
+});
+test("remote audio uses one output and obeys mute and phase permissions",()=>{
+  const {c}=harness(),audio=c.$("audio-B");audio.id="audio-B";audio.srcObject={};c.$("remoteAudio").appendChild(audio);
+  c.voiceContext={state:"running",destination:{},createMediaStreamSource(){return {connect(){},disconnect(){}}},createGain(){return {gain:{value:0},connect(){},disconnect(){}}}};
+  c.refreshRemoteAudio();const output=c.voiceOutputs.get("B");assert.equal(output.gain.gain.value,1);assert.equal(audio.muted,true);
+  c.remoteMuted=true;c.refreshRemoteAudio();assert.equal(output.gain.gain.value,0);
+  c.remoteMuted=false;c.room.phase="night";c.room.nightStep="kill";c.refreshRemoteAudio();assert.equal(output.gain.gain.value,0);
+  c.room.phase="lobby";c.refreshRemoteAudio();assert.equal(output.gain.gain.value,1);
+  c.room.mediaIds=[];c.refreshRemoteAudio();assert.equal(output.gain.gain.value,0);
+  c.disconnectVoice("B");assert.equal(c.voiceOutputs.size,0);
+});
+test("blocked audio exposes a retry button, hidden when listening not permitted",async()=>{
+  const {c}=harness(),audio=c.$("audio-B");audio.id="audio-B";audio.srcObject={};audio.play=()=>Promise.reject(new Error("not allowed"));c.$("remoteAudio").appendChild(audio);
+  c.refreshRemoteAudio();await new Promise(setImmediate);assert.equal(c.$("voiceUnlockBtn").hidden,false);
+  c.room.mediaIds=[];c.refreshRemoteAudio();assert.equal(c.$("voiceUnlockBtn").hidden,true);
 });

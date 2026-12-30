@@ -117,7 +117,7 @@ function checkDatabase(){
 app.get("/health", async (_req, res) => {
   res.set("Cache-Control", "no-store");
   const probe=await checkDatabase(),ok=probe.database!=="unavailable";
-  res.status(ok?200:503).json({ok,service:"mafia-aqua",mafiaMeetingSeconds:nightSeconds("meeting"),rooms:rooms.size,...probe,uptimeSeconds:Math.floor(process.uptime())});
+  res.status(ok?200:503).json({ok,service:"mafia-aqua",mafiaMeetingSeconds:nightSeconds("meeting"),rooms:rooms.size,...probe,mediaRelayConfigured:iceServersFor("health-probe").length>2,uptimeSeconds:Math.floor(process.uptime())});
 });
 app.get("/status",(_req,res)=>{res.set("Cache-Control","no-store");res.sendFile(path.join(__dirname,"public","server-status.html"));});
 app.get("/maintenance-status",(_req,res)=>{res.set("Cache-Control","no-store").json(maintenance.get());});

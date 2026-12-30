@@ -1,0 +1,46 @@
+/* One stable, circular video surface. The camera icon is not proof of a decoded frame.
+   Avoid mixing a mirrored composited video, clip-path, masks, filters and animations. */
+#roomView #playersGrid .player-card > video.remote-video.aq-media-attached {
+  position:absolute!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  object-position:50% 50%!important;
+  aspect-ratio:1!important;
+  background:transparent!important;
+  transform:none!important;
+  clip-path:none!important;
+  mask:none!important;
+  -webkit-mask:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+  outline:none!important;
+  animation:none!important;
+  transition:none!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  z-index:1!important;
+}
+#roomView #playersGrid .player-card.camera-live > video.remote-video.aq-media-attached.visible {
+  opacity:1!important;
+}
+#roomView #playersGrid .player-card.camera-live:not(.dead):not(.aq-seat-concealed){
+  overflow:visible!important;
+}
+#roomView #playersGrid .player-card > video.remote-video:not(.aq-media-attached),
+#roomView #playersGrid .player-card.aq-seat-concealed > video.remote-video {
+  display:none!important;
+}
+#roomView #voiceUnlockBtn{display:inline-block;min-height:27px;margin-top:4px;padding:3px 7px;border:1px solid #79c7d6;border-radius:5px;background:#102b37;color:#b7f5ff;font:inherit;font-size:11px}
+#roomView #voiceUnlockBtn[hidden]{display:none!important}
