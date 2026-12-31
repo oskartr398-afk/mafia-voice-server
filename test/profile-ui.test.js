@@ -19,9 +19,12 @@ class Node {
 }
 test("compact own profile retains all live controls, data bindings and settings",()=>{
  const own=html.slice(html.indexOf('id="profilePage"'),html.indexOf('id="communityPage"'));
- for(const id of ["eliteProfile","profileName","profileAvatar","profileAvatarPicker","profilePhoto","eliteCopy","profileId","eliteRank","profileLevel","profileXp","profileRemaining","eliteProgress","eliteWins","eliteLosses","eliteRate","profileFamily","cityProfileTitle","cityProfileReputation","pactProfileCard","cityProfileCoins","musicPreference","effectsPreference","refereeVoicePreference","logoutAccount"]){
+ for(const id of ["eliteProfile","profileName","profileAvatar","profileAvatarPicker","profilePhoto","eliteCopy","profileId","eliteRank","profileLevel","profileXp","profileRemaining","eliteProgress","eliteWins","eliteLosses","eliteRate","profileFamily","cityProfileTitle","cityProfileReputation","pactProfileCard","cityProfileCoins","logoutAccount"]){
    assert.equal((own.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  }
+ const audio=html.match(/<dialog id="profileAudioDialog"[\s\S]*?<\/dialog>/)[0];
+ for(const id of ["musicPreference","effectsPreference","refereeVoicePreference"])assert.equal((audio.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(app,/profileAudioOpen"\)\.addEventListener\("click"/);
  assert.match(own,/aq-profile-avatar-shell[\s\S]*id="profileAvatarPicker"[\s\S]*aq-profile-identity/);
  assert.match(own,/aq-profile-resources[\s\S]*pactProfileCard[\s\S]*cityProfileCoins/);
  assert.equal((own.match(/data-progress-target=/g)||[]).length,3);

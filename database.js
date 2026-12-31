@@ -144,6 +144,10 @@ async function initialize() {
         player_id text NOT NULL REFERENCES aqua_players(id) ON DELETE CASCADE,
         expires_at timestamptz NOT NULL
       );
+      ALTER TABLE aqua_sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz NOT NULL DEFAULT now();
+      ALTER TABLE aqua_sessions ADD COLUMN IF NOT EXISTS mfa_tag text;
+      ALTER TABLE aqua_players ADD COLUMN IF NOT EXISTS owner_totp_counter bigint NOT NULL DEFAULT -1;
+      CREATE INDEX IF NOT EXISTS aqua_session_idle ON aqua_sessions(last_seen_at);
       CREATE INDEX IF NOT EXISTS aqua_session_expiry ON aqua_sessions(expires_at);
       CREATE INDEX IF NOT EXISTS aqua_sessions_player ON aqua_sessions(player_id);
       CREATE INDEX IF NOT EXISTS aqua_players_rank ON aqua_players(wins DESC,xp DESC,id) WHERE login_name IS NOT NULL AND NOT suspended AND NOT play_banned;
@@ -455,7 +459,7 @@ async function recordAbandon(gameId,playerId,strict=false){
 }
 async function cleanup(canPurge) {
   if (!pool) return;
-  await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now()");
+  await pool.query("DELETE FROM aqua_sessions WHERE expires_at <= now() OR last_seen_at<=now()-interval '24 hours'");
   await pool.query("DELETE FROM aqua_recovery_requests WHERE expires_at < now()-interval '7 days'");
   await pool.query("DELETE FROM aqua_notifications WHERE created_at < now()-interval '30 days'");
   await pool.query("DELETE FROM aqua_usage_daily WHERE day<(now() AT TIME ZONE 'UTC')::date-90");

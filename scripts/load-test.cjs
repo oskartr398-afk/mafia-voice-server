@@ -13,12 +13,12 @@ let child,origin,bytes=0,messages=0,childErrors=0;
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const stats=values=>{const a=[...values].sort((a,b)=>a-b);return {count:a.length,p50Ms:a.length?Math.round(a[Math.floor(.5*(a.length-1))]*10)/10:null,p95Ms:a.length?Math.round(a[Math.floor(.95*(a.length-1))]*10)/10:null,p99Ms:a.length?Math.round(a[Math.floor(.99*(a.length-1))]*10)/10:null,maxMs:a.length?Math.round(a.at(-1)*10)/10:null};};
 const cookie=token=>"mafia_session="+token;
-const users=Array.from({length:total},(_,i)=>({id:"AQ-"+(0x10000000+i).toString(16).toUpperCase(),name:"LoadPlayer"+String(i).padStart(4,"0"),token:randomBytes(32).toString("hex")}));
+const users=Array.from({length:total},(_,i)=>({id:"AQ-"+(0x10000000+i).toString(16).toUpperCase(),name:"LoadPlayer"+String(i).padStart(4,"0"),localAddress:"127.0.0."+(2+i%20),token:randomBytes(32).toString("hex")}));
 function rss(){try{return Math.round(Number(/VmRSS:\s+(\d+)/.exec(readFileSync("/proc/"+child.pid+"/status","utf8"))?.[1])/1024);}catch{return null;}}
 function report(label,data){console.log("LOAD_RESULT "+JSON.stringify({label,...data}));}
 function open(u){
  return new Promise(resolve=>{
-   const start=performance.now(),ws=new WebSocket(origin.replace("http:","ws:"),{headers:{Cookie:cookie(u.token),Origin:origin},handshakeTimeout:15000});sockets.push(ws);let done=false;
+   const start=performance.now(),ws=new WebSocket(origin.replace("http:","ws:"),{headers:{Cookie:cookie(u.token),Origin:origin},handshakeTimeout:15000,localAddress:u.localAddress});sockets.push(ws);let done=false;
    const finish=(ok,reason)=>{if(done)return;done=true;clearTimeout(timer);resolve({ok,reason,ms:performance.now()-start,ws,u});};
    const timer=setTimeout(()=>{ws.terminate();finish(false,"timeout");},20000);
    ws.on("error",e=>finish(false,e.message.slice(0,100)));
@@ -97,7 +97,9 @@ async function matchPressure(active){
  let connected=[];
  for(const stage of [100,500,1000]){
   const start=performance.now(),before=messages,oldBytes=bytes,from=stage===100?0:stage===500?100:500;
-  const results=await Promise.all(users.slice(from,stage).map(open));connected.push(...results.filter(x=>x.ok));
+  // Model distributed players, in bounded batches, without weakening production admission limits.
+  const results=[];for(let i=from;i<stage;i+=50)results.push(...await Promise.all(users.slice(i,Math.min(i+50,stage)).map(open)));
+  connected.push(...results.filter(x=>x.ok));
   const active=connected.filter(x=>x.ws.readyState===WebSocket.OPEN);
   const pings=await Promise.all(active.map(x=>ping(x.ws)));
   report("connections-"+stage,{attempted:stage,active:active.length,newConnections:stats(results.filter(x=>x.ok).map(x=>x.ms)),failedNew:results.filter(x=>!x.ok).length,errors:[...new Set(results.filter(x=>!x.ok).map(x=>x.reason))].slice(0,4),pongLatency:stats(pings.filter(x=>x!==null)),pongTimeouts:pings.filter(x=>x===null).length,messages:messages-before,receivedMiB:Math.round((bytes-oldBytes)/1048576*100)/100,rssMB:rss(),elapsedMs:Math.round(performance.now()-start)});
@@ -105,6 +107,7 @@ async function matchPressure(active){
  }
  report("http-notifications-1000",await httpWave(users,"/api/notifications",100));
  report("final",{active:sockets.filter(x=>x.readyState===WebSocket.OPEN).length,receivedMiB:Math.round(bytes/1048576*100)/100,messages,serverRssMB:rss(),childErrors});
+ if(connected.filter(x=>x.ws.readyState===WebSocket.OPEN).length!==total)throw Error("Load regression: expected "+total+" connected clients");
  if(process.env.LOAD_TEST_MATCHES==="1")await matchPressure(connected.filter(x=>x.ws.readyState===WebSocket.OPEN));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(async()=>{
  for(const ws of sockets)ws.terminate();

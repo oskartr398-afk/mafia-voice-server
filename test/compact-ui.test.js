@@ -4,7 +4,9 @@ const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const html=read("public/index.html"),css=read("public/compact-ui.css"),app=read("public/app.js");
 test("three existing audio preferences share one compact, fully labelled settings group",()=>{
  const profile=html.slice(html.indexOf('id="profilePage"'),html.indexOf('id="communityPage"'));
- const block=profile.slice(profile.indexOf('class="aq-audio-settings"'),profile.indexOf('class="aq-profile-destinations"'));
+ const block=html.match(/<dialog id="profileAudioDialog"[\s\S]*?<\/dialog>/)[0];
+ assert.match(app,/profileAudioOpen"\)\.addEventListener\("click"/);
+ assert.match(block,/class="aq-audio-settings"/);
  for(const id of ["musicPreference","effectsPreference","refereeVoicePreference"])assert.equal((block.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
  assert.equal((block.match(/<label class="aq-audio-row">/g)||[]).length,3);
  assert.doesNotMatch(profile,/class="elite-audio"/);

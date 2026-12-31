@@ -21,7 +21,7 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
     monthly:{xp:500,ready:false,claimed:true,required:20,played:20,reset:"2027-01-01"}
   }};
   const calls=[],notes=[];
-  const c={window:{MafiaProgressionRules:rules},document:{getElementById:el,createElement:t=>new Node(t),hidden:false},fetch:async(url)=>{
+  const c={window:{MafiaProgressionRules:rules,AquaCosmetics:require("../public/cosmetic-art")},document:{getElementById:el,createElement:t=>new Node(t),hidden:false},fetch:async(url)=>{
     calls.push(url);
     if(url.endsWith("/daily")){base.rewards.daily.claimed=true;base.rewards.daily.ready=false;base.progress=rules.progressFor(xp+25);return{ok:true,json:async()=>({reward:25,progress:base.progress})};}
     return{ok:true,json:async()=>base};
@@ -42,7 +42,7 @@ test("custom reward tiles use server eligibility; cosmetic milestones are read-o
   c.window.rankFX={preview:p=>demos.push(p.frame_style)};
   for(const tile of styles)el("progressionPage").click({target:tile.children.at(-1).children.at(-1)});
   assert.deepEqual(demos,[]); // Entrance effects are deliberately never previewed.
-  assert.equal(styles.at(-1).children[0].dataset.aqIcon,"lock");
+  assert.equal(styles.at(-1).children[0].children[0].src,"/shop/royal-frame.webp");assert.match(styles.at(-1).children.at(-1).children[0].textContent,/مقفل/);
   assert.equal(calls.length,before);
   assert.equal(styles.at(-1).dataset.state,"locked");
   assert.equal(base.progress.style,"crimson");

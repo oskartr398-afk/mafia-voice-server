@@ -4,7 +4,7 @@ const {availableStyle,cosmeticsFor,installProgression,levelOf,xpForLevel,progres
 const browserRules=require("../public/progression-rules");
 function harness(database){
   const routes=new Map(),notices=[];
-  installProgression({get:(p,f)=>routes.set(p,f),post:(p,f)=>routes.set(p,f)},{route:f=>f,fail:(status,message)=>{throw Object.assign(new Error(message),{status});},limited:()=>{},notify:(id,p)=>notices.push([id,p]),database});
+  installProgression({get:(p,f)=>routes.set(p,f),post:(p,f)=>routes.set(p,f)},{route:f=>f,fail:(status,message)=>{throw Object.assign(new Error(message),{status});},limited:()=>{},notify:(id,p)=>notices.push([id,p]),database,transact:async fn=>fn(database)});
   const req={session:{profile:{id:"AQ-00000001"}}};
   return {routes,notices,req,async call(path,body){let result;await routes.get("/progression"+path)({...req,body},{json:v=>result=v});return result;}};
 }
@@ -31,17 +31,26 @@ test("cosmetics auto-equip only the highest unlocked tier, ignoring stored selec
 test("daily, weekly and monthly claims each use an atomic SQL update with server-only XP and period eligibility",async()=>{
   let xp=0,notices=0;const claimed=new Set();
   const fake={query:async(sql,args)=>{
-    assert.match(sql,/UPDATE aqua_players p SET xp=p.xp\+\$2/);
-    assert.match(sql,/IS DISTINCT FROM/);
-    assert.match(sql,/Asia\/Dubai/);
-    const type=Object.keys(REWARDS).find(key=>sql.includes("SET xp=p.xp+$2,"+key+"_reward_date="));
-    assert.ok(type);
-    const r=REWARDS[type];assert.equal(args[0],"AQ-00000001");assert.equal(args[1],r.xp);
-    if(r.required){assert.equal(args[2],r.required);assert.match(sql,/count\(\*\) FROM aqua_results/);assert.match(sql,/finished_at >=/);assert.match(sql,/finished_at </);}
-    if(type==="weekly")assert.match(sql,/date_trunc\('week'/);
-    if(type==="monthly")assert.match(sql,/date_trunc\('month'/);
-    if(claimed.has(type))return {rowCount:0,rows:[]};
-    claimed.add(type);xp+=r.xp;return {rowCount:1,rows:[{xp,day:"2026-12-27"}]};
+    assert.equal(args[0],"AQ-00000001");
+    if(sql.includes("FOR UPDATE")){assert.match(sql,/NOT suspended/);return {rowCount:1,rows:[{id:args[0]}]};}
+    if(sql.includes(" AS played")&&sql.includes("aqua_progression_reward_claims")){
+      const type=sql.includes("date_trunc('week'")?"weekly":"monthly";
+      assert.match(sql,/NOT abandoned/);assert.match(sql,/finished_at >=/);assert.match(sql,/finished_at </);
+      return {rows:[{day:"2026-12-27",reset:"2027-01-01",played:REWARDS[type].required,claimed:claimed.has(type)}]};
+    }
+    if(sql.includes("INSERT INTO aqua_progression_reward_claims")){
+      const [id,period,type,required,reward]=args,r=REWARDS[type];
+      assert.equal(period,"2026-12-27");assert.equal(required,r.required);assert.equal(reward,r.xp);
+      assert.match(sql,/IS DISTINCT FROM/);assert.match(sql,/ON CONFLICT DO NOTHING/);assert.match(sql,/UPDATE aqua_players p SET xp=p.xp\+\$5/);
+      assert.match(sql,/NOT abandoned/);assert.match(sql,/count\(\*\) FROM aqua_results/);
+      if(claimed.has(type))return {rowCount:0,rows:[]};
+      claimed.add(type);xp+=reward;return {rowCount:1,rows:[{xp,day:period}]};
+    }
+    assert.match(sql,/UPDATE aqua_players p SET xp=p.xp\+\$2/);assert.match(sql,/IS DISTINCT FROM/);assert.match(sql,/Asia\/Dubai/);
+    assert.match(sql,/SET xp=p.xp\+\$2,daily_reward_date=/);assert.equal(args[1],REWARDS.daily.xp);
+    assert.match(sql,/INSERT INTO aqua_city_ledger/);assert.match(sql,/ON CONFLICT DO NOTHING/);
+    if(claimed.has("daily"))return {rowCount:0,rows:[]};
+    claimed.add("daily");xp+=REWARDS.daily.xp;return {rowCount:1,rows:[{xp,day:"2026-12-27",streak:1,coins:5}]};
   }};
   const h=harness(fake);
   for(const [key,r] of Object.entries(REWARDS)){
@@ -52,7 +61,13 @@ test("daily, weekly and monthly claims each use an atomic SQL update with server
   assert.equal(xp,675);assert.equal(h.notices.length,3);
 });
 test("weekly/monthly cannot be awarded before the real-match requirement",async()=>{
-  const h=harness({query:async(sql,args)=>{assert.match(sql,/>= \$3/);assert.ok([5,20].includes(args[2]));return{rowCount:0,rows:[]};}});
+  const h=harness({query:async(sql,args)=>{
+    assert.equal(args[0],"AQ-00000001");
+    if(sql.includes("FOR UPDATE"))return {rowCount:1,rows:[{id:args[0]}]};
+    assert.match(sql,/ AS played/);assert.match(sql,/NOT abandoned/);
+    const required=sql.includes("date_trunc('week'")?5:20;
+    return {rows:[{day:"2026-12-27",played:required-1,claimed:false}]};
+  }});
   await assert.rejects(()=>h.call("/weekly"),e=>e.status===409);
   await assert.rejects(()=>h.call("/monthly"),e=>e.status===409);
   assert.equal(h.notices.length,0);

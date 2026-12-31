@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
 const {ITEMS}=require("../city-rules");
 class Node{
- constructor(){this.children=[];this.dataset={};this.attrs={};this.style={setProperty:(k,v)=>this.style[k]=String(v),removeProperty:k=>delete this.style[k]};}
+ constructor(){this.children=[];this.dataset={};this.attrs={};this.classList={add(){}};this.style={setProperty:(k,v)=>this.style[k]=String(v),removeProperty:k=>delete this.style[k]};}
  setAttribute(k,v){this.attrs[k]=v;}
  addEventListener(){}
  append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);}}
@@ -13,11 +13,12 @@ test("every new and legacy shop frame mounts one masked light, switches cleanly 
  const ids=new Map(),document={getElementById:id=>{if(!ids.has(id))ids.set(id,new Node());return ids.get(id);},documentElement:{lang:"ar"},createElement:()=>new Node(),addEventListener(){}},window={};
  const ui=fs.readFileSync(path.join(__dirname,"../public/city-ui.js"),"utf8");
  vm.runInNewContext(ui,{document,window});
- const avatar=new Node(),city=window.AquaCity;
+ window.AquaCosmetics=require("../public/cosmetic-art");document.defaultView=window;
+ const avatar=new Node(),city=window.AquaCity;avatar.ownerDocument=document;
  for(const item of ITEMS.filter(x=>x.type==="frame")){
   city.frame(avatar,item.id);assert.equal(avatar.children.length,2);assert.equal(avatar.dataset.cityFrame,item.id);
   const img=avatar.children[0],glow=avatar.children[1];
-  assert.equal(img.src,"/shop/"+item.id+".webp");assert.equal(glow.style["--frame-mask"],'url("/shop/'+item.id+'.webp")');
+  assert.equal(img.dataset.asset,"/shop/"+item.id+".webp");assert.equal(glow.style["--frame-mask"],'url("/shop/'+item.id+'.webp")');
   assert.equal(glow.style["--frame-ink"],item.color);assert.equal(glow.attrs["aria-hidden"],"true");
   city.frame(avatar,item.id);assert.equal(avatar.children[1],glow);
  }

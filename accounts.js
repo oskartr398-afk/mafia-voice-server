@@ -8,6 +8,9 @@ const {pactProfile,installPact}=require("./pact");
 const {cityProfile,installCity}=require("./city");
 const {OWNER,GRACE_DAYS}=require("./account-lifecycle");
 const recovery=require("./account-recovery");
+const security=require("./security");
+const mfa=require("./owner-mfa");
+const ownerMfa=mfa.configuration();
 
 const scrypt = promisify(crypto.scrypt);
 const cookieName = "mafia_session";
@@ -18,13 +21,14 @@ const fields = "p.id, p.name, (p.login_name IS NOT NULL) AS registered, p.royal_
 let hashing = 0;
 
 class ApiError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, code) { super(message); this.status = status; this.code=code; }
 }
-function fail(status, message) { throw new ApiError(status, message); }
+function fail(status, message, code) { throw new ApiError(status, message, code); }
 function limited(key, limit, windowMs) {
   const now = Date.now();
   let entry = attempts.get(key);
   if (!entry || now >= entry.until) {
+    if (!entry && attempts.size >= 50000) fail(429, "محاولات كثيرة. حاول لاحقاً.");
     entry = { count: 0, until: now + windowMs };
     attempts.set(key, entry);
   }
@@ -35,35 +39,48 @@ setInterval(() => {
   for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key);
 }, 60000).unref();
 
-function sameOrigin(request) {
-  const origin = request.headers.origin;
-  if (!origin) return true;
-  try {
-    const url = new URL(origin);
-    return ["http:", "https:"].includes(url.protocol) && url.host === request.headers.host;
-  } catch { return false; }
+function sameOrigin(request, options) {
+  return security.originAllowed(request, options);
 }
 function sessionHash(request) {
   const match = (request.headers.cookie || "").match(/(?:^|;\s*)mafia_session=([a-f0-9]{64})(?:;|$)/);
   return match ? crypto.createHash("sha256").update(match[1]).digest("hex") : null;
 }
-async function getSession(request, {includeAvatar=false}={}) {
+async function getSession(request, {includeAvatar=false,touch=true}={}) {
   const hash = sessionHash(request);
   if (!hash) return null;
   if (!pool) return null;
   // Auth is always checked against PostgreSQL. Avoid reading the base64 photo
   // except on the full profile endpoint, and fetch the current award in one query.
   const selected=includeAvatar?fields:fields.replace(", p.avatar_jpeg AS avatar","");
-  const { rows } = await pool.query(`SELECT ${selected}, s.expires_at,
+  const { rows } = await pool.query(`SELECT ${selected}, s.expires_at,s.last_seen_at,
     award.tournament_id AS award_id,award.title AS award_title,award.expires_at AS award_expires
     FROM aqua_sessions s JOIN aqua_players p ON p.id=s.player_id
     LEFT JOIN LATERAL (SELECT tournament_id,title,expires_at FROM aqua_tournament_awards
       WHERE player_id=p.id AND expires_at>now() ORDER BY expires_at DESC LIMIT 1) award ON true
-    WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT p.suspended AND p.delete_after IS NULL`, [hash]);
+    WHERE s.token_hash=$1 AND s.expires_at>now() AND s.last_seen_at>now()-interval '24 hours'
+    AND NOT p.suspended AND p.delete_after IS NULL
+    AND ($2::text IS NULL OR p.id<>$3 OR s.mfa_tag=$2)`, [hash,ownerMfa.tag,OWNER]);
   if (!rows.length) return null;
-  const { expires_at,award_id,award_title,award_expires,...profile } = rows[0];
+  let { expires_at,last_seen_at,award_id,award_title,award_expires,...profile } = rows[0];
+  if(touch&&Date.now()-last_seen_at.getTime()>=security.TOUCH_MS){
+    const renewed=await refreshSession(hash,true);
+    if(!renewed)return null;
+    return {profile:{...profile,tournamentAward:award_id?{tournamentId:award_id,title:award_title,expiresAt:award_expires}:null},expires:renewed.expires,hash};
+  }
   profile.tournamentAward=award_id?{tournamentId:award_id,title:award_title,expiresAt:award_expires}:null;
-  return { profile, expires: expires_at.getTime(), hash };
+  return { profile, expires: Math.min(expires_at.getTime(),last_seen_at.getTime()+security.IDLE_MS), hash };
+}
+// Periodically recheck sockets against PostgreSQL; transport pings are not
+// account activity. Revocations and suspension take effect across instances.
+async function refreshSession(hash,touch=false) {
+  if(!pool||typeof hash!=="string")return null;
+  const where="s.token_hash=$1 AND s.player_id=p.id AND s.expires_at>now() AND s.last_seen_at>now()-interval '24 hours' AND NOT p.suspended AND p.delete_after IS NULL AND ($2::text IS NULL OR p.id<>$3 OR s.mfa_tag=$2)";
+  const query=touch
+    ?"UPDATE aqua_sessions s SET last_seen_at=now() FROM aqua_players p WHERE "+where+" RETURNING s.expires_at,s.last_seen_at"
+    :"SELECT s.expires_at,s.last_seen_at FROM aqua_sessions s JOIN aqua_players p ON s.player_id=p.id WHERE "+where;
+  const {rows:[row]}=await pool.query(query,[hash,ownerMfa.tag,OWNER]);
+  return row?{expires:Math.min(row.expires_at.getTime(),row.last_seen_at.getTime()+security.IDLE_MS)}:null;
 }
 function options(req) {
   return { httpOnly: true, secure: req.secure || Boolean(process.env.RENDER), sameSite: "lax", path: "/" };
@@ -104,20 +121,28 @@ async function insertPlayer(client, name) {
   }
   fail(503, "تعذّر إنشاء معرّف الآن. حاول مجدداً.");
 }
-async function issueSession(client, profile, oldHash, expectedPasswordHash) {
+async function issueSession(client, profile, oldHash, expectedPasswordHash, ownerCode) {
   const token = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const expires = Date.now() + ttl;
   if (client) {
-    const locked = await client.query("SELECT play_banned, suspended, delete_after, password_hash FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
+    const locked = await client.query("SELECT play_banned, suspended, delete_after, password_hash, owner_totp_counter FROM aqua_players WHERE id=$1 FOR UPDATE", [profile.id]);
     if (!locked.rows.length || locked.rows[0].suspended) fail(403, "تم إيقاف هذا الحساب من الإدارة.");
     if(locked.rows[0].delete_after)fail(409,"الحساب بانتظار الحذف. استعده أولاً.");
     if(expectedPasswordHash&&locked.rows[0].password_hash!==expectedPasswordHash)fail(401,"تغيّرت كلمة المرور. أعد تسجيل الدخول.");
-    const {password_hash,delete_after,...flags}=locked.rows[0];
+    let mfaTag=null;
+    if(profile.id===OWNER&&ownerMfa.enabled){
+      const counter=mfa.verify(ownerMfa,ownerCode);
+      if(counter===null||BigInt(counter)<=BigInt(locked.rows[0].owner_totp_counter))
+        fail(401,"أدخل رمز التحقق الخاص بحساب المؤسس من تطبيق المصادقة.","OWNER_MFA_REQUIRED");
+      await client.query("UPDATE aqua_players SET owner_totp_counter=$2 WHERE id=$1",[profile.id,String(counter)]);
+      mfaTag=ownerMfa.tag;
+    }
+    const {password_hash,delete_after,owner_totp_counter,...flags}=locked.rows[0];
     profile = { ...profile, ...flags };
     if (oldHash) await client.query("DELETE FROM aqua_sessions WHERE token_hash=$1", [oldHash]);
-    await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at) VALUES ($1,$2,$3)",
-      [hash, profile.id, new Date(expires)]);
+    await client.query("INSERT INTO aqua_sessions (token_hash,player_id,expires_at,mfa_tag) VALUES ($1,$2,$3,$4)",
+      [hash, profile.id, new Date(expires),mfaTag]);
   } else fail(503, "الحسابات تحتاج اتصال السيرفر بقاعدة البيانات.");
   return { token, profile };
 }
@@ -127,14 +152,14 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
   const smallJson=express.json({limit:"8kb"}), avatarJson=express.json({limit:"80kb"});
   api.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
-    if (req.method !== "GET" && !sameOrigin(req)) return res.sendStatus(403);
+    if (!["GET","HEAD","OPTIONS"].includes(req.method) && !sameOrigin(req,{required:Boolean(process.env.RENDER)})) return res.sendStatus(403);
     if (req.method === "POST" && !req.is("application/json")) return res.sendStatus(415);
     next();
   }, (req,res,next)=>(req.path==="/profile/avatar"?avatarJson:smallJson)(req,res,next));
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   const dailyAds=require("./daily-ads");
   dailyAds.installPublic(api,{database:pool,transact:transaction,notify});
-  api.use((req, res, next) => getSession(req,{includeAvatar:req.path==="/me"}).then(session => { req.session = session; next(); }, next));
+  api.use((req, res, next) => getSession(req,{includeAvatar:req.path==="/me",touch:req.headers["x-aqua-background"]!=="1"}).then(session => { req.session = session; next(); }, next));
   function profileResult(profile) {
     if(!profile)return {profile:null,roomId:null};
     const cosmetics=cosmeticsFor(profile);
@@ -189,6 +214,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
     const password = req.body?.password;
     if (!name || typeof password !== "string" || !password || password.length > 128) fail(400, "أدخل اسم الحساب أو معرّفه وكلمة المرور.");
     limited("login-pair:" + req.ip + ":" + name.toLowerCase(), 10, 600000);
+    limited("login-account:" + name.toLowerCase(), 35, 600000);
     const { rows } = await pool.query(`SELECT ${fields},p.password_hash,p.delete_after FROM aqua_players p
       WHERE p.login_name IS NOT NULL AND (p.login_name=$1 OR p.id=$2)`, [name.toLowerCase(), resolvePublicId(name)]);
     const record = rows[0];
@@ -199,7 +225,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
       return res.json({deletionPending:true,deleteAfter:record.delete_after});
     }
     const { password_hash, delete_after, ...profile } = record;
-    await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash,password_hash)));
+    await signed(req, res, await transaction(client => issueSession(client, profile, req.session?.hash,password_hash,req.body?.ownerCode)));
   }));
   // Restoration rechecks credentials; knowing the public player ID is never enough.
   api.post("/account/restore",route(async(req,res)=>{
@@ -287,7 +313,7 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
   require("./tournament").install(api,{route,fail,limited,notify,database:pool,transact:transaction});
   api.use((_req, res) => res.sendStatus(404));
   api.use((err, _req, res, _next) => {
-    if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof ApiError) return res.status(err.status).json({ error: err.message,...(err.code?{code:err.code}:{}) });
     if (err.code === "23505") return res.status(409).json({ error: "اسم الحساب مستخدم. اختر اسماً آخر." });
     if (err.status === 400 || err.status === 413) return res.status(err.status).json({ error: "تعذّرت قراءة الطلب." });
     console.error("Account request", err.code || err.name);
@@ -295,4 +321,4 @@ function installApi(app, { revoke, notify, lastRoom, moderate, watch, monitor, a
   });
 }
 
-module.exports = { getSession, sameOrigin, installApi };
+module.exports = { getSession, refreshSession, sameOrigin, installApi };
