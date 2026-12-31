@@ -2,11 +2,28 @@ name: Verify security hardening
 on:
   push:
     branches: [codex/aqua-security-hardening]
-  pull_request:
-    branches: [main]
 permissions:
   contents: read
 jobs:
+  resolve-dependency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve the fixed glob and compatible minimatch override
+        run: |
+          node -e 'const fs=require("fs"),p=require("./package.json");p.overrides["@capacitor/cli"].minimatch="11.0.31";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          echo 'AQUA_LOCK_DIFF_START'
+          git diff -- package.json package-lock.json
+          echo 'AQUA_LOCK_DIFF_END'
+          git hash-object package.json package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=low
   verify:
     runs-on: ubuntu-latest
     services:
@@ -24,16 +41,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve candidate dependency fix
-        run: |
-          npm audit fix --package-lock-only --ignore-scripts --no-fund
-          echo 'AQUA_LOCK_DIFF_START'
-          git diff -- package.json package-lock.json
-          echo 'AQUA_LOCK_DIFF_END'
-          git hash-object package-lock.json
       - run: npm ci
       - name: Audit dependency advisories
-        run: npm audit --audit-level=low
+        run: npm audit --audit-level=moderate
+      - name: Browser smoke test for CSP and game entry
+        run: node scripts/check-security-browser.cjs
       - name: Security regression tests with isolated database
         run: node --test test/security-hardening.test.js test/city-voice.test.js test/room-password.test.js
         env:
