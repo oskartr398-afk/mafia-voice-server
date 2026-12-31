@@ -28,14 +28,16 @@ test("spectators only obtain public delayed coarse state, never private game dat
  room.settings.private=false;room.training=true;watch.record(room);assert.equal(watch.available("x"),false);
 });
 
-test("Aqua Pact has one home in Aqua City; ranking and profile only display their own information",()=>{
+test("Aqua Pact has one destination in Aqua City and a profile shortcut to that same page",()=>{
  const fs=require("node:fs"),path=require("node:path"),read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
  const html=read("public/index.html"),city=read("public/city-ui.js"),community=read("public/community-ui.js"),app=read("public/app.js");
  assert.match(city,/pact\.dataset\.hubPage="pactPage"/);
  assert.match(city,/function paintCityPact\(/);
- assert.doesNotMatch(html,/data-hub-page="pactPage"/);
+ assert.equal((html.match(/id="pactPage"/g)||[]).length,1);
+ assert.equal((html.match(/data-hub-page="pactPage"/g)||[]).length,1);
+ assert.match(html,/<button[^>]*id="pactProfileCard"[^>]*data-hub-page="pactPage"/);
  assert.doesNotMatch(community,/dataset\.hubPage="pactPage"/);
- assert.match(html,/<div class="aq-pact-profile aq-pact-own" id="pactProfileCard">/);
+ assert.match(html,/<button[^>]*class="aq-pact-profile aq-pact-own" id="pactProfileCard"/);
  assert.match(html,/class="aq-pact-back" data-hub-page="cityPage"/);
  const nav=html.match(/<nav class="hub-nav"[\s\S]*?<\/nav>/)[0];
  assert.match(nav,/class="hub-nav-item" data-hub-page="cityPage"/);
@@ -72,7 +74,7 @@ test("The compact title market preserves existing SKUs with new tiered title pri
  assert.match(ui,/function entryLook\(host,id\)/);
  const arrival=fs.readFileSync(path.join(__dirname,"../public/arrival.js"),"utf8");
  assert.match(arrival,/AquaCity\?\.entryLook\(card,cityEntry\?\.id\)/);
- assert.match(arrival,/AquaCity\?\.markFrame\(seat,p\.cityEquipped\?\.frame\?\.id\)/);
+ assert.match(arrival,/AquaCity\?\.markFrame\(host,window\.AquaCosmetics\.isShopFrame\(shopFrame\)\?shopFrame:""\)/);assert.match(arrival,/AquaCosmetics\.mount\(host,\{frameStyle:[^}]+shopFrame,glow:!seat\}/);
  assert.match(ui,/items\.sort\(\(a,b\)=>a\.price-b\.price\)/);
  const css=fs.readFileSync(path.join(__dirname,"../public/market-noir.css"),"utf8");
  assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);

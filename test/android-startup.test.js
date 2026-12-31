@@ -64,14 +64,17 @@ test("Android sync installs native loading screen without changing remote origin
     const match = java.match(/READY_JS = ("[^"]+")\s*\+\s*JSONObject\.quote\(SERVER\)\s*\+\s*("[^"]+");/);
     assert.ok(match, "readiness expression is present");
     const js = JSON.parse(match[1]) + JSON.stringify(origin) + JSON.parse(match[2]);
-    const evaluate = (pageOrigin, state, ids) => vm.runInNewContext(js, {
-      location: { origin: pageOrigin },
-      document: { readyState: state, getElementById: id => ids.includes(id) ? {} : null }
+    const evaluate = (pageOrigin, state, ids, ready=true, styles=["/style.css","/cinematic-ui.css"]) => vm.runInNewContext(js, {
+      location: { origin: pageOrigin }, URL,
+      window: ready?{aqEnterFromCinema(){}}:{},
+      document: { readyState: state, styleSheets:styles.map(p=>({href:pageOrigin+p})),getElementById: id => ids.includes(id) ? {} : null }
     });
     const ids = ["welcomeView", "appDashboard", "roomView"];
     assert.equal(evaluate(origin, "complete", []), false, "Render loading/error page stays hidden");
     assert.equal(evaluate(origin, "loading", ids), false, "partially loaded game stays hidden");
     assert.equal(evaluate("https://example.org", "complete", ids), false, "foreign page stays hidden");
+    assert.equal(evaluate(origin, "complete", ids,false), false, "game cannot start before its entry handler exists");
+    assert.equal(evaluate(origin, "complete", ids,true,["/style.css"]), false, "game cannot start before cinematic CSS");
     assert.equal(evaluate(origin, "complete", ids), true, "game can be shown");
     assert.equal(run("android").status, 0, "repeat sync succeeds");
     assert.equal(fs.readFileSync(target, "utf8"), java, "repeat sync is idempotent");

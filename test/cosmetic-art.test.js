@@ -13,7 +13,7 @@ test("all earned frame and ring artworks are unique WebP images, including the f
    const hash=crypto.createHash("sha256").update(bytes).digest("hex");assert.ok(!hashes.has(hash),url);hashes.add(hash);
   }
  }
- assert.equal(hashes.size,22);assert.equal(art.asset("frame","../../bad","unknown"),"/cosmetics/frame-classic.webp");
+ assert.equal(hashes.size,22);assert.equal(art.asset("frame","../../bad","unknown"),"/shop/bronze-frame.webp");
  assert.match(art.asset("ring","legendary","AQ-0B4A5585"),/founder/);
 });
 test("independent frame and ring layers change without replacing the avatar or purchased frame",()=>{
@@ -23,9 +23,9 @@ test("independent frame and ring layers change without replacing the avatar or p
   querySelector(selector){return this.children.find(e=>e.className?.split(" ").includes(selector.split(".").at(-1)))||null;}
  }
  const host=new Element(),photo=new Element();photo.className="photo";host.append(photo);
- art.mount(host,{frameStyle:"aqua",ringStyle:"crimson"});assert.equal(host.children.length,3);assert.match(host.children[1].dataset.asset,/frame-aqua/);assert.match(host.children[2].dataset.asset,/ring-crimson/);
- art.mount(host,{frameStyle:"royal",ringStyle:"storm"});assert.equal(host.children.length,3);assert.equal(host.children[0],photo);assert.match(host.children[1].dataset.asset,/frame-royal/);
- art.mount(host,{frameStyle:"legendary",ringStyle:"gold",shopFrame:"aqua-frame"});assert.equal(host.children.length,2);assert.match(host.children[1].dataset.asset,/ring-gold/);
+ art.mount(host,{frameStyle:"aqua",ringStyle:"crimson"});assert.equal(host.children.length,3);assert.equal(host.children[1].dataset.asset,"/shop/aqua-frame.webp");assert.match(host.children[2].dataset.asset,/ring-crimson/);
+ art.mount(host,{frameStyle:"royal",ringStyle:"storm"});assert.equal(host.children.length,3);assert.equal(host.children[0],photo);assert.equal(host.children[1].dataset.asset,"/shop/amethyst-frame.webp");
+ art.mount(host,{frameStyle:"legendary",ringStyle:"gold",shopFrame:"aqua-frame"});assert.equal(host.children.length,3);assert.equal(host.children[1].dataset.asset,"/shop/aqua-frame.webp");assert.match(host.children[2].dataset.asset,/ring-gold/);
  art.title(photo,"dragon");assert.equal(photo.dataset.cosmeticTitle,"dragon");art.title(photo,null);assert.equal(photo.dataset.cosmeticTitle,"");
 });
 test("bag renders the real frame and ring artwork, and entrance previews are unavailable in the interface",()=>{

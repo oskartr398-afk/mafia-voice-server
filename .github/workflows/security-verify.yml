@@ -24,9 +24,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Resolve candidate dependency fix
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          echo 'AQUA_LOCK_DIFF_START'
+          git diff -- package.json package-lock.json
+          echo 'AQUA_LOCK_DIFF_END'
+          git hash-object package-lock.json
       - run: npm ci
       - name: Audit dependency advisories
-        run: npm audit --audit-level=moderate
+        run: npm audit --audit-level=low
       - name: Security regression tests with isolated database
         run: node --test test/security-hardening.test.js test/city-voice.test.js test/room-password.test.js
         env:
