@@ -7,11 +7,17 @@ const { WebSocketServer, WebSocket } = require("ws");
 
 const db = require("./database");
 const accounts = require("./accounts");
+const security=require("./security");
+const upgradeGuard=security.createUpgradeGuard();
+const accountMessageAllowed=security.limiter();
+const expensiveRoomAllowed=security.limiter();
+const roomChatAllowed=security.limiter();
 const maintenance=require("./maintenance");
 const { cosmeticsFor, bagSelections } = require("./progression");
 const app = express();
 app.disable("x-powered-by");
 if (process.env.RENDER) app.set("trust proxy", 1);
+app.use(security.headers(path.join(__dirname,"public")));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 const rooms = new Map();
@@ -844,6 +850,7 @@ function resetLobby(room){
     note(room,room.official?"الجولة الثانية: تبديل المافيا والصالحين بعد تأكيد الجاهزية.":"تمت إعادة الغرفة إلى الردهة.");
 }
 function handle(ws, data) {
+  if(!data||typeof data!=="object"||Array.isArray(data)||typeof data.type!=="string"||data.type.length>40)return sendError(ws,"رسالة غير صالحة.");
   const type = data.type;
   if(!ws.identity?.registered)return ws.close(4001,"Registered account required");
   const { id: pid, name } = ws.identity;
@@ -862,7 +869,15 @@ function handle(ws, data) {
   }
   if (ws.roomId && (type === "create_room" || type === "create_training" || type === "quick_match" || (type === "join_room" && ws.roomId !== clean(data.roomId, 12).toUpperCase())))
     return sendError(ws, "غادر غرفتك الحالية أولاً.");
-  if(["create_room","create_training","quick_match","join_room","join_official","join_champions"].includes(type))cityVoice.close(pid);
+  if(["create_room","create_training","quick_match","join_room","join_official","join_champions"].includes(type)){
+    const occupied=[...rooms.values()].find(r=>player(r,pid)&&!r.training);
+    if(occupied&&occupied.id!==ws.roomId&&!(type==="join_room"&&roomFor(data.roomId)===occupied))
+      return sendError(ws,"لديك مقعد في غرفة أخرى. عُد إليها أو غادرها أولاً.");
+    // Limit CPU-heavy password hashing and repeated room allocation across sockets.
+    if(["create_room","join_room","quick_match","create_training"].includes(type)&&!reconnect&&!expensiveRoomAllowed(pid,type==="create_room"?6:25,60000))
+      return sendError(ws,"تمهّل قبل إنشاء الغرف أو الانضمام إليها.");
+    cityVoice.close(pid);
+  }
   if(type==="join_official"||type==="join_champions"){if(type==="join_official"&&(pendingAbandons.has(pid)||Date.parse(ws.identity.ranked_until)>Date.now()))return sendError(ws,"الدخول التنافسي موقوف مؤقتاً.");joinSpecial(ws,type,data.tournamentId);return;}
   if(type==="invite_friend"){inviteFriend(ws,data.targetId).catch(()=>sendError(ws,"تعذّر إرسال الدعوة."));return;}
   if (type === "ping") { send(ws, { type: "pong", clientSentAt: Number(data.clientSentAt) || 0, serverTime: Date.now() }); return; }
@@ -952,6 +967,8 @@ function handle(ws, data) {
       const invite=roomInvites.inspect(data.inviteToken,{recipientId:pid,roomId:room.id});
       const invited=!!invite&&room.phase==="lobby"&&!!player(room,invite.senderId)?.connected&&(!room.settings.private||room.hostId===invite.senderId);
       if(data.inviteToken&&!invited)return sendError(ws,"انتهت صلاحية الدعوة. اطلب دعوة جديدة.");
+      if(room.settings.private&&!room.training&&!room.official&&!room.champions&&!invited&&!room.passwordGuard)
+        return sendError(ws,"هذه الغرفة الخاصة غير متاحة. اطلب من صاحبها إنشاء غرفة جديدة.",{code:"ROOM_PASSWORD_REQUIRED"});
       if (room.settings.private && room.passwordGuard && !invited) {
         const details = {roomId:room.id};
         if (!roomPassword.normalize(data.roomPassword)) return sendError(ws, "أدخل كلمة مرور الغرفة من 4 خانات.", {...details,code:"ROOM_PASSWORD_REQUIRED"});
@@ -978,7 +995,7 @@ function handle(ws, data) {
   if(type==="lobby_keepalive")return;
   if(type==="set_ready"){
     if(room.phase!=="lobby"||p.bot)return sendError(ws,"الجاهزية متاحة في الردهة فقط.");
-    p.ready=data.ready===true;broadcast(room);return;
+    const ready=data.ready===true;if(p.ready===ready)return;p.ready=ready;broadcast(room);return;
   }
   if(type==="lobby_kick_vote"){
     if(room.phase!=="lobby"||room.training||room.official||room.champions||room.settings.mode==="pro"||p.bot||!p.connected)return sendError(ws,"التصويت لإخراج لاعب متاح في الردهة فقط.");
@@ -1009,6 +1026,7 @@ function handle(ws, data) {
   if (type === "toggle_mic") { if (data.micOn && !canSpeak(room,p)) return sendError(ws, "الحكم: الميكروفون مغلق في هذه المرحلة."); p.micOn = Boolean(data.micOn); broadcast(room, false); return; }
   if (type === "toggle_camera") { if(data.cameraOn&&!canCamera(room,p))return sendError(ws,"الكاميرا محجوبة في هذه المرحلة."); p.cameraOn = Boolean(data.cameraOn); broadcast(room, false); return; }
   if (type === "chat") {
+    if(!roomChatAllowed(pid,20,10000))return sendError(ws,"تمهّل قبل إرسال رسالة أخرى.");
     if(!p.alive&&!["lobby","ended"].includes(room.phase)){
       const message=maskChat(clean(data.message,MAX_CHAT));if(!message)return;
       room.spectatorChat||=[];room.spectatorChat.push({id:id(),playerId:p.id,name:p.name,message,at:Date.now()});room.spectatorChat=room.spectatorChat.slice(-80);broadcast(room);return;
@@ -1059,17 +1077,24 @@ function handle(ws, data) {
   }
   if (type === "rtc_signal") {
     const target = clean(data.targetId, 40);
-    if (!mediaAllowed(room,p,player(room,target)) || !data.signal) return;
-    sendToPlayer(room.id, target, { type: "rtc_signal", roomId:room.id, from: p.id, signal: data.signal }); return;
+    if (!mediaAllowed(room,p,player(room,target))) return;
+    const signal=security.cleanSignal(data.signal,{game:true});if(!signal)return;
+    sendToPlayer(room.id, target, { type: "rtc_signal", roomId:room.id, from: p.id, signal }); return;
   }
 }
 server.on("upgrade", async (req, socket, head) => {
   socket.on("error", () => {});
   const reject = status => { monitor.record(status.startsWith("503")?"ws_unavailable":"ws_rejected");if (!socket.destroyed) socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n"); };
-  if (!accounts.sameOrigin(req)) return reject("403 Forbidden");
+  if (!accounts.sameOrigin(req,{required:true})) return reject("403 Forbidden");
+  if(req.url!=="/"&&req.url!=="/city-voice")return reject("404 Not Found");
+  const lease=upgradeGuard(security.socketIp(req,socket));
+  if(!lease)return reject("429 Too Many Requests");
+  socket.once("close",()=>lease.release());
+  const authDeadline=setTimeout(()=>{socket.destroy();},8000);authDeadline.unref();
   try {
     const session = await accounts.getSession(req);
     if (!session?.profile.registered || moderationCache.get(session.profile.id)?.suspended) return reject("401 Unauthorized");
+    if(!lease.authenticate(session.profile.id))return reject("429 Too Many Requests");
     if(req.url==="/city-voice"){
       const flags=moderationCache.get(session.profile.id)||session.profile;
       if(flags.play_banned||flags.suspended)return reject("403 Forbidden");
@@ -1087,7 +1112,7 @@ server.on("upgrade", async (req, socket, head) => {
       ws.expires = session.expires;
       wss.emit("connection", ws);
     });
-  } catch { reject("503 Service Unavailable"); }
+  } catch { reject("503 Service Unavailable"); } finally {clearTimeout(authDeadline);}
 });
 wss.on("connection", ws => {
   ws.isAlive = true;
@@ -1100,6 +1125,8 @@ wss.on("connection", ws => {
     if (++ws.received > 250) return ws.close(1008, "Message limit");
     let data;
     try { data = JSON.parse(raw.toString()); } catch { return sendError(ws, "رسالة غير صالحة."); }
+    if(!accountMessageAllowed(ws.identity.id,600,10000))return ws.close(1008,"Message limit");
+    if(data&&typeof data.type==="string"&&!["ping","lobby_keepalive","world_list","world_subscribe"].includes(data.type))ws.sessionActivity=true;
     try { handle(ws, data); } catch (e) { monitor.record("ws_handler");sendError(ws, "حدث خطأ غير متوقع."); }
   });
   ws.on("close", (code) => {
@@ -1140,6 +1167,32 @@ setInterval(() => {
     ws.ping();
   }
 }, 10000).unref();
+async function revalidateSockets(){
+  const sockets=[...wss.clients,...voiceWss.clients].filter(ws=>ws.readyState===WebSocket.OPEN);
+  const groups=new Map();
+  for(const ws of sockets){
+    const group=groups.get(ws.sessionHash)||[];group.push(ws);groups.set(ws.sessionHash,group);
+  }
+  for(const group of groups.values()){
+    const touched=group.some(ws=>ws.sessionActivity);
+    for(const ws of group)ws.sessionActivity=false;
+    try{
+      const valid=await accounts.refreshSession(group[0].sessionHash,touched);
+      for(const ws of group){
+        if(!valid)ws.close(4001,"Session expired or revoked");
+        else ws.expires=valid.expires;
+      }
+    }catch{
+      monitor.record("session_recheck");
+      for(const ws of group)if(touched)ws.sessionActivity=true;
+    }
+  }
+}
+let rechecking=false;
+setInterval(()=>{
+  if(rechecking)return;
+  rechecking=true;revalidateSockets().finally(()=>{rechecking=false;});
+},security.TOUCH_MS).unref();
 let cleanupRunning=false;
 setInterval(() => {
   const now = Date.now();

@@ -167,6 +167,7 @@
             <label for="accountPassword">كلمة المرور</label>
             <input type="password" id="accountPassword" name="password" maxlength="128" autocomplete="current-password">
           </div>
+          <div id="ownerCodeField" hidden><label for="ownerCode">رمز تحقق المؤسس</label><input id="ownerCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" pattern="[0-9]{6}"></div>
           <p id="accountStatus" class="account-status" role="status"></p>
           <button class="text-action" type="button" id="retryAccountSession" hidden>إعادة الاتصال بالحساب</button>
           <button class="primary-btn" type="submit" id="enterAppBtn" disabled>دخول إلى اللعبة</button>

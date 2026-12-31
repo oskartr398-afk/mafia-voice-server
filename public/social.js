@@ -25,11 +25,11 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     const timer=controller?setTimeout(()=>controller.abort(),12000):null;
     try {
       const response = await fetch("/api/" + path, body === undefined
-        ? { cache: "no-store", credentials: "same-origin", ...(controller?{signal:controller.signal}:{}) }
+        ? { cache: "no-store", credentials: "same-origin", ...(document.hidden?{headers:{"X-Aqua-Background":"1"}}:{}), ...(controller?{signal:controller.signal}:{}) }
         : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (response.status === 204) return null;
       const result = await response.json().catch(()=>{if(controller?.signal.aborted)throw new Error("تعذّر الاتصال بالسيرفر. حاول مجدداً.");return {};});
-      if (!response.ok) throw new Error(result.error || "تعذّر الاتصال بالسيرفر. حاول مجدداً.");
+      if (!response.ok) { const error=new Error(result.error || "تعذّر الاتصال بالسيرفر. حاول مجدداً.");error.code=result.code;throw error; }
       return result;
     } catch(error) {
       if(controller?.signal.aborted)throw new Error("استغرق الاتصال بالحساب وقتاً طويلاً. حاول مجدداً.");
@@ -61,6 +61,8 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
     el("accountStatus").style.removeProperty("color");
     el("accountStatus").textContent = mode === "register" ? "اسم إنجليزي من ٥ أحرف على الأقل، وكلمة مرور من ٦ أحرف على الأقل." : saved && profile?.registered ? (profile.publicId || profile.id) : "";
     el("accountPassword").value = "";
+    if(el("ownerCodeField"))el("ownerCodeField").hidden=true;
+    if(el("ownerCode"))el("ownerCode").value="";
     for (const button of el("authModes").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.authMode === mode));
   }
   function rememberVerified(result,at=Date.now()){
@@ -239,7 +241,7 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       const wasRegistration=mode==="register";
       const freshResume=mode==="resume"&&verifiedSnapshot?.profile?.id===profile?.id&&!!profile&&Date.now()-verifiedAt<15000;
       const result = mode === "resume" ? (freshResume?verifiedSnapshot:await request("me"))
-        : await request(mode, { name, password: el("accountPassword").value });
+        : await request(mode, { name, password: el("accountPassword").value, ...(mode==="login"&&el("ownerCode")?.value?{ownerCode:el("ownerCode").value.trim()}:{}) });
       if(result.deletionPending){
         pendingRestore={name,deleteAfter:result.deleteAfter};el("restoreAccountBtn").hidden=false;
         el("accountStatus").textContent="الحساب بانتظار الحذف. يمكنك التراجع حتى "+new Date(result.deleteAfter).toLocaleString(document.documentElement.lang||"ar")+".";
@@ -252,7 +254,9 @@ function createAccountPanel({ enterGame, showWelcome, updateProfile, notify }) {
       if(wasRegistration)notify("أهلاً بك "+result.profile.name+" في مدينة أكوا! تم إنشاء حسابك بنجاح.");
       void promptRecovery(result,wasRegistration);
       return true;
-    } catch (error) { el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; return false; }
+    } catch (error) {
+      if(error.code==="OWNER_MFA_REQUIRED"&&el("ownerCodeField")&&el("ownerCode")){el("ownerCodeField").hidden=false;el("ownerCode").value="";el("ownerCode").focus();}
+      el("accountStatus").style.color = "#ff7585"; el("accountStatus").textContent = error.message; return false; }
     finally { authBusy = false; el("enterAppBtn").disabled = false; }
   }
   el("accountForm").addEventListener("submit", event => { event.preventDefault(); void submitAccount(); });

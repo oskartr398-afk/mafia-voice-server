@@ -1,6 +1,7 @@
 "use strict";
 // Separate, bounded voice lounges. No game seats, votes, media, or rewards are modified.
 const {randomUUID}=require("node:crypto");
+const {cleanSignal}=require("./security");
 const {levelOf}=require("./public/progression-rules");
 const BASE=Object.freeze([
  {id:"night",name:"ليلة المدينة",kind:"social",level:1,max:8},
@@ -14,7 +15,7 @@ const BASE=Object.freeze([
 function createCityVoice({ownerId,iceServers=()=>[],blocked=async()=>false,maintenance=()=>false,canJoin=()=>true,now=Date.now}={}){
  const rooms=new Map(BASE.map(r=>[r.id,{...r,members:new Map(),host:null}]));
  const clients=new Map(),kicked=new Map();let queue=Promise.resolve(),blockVersion=0;
- const send=(s,data)=>{if(s?.readyState===1)try{s.send(JSON.stringify(data));}catch{}};
+ const send=(s,data)=>{if(s?.readyState===1)try{if(s.bufferedAmount>1024*1024){s.terminate();return;}s.send(JSON.stringify(data));}catch{}};
  const error=(s,message)=>send(s,{type:"error",message});
  const roomOf=s=>rooms.get(s.cityRoom);
  const summaries=()=>[...rooms.values()].map(r=>({id:r.id,name:r.name,kind:r.kind,level:r.level,max:r.max,count:r.members.size,live:r.kind==="radio"?!!r.host:r.members.size>0}));
@@ -83,19 +84,7 @@ function createCityVoice({ownerId,iceServers=()=>[],blocked=async()=>false,maint
     const r=roomOf(s),target=r?.members.get(data.target),signal=data.signal;
     if(!r||!target||target===s||!signal||typeof signal!=="object"||!valid(target))return;
     if(r.kind==="radio"&&r.host!==s.identity.id&&r.host!==target.identity.id)return;
-    let clean;
-    if(signal.description){
-     const {type,sdp}=signal.description;
-     if(!["offer","answer"].includes(type)||typeof sdp!=="string"||sdp.length>12000)return;
-     clean={description:{type,sdp}};
-    }else if(signal.candidate){
-     const {candidate,sdpMid,sdpMLineIndex,usernameFragment}=signal.candidate;
-     if(typeof candidate!=="string"||candidate.length>2048)return;
-     if(sdpMid!=null&&(typeof sdpMid!=="string"||sdpMid.length>128))return;
-     if(sdpMLineIndex!=null&&(!Number.isInteger(sdpMLineIndex)||sdpMLineIndex<0||sdpMLineIndex>64))return;
-     if(usernameFragment!=null&&(typeof usernameFragment!=="string"||usernameFragment.length>128))return;
-     clean={candidate:{candidate,sdpMid,sdpMLineIndex,usernameFragment}};
-    }else return;
+    const clean=cleanSignal(signal);if(!clean)return;
     send(target,{type:"signal",room:r.id,from:s.identity.id,signal:clean});return;
    }
   }
@@ -106,7 +95,7 @@ function createCityVoice({ownerId,iceServers=()=>[],blocked=async()=>false,maint
   clients.set(id,s);s.cityAlive=true;directory(s);
   s.on("pong",()=>{s.cityAlive=true;});
   s.on("error",()=>{});
-  s.on("message",raw=>{const current=now();if(!s.cityUntil||s.cityUntil<=current){s.cityUntil=current+10000;s.cityCount=0;}if(++s.cityCount>200)return s.close(1008,"Message limit");let data;try{data=JSON.parse(raw.toString());handle(s,data);}catch{error(s,"رسالة غير صالحة.");}});
+  s.on("message",raw=>{const current=now();if(!s.cityUntil||s.cityUntil<=current){s.cityUntil=current+10000;s.cityCount=0;}if(++s.cityCount>200)return s.close(1008,"Message limit");let data;try{data=JSON.parse(raw.toString());if(data&&["join","create","kick","signal","leave"].includes(data.type))s.sessionActivity=true;handle(s,data);}catch{error(s,"رسالة غير صالحة.");}});
   s.on("close",()=>{leave(s);if(clients.get(id)===s)clients.delete(id);});
  }
  function close(id,reason){const s=clients.get(id);if(s){leave(s,reason);s.close(4001,"Session ended");}}

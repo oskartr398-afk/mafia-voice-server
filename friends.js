@@ -39,7 +39,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const { rows } = await pool.query(`SELECT p.id, p.name, p.xp, p.wins, p.losses, p.avatar_jpeg, p.frame_style, p.bag_frame, p.bag_ring, p.bag_title, p.bag_entry, p.royal_vip, c.name AS clan_name,c.emblem AS clan_emblem, f.requested_by, f.accepted
       FROM aqua_players p LEFT JOIN aqua_friends f ON ${pair}
       LEFT JOIN aqua_clan_members m ON m.player_id=p.id LEFT JOIN aqua_clans c ON c.id=m.clan_id
-      WHERE p.id=$2 AND p.login_name IS NOT NULL`, ids);
+      WHERE p.id=$2 AND p.login_name IS NOT NULL AND NOT p.suspended AND p.delete_after IS NULL AND ${unblocked}`, ids);
     if (!rows.length) fail(404, "ما لقينا حساب بهالمعرّف. تأكّد من الرمز مع صاحبك.");
     const { id, name, accepted, requested_by, xp, wins, losses, avatar_jpeg } = rows[0];
     const royal = publicIdFor(id) === "AQ-SVQPRO" ? { royalProfile: { xp, wins, losses } } : {};
@@ -52,7 +52,8 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     const id=resolvePublicId(req.params.id);
     if(!publicId.test(id))return res.sendStatus(404);
     limited("avatar-read:"+req.session.profile.id,240,60000);
-    const {rows}=await pool.query("SELECT avatar_jpeg FROM aqua_players WHERE id=$1 AND login_name IS NOT NULL",[id]);
+    const {rows}=await pool.query("SELECT avatar_jpeg FROM aqua_players p WHERE p.id=$2 AND p.login_name IS NOT NULL AND NOT p.suspended AND p.delete_after IS NULL AND "+unblocked,[req.session.profile.id,id]);
+    if(!rows.length)return res.sendStatus(404);
     const avatar=rows[0]?.avatar_jpeg;
     if(!avatar){if(publicIdFor(id)==="AQ-SVQPRO")return res.redirect(302,"/svqpro-royal-cover-v2.png");return res.sendStatus(204);}
     res.set("Cache-Control","private, max-age=60");
@@ -77,7 +78,7 @@ module.exports = function installFriends(api, { route, fail, limited, publicId, 
     limited("request:" + ids[0], 30, 600000);await checkBlock(ids);
     const result = await pool.query(`INSERT INTO aqua_friends(first_id,second_id,requested_by)
       SELECT least($1::text,$2::text), greatest($1::text,$2::text), $1
-      FROM aqua_players WHERE id=$2 AND login_name IS NOT NULL AND ${unblocked} ON CONFLICT DO NOTHING`, ids);
+      FROM aqua_players WHERE id=$2 AND login_name IS NOT NULL AND NOT suspended AND delete_after IS NULL AND ${unblocked} ON CONFLICT DO NOTHING`, ids);
     if (!result.rowCount) {
       const existing = await pool.query("SELECT 1 FROM aqua_friends WHERE " + pair, ids);
       if (!existing.rowCount) fail(404, "لم نعثر على هذا اللاعب.");

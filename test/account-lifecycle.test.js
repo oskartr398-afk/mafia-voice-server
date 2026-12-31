@@ -93,7 +93,11 @@ test("recovery secrets are high-entropy, typed, hashed and comparable without pl
  const api=read("accounts.js"),ui=read("public/recovery-ui.js"),html=read("public/index.html");
  assert.ok(api.indexOf("recovery.installPublic")<api.indexOf('api.use((req, res, next) => req.session?.profile.registered'));
  assert.ok(api.indexOf('require("./admin")(api')<api.indexOf("recovery.installPrivate"));
- assert.match(html,/id="forgotPasswordBtn"/);assert.match(html,/id="recoveryKeySection"/);assert.match(ui,/recovery\/reset/);assert.doesNotMatch(ui,/localStorage|sessionStorage/);
+ assert.match(html,/id="forgotPasswordBtn"/);assert.match(html,/id="recoveryKeySection"/);assert.match(ui,/recovery\/reset/);const storage=ui.split("\n").filter(line=>/localStorage|sessionStorage/.test(line));
+ assert.equal(storage.length,2);
+ assert.ok(storage.some(line=>line.includes("localStorage.getItem(reminderKey(id))")));
+ assert.ok(storage.some(line=>line.includes("localStorage.setItem(reminderKey(id),String(Date.now()))")));
+ assert.ok(storage.every(line=>!line.includes("sessionStorage")));
 });
 
 test("real database: verified recovery requires owner approval, time-limited token, and revokes only target sessions",{skip:!process.env.MAFIA_TEST_DATABASE_URL,timeout:90000},async t=>{

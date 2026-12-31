@@ -1,0 +1,38 @@
+name: Verify security hardening
+on:
+  push:
+    branches: [codex/aqua-security-hardening]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: aqua_ci
+          POSTGRES_DB: aqua_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=moderate
+      - name: Security regression tests with isolated database
+        run: node --test test/security-hardening.test.js test/city-voice.test.js test/room-password.test.js
+        env:
+          MAFIA_TEST_DATABASE_URL: postgres://aqua_ci@127.0.0.1:5432/aqua_ci
+      - name: All application tests
+        if: always()
+        run: npm test
+        env:
+          MAFIA_TEST_DATABASE_URL: postgres://aqua_ci@127.0.0.1:5432/aqua_ci
