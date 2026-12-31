@@ -1,29 +1,12 @@
 name: Verify security hardening
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [codex/aqua-security-hardening]
+    branches: [main]
 permissions:
   contents: read
 jobs:
-  resolve-dependency:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Resolve the fixed glob and compatible minimatch override
-        run: |
-          node -e 'const fs=require("fs"),p=require("./package.json");p.overrides["@capacitor/cli"].minimatch="11.0.31";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm audit fix --package-lock-only --ignore-scripts --no-fund
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          echo 'AQUA_LOCK_DIFF_START'
-          git diff -- package.json package-lock.json
-          echo 'AQUA_LOCK_DIFF_END'
-          git hash-object package.json package-lock.json
-      - run: npm ci
-      - run: npm audit --audit-level=low
   verify:
     runs-on: ubuntu-latest
     services:
@@ -43,7 +26,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - name: Audit dependency advisories
-        run: npm audit --audit-level=moderate
+        run: npm audit --audit-level=low
       - name: Browser smoke test for CSP and game entry
         run: node scripts/check-security-browser.cjs
       - name: Security regression tests with isolated database
