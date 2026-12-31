@@ -33,6 +33,13 @@ lifetime, whichever is first. Clients must re-authenticate after expiration.
 - Verify CSP, login, room list, audio and cameras on an actual Android device.
   The CSP intentionally permits the existing Google Fonts and inline styles but
   hashes trusted inline scripts and disallows inline event-handler attributes.
+- Admission is bounded at 2,400 concurrent game/voice connections, 240 per
+  source IP, 4 per account, 100 pending authorizations, and 360 attempts per
+  source IP per minute. This leaves space for 1,000 users with two sockets
+  each without promising that the hosting plan can sustain that load. The
+  isolated load harness uses distributed loopback IPs and bounded batches,
+  not exceptions to production limits. Large shared networks can hit the IP
+  limit; monitor rejected connections and actual host capacity.
 - WebRTC signaling limits and session checks are server-side, but this is still
   peer-to-peer media. Strict enforcement against a modified client needs a
   server-controlled media relay/SFU; do not claim P2P media is fully enforceable.

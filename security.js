@@ -64,13 +64,13 @@ function socketIp(req,socket){
   }
   return socket.remoteAddress||"unknown";
 }
-function createUpgradeGuard({maxTotal=600,maxIp=60,maxAccount=4,maxPending=40,now=Date.now}={}){
+function createUpgradeGuard({maxTotal=2400,maxIp=240,maxAccount=4,maxPending=100,maxAttempts=360,now=Date.now}={}){
   const rate=limiter({now}),ips=new Map(),accounts=new Map();
   let total=0,pending=0;
   const inc=(m,k)=>m.set(k,(m.get(k)||0)+1);
   const dec=(m,k)=>{const n=(m.get(k)||1)-1;if(n)m.set(k,n);else m.delete(k);};
   return (ip)=>{
-    if(total>=maxTotal||pending>=maxPending||(ips.get(ip)||0)>=maxIp||!rate(ip,90,60000))return null;
+    if(total>=maxTotal||pending>=maxPending||(ips.get(ip)||0)>=maxIp||!rate(ip,maxAttempts,60000))return null;
     total++;pending++;inc(ips,ip);
     let account=null,authPending=true,released=false;
     return {

@@ -17,6 +17,21 @@ test("connection leases bound IP, account and pre-authentication slots; release 
  b.release();b.release();const c=reserve("b");assert.ok(c);assert.equal(c.authenticate("other"),true);
  a.release();assert.equal(reserve("a").authenticate("player"),true);c.release();
 });
+test("default connection guard preserves a thousand concurrent game and city voice clients",()=>{
+ const reserve=security.createUpgradeGuard(),leases=[];
+ for(let n=0;n<1000;n++){
+   const ip="network-"+(n%20);
+   for(let socket=0;socket<2;socket++){
+     const l=reserve(ip);assert.ok(l,"capacity for "+n);assert.ok(l.authenticate("player-"+n));leases.push(l);
+   }
+ }
+ // One abusive source is still capped, and every lease can be released.
+ for(let n=0;n<240;n++){const l=reserve("crowded-network");assert.ok(l);assert.ok(l.authenticate("other-"+n));leases.push(l);}
+ assert.equal(reserve("crowded-network"),null);
+ for(let n=0;n<160;n++){const l=reserve("extra-"+n);assert.ok(l);assert.ok(l.authenticate("extra-user-"+n));leases.push(l);}
+ assert.equal(reserve("overflow"),null);
+ leases.forEach(l=>l.release());const reuse=reserve("fresh");assert.ok(reuse);reuse.release();
+});
 test("rate limiter caps memory and resets after the window",()=>{
  let now=0;const allow=security.limiter({maxKeys:2,now:()=>now});
  assert.equal(allow("a",1,1000),true);assert.equal(allow("a",1,1000),false);
