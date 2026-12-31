@@ -11,7 +11,7 @@ const BASE=Object.freeze([
  {id:"legend",name:"مجلس الأساطير",kind:"elite",level:120,max:8},
  {id:"radio",name:"إذاعة أكوا",kind:"radio",level:1,max:12}
 ]);
-function createCityVoice({ownerId,iceServers=()=>[],prepareIce=async()=>{},blocked=async()=>false,maintenance=()=>false,canJoin=()=>true,now=Date.now}={}){
+function createCityVoice({ownerId,iceServers=()=>[],blocked=async()=>false,maintenance=()=>false,canJoin=()=>true,now=Date.now}={}){
  const rooms=new Map(BASE.map(r=>[r.id,{...r,members:new Map(),host:null}]));
  const clients=new Map(),kicked=new Map();let queue=Promise.resolve(),blockVersion=0;
  const send=(s,data)=>{if(s?.readyState===1)try{s.send(JSON.stringify(data));}catch{}};
@@ -20,10 +20,7 @@ function createCityVoice({ownerId,iceServers=()=>[],prepareIce=async()=>{},block
  const summaries=()=>[...rooms.values()].map(r=>({id:r.id,name:r.name,kind:r.kind,level:r.level,max:r.max,count:r.members.size,live:r.kind==="radio"?!!r.host:r.members.size>0}));
  const directory=s=>send(s,{type:"directory",rooms:summaries(),level:levelOf(s.identity.xp),owner:s.identity.id===ownerId});
  const announce=()=>{for(const s of clients.values())directory(s);};
- const sendState=(r,s)=>send(s,{type:"state",room:{id:r.id,name:r.name,kind:r.kind,max:r.max,host:r.host,members:[...r.members.values()].map(v=>({id:v.identity.id,name:v.identity.name}))},self:s.identity.id,iceServers:iceServers(s.identity.id)});
- const state=r=>{for(const s of r.members.values())sendState(r,s);};
- function refreshIce(id){const s=clients.get(id),r=s&&roomOf(s);if(s&&r&&valid(s))sendState(r,s);}
- function prepareActive(){for(const s of clients.values())if(roomOf(s)&&valid(s))void prepareIce(s.identity.id);}
+ const state=r=>{for(const s of r.members.values())send(s,{type:"state",room:{id:r.id,name:r.name,kind:r.kind,max:r.max,host:r.host,members:[...r.members.values()].map(v=>({id:v.identity.id,name:v.identity.name}))},self:s.identity.id,iceServers:iceServers(s.identity.id)});};
  function leave(s,reason){
   const r=roomOf(s);s.cityRoom=null;s.cityJoinVersion=(s.cityJoinVersion||0)+1;if(!r)return;
   if(r.members.get(s.identity.id)!==s)return;
@@ -48,9 +45,6 @@ function createCityVoice({ownerId,iceServers=()=>[],prepareIce=async()=>{},block
   if(r.kind==="radio"&&!r.host&&s.identity.id!==ownerId)return error(s,"لا يوجد بث مباشر حالياً.");
   const version=blockVersion,attempt=s.cityJoinVersion||0;
   if(await blocked(s.identity.id,[...r.members.keys()]))return error(s,"لا يمكن الانضمام لهذه الغرفة.");
-  // Fetch only when a user actually joins voice. If the provider is unavailable,
-  // prepareIce resolves promptly and the direct connection remains available.
-  await prepareIce(s.identity.id);
   if(!valid(s)||!canJoin(s.identity.id)||maintenance()||rooms.get(id)!==r||(s.cityJoinVersion||0)!==attempt)return;
   if(version!==blockVersion)return error(s,"تغيرت حالة الحظر. حاول مجدداً.");
   if(r.kind==="radio"&&r.host!==ownerId&&s.identity.id!==ownerId)return error(s,"انتهى البث المباشر.");
@@ -120,6 +114,6 @@ function createCityVoice({ownerId,iceServers=()=>[],prepareIce=async()=>{},block
  function moderate(id,flags){const s=clients.get(id);if(!s)return;Object.assign(s.identity,flags);if(flags.suspended||flags.play_banned)close(id,"الدخول موقوف بواسطة الإدارة.");}
  function notify(id,payload){const s=clients.get(id);if(s&&Number.isFinite(payload.xp)){s.identity.xp=Math.max(s.identity.xp||0,payload.xp);directory(s);}if(payload.type==="blocks_changed"&&payload.peer){blockVersion++;const other=clients.get(payload.peer);if(s&&other&&s.cityRoom&&s.cityRoom===other.cityRoom)leave(s,"تمت مغادرة الغرفة بعد تغيير الحظر.");}}
  function heartbeat(){for(const [key,until] of kicked)if(until<=now())kicked.delete(key);for(const s of clients.values()){if(!valid(s)||!canJoin(s.identity.id)||maintenance()){close(s.identity.id);continue;}if(s.cityAlive===false){s.terminate();continue;}s.cityAlive=false;s.ping();}}
- return {attach,handle,leave,revoke,moderate,notify,heartbeat,close,summaries,refreshIce,prepareActive};
+ return {attach,handle,leave,revoke,moderate,notify,heartbeat,close,summaries};
 }
 module.exports={createCityVoice,BASE};

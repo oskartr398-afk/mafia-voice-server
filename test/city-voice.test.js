@@ -71,14 +71,3 @@ test("deep or malformed signaling is contained and forwarded fields are normaliz
  assert.doesNotThrow(()=>a.emit("message",Buffer.from(deep)));assert.equal(b.last("signal"),undefined);
  voice.handle(a,{type:"signal",target:"b",signal:{candidate:{candidate:"ok",junk:{secret:1}}}});assert.deepEqual(b.last("signal").signal,{candidate:{candidate:"ok"}});
 });
-test("managed relay credentials are prepared on join and refreshed only for their own member",async()=>{
- const prepared=[],issued=new Map();
- const {voice,client,join}=setup({prepareIce:async id=>{prepared.push(id);issued.set(id,[{urls:"turn:turn.cloudflare.com:3478",username:id,credential:"credential-"+id}]);},iceServers:id=>issued.get(id)||[]});
- const a=client("a"),b=client("b");assert.deepEqual(prepared,[]);
- await join(a,"night");await join(b,"night");
- assert.equal(a.last("state").iceServers[0].credential,"credential-a");
- assert.equal(b.last("state").iceServers[0].credential,"credential-b");
- const oldB=b.messages.length;issued.set("a",[{urls:"turns:turn.cloudflare.com:443",username:"a",credential:"renewed"}]);
- voice.refreshIce("a");assert.equal(a.last("state").iceServers[0].credential,"renewed");assert.equal(b.messages.length,oldB);
- voice.handle(a,{type:"leave"});const oldA=a.messages.length;voice.refreshIce("a");assert.equal(a.messages.length,oldA);
-});

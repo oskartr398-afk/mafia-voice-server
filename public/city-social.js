@@ -62,30 +62,13 @@ function connect(){
  };
 }
 function allowedPeer(id){return member?.members.some(p=>p.id===id)&&id!==self&&(member.kind!=="radio"||member.host===self||member.host===id);}
-function voiceRelayKey(){return ice.flatMap(s=>Array.isArray(s.urls)?s.urls:[s.urls]).filter(u=>typeof u==="string"&&/^turns?:/i.test(u)).sort().join("|");}
-function voiceRelayUser(){return ice.find(s=>s.username&&String(s.urls).includes("turn.cloudflare.com"))?.username;}
-function voiceOfferer(id){return member.kind==="radio"?member.host===self:self.localeCompare(id)<0;}
-async function restartVoiceRelay(id,p){
- if(!p.relayRestart||peers.get(id)!==p||!allowedPeer(id)||p.pc.signalingState!=="stable")return;
- p.relayRestart=false;
- if(p.pc.connectionState==="connected"||["connected","completed"].includes(p.pc.iceConnectionState))return;
- await p.pc.setLocalDescription(await p.pc.createOffer({iceRestart:true}));
- if(peers.get(id)===p)send("signal",{target:id,signal:{description:p.pc.localDescription.toJSON()}});
-}
-function updateVoiceRelay(id,p){
- const signature=voiceRelayKey(),username=voiceRelayUser();
- if(!signature||signature===p.relay&&(!username||username===p.relayUser))return;
- const newlyAvailable=signature!==p.relay;
- try{p.pc.setConfiguration({...p.pc.getConfiguration(),iceServers:ice});p.relay=signature;p.relayUser=username;}catch{return;}
- if(newlyAvailable&&voiceOfferer(id)){p.relayRestart=true;p.chain=p.chain.catch(()=>{}).then(()=>restartVoiceRelay(id,p)).catch(()=>{});}
-}
 function peer(id,initiate=false){
  if(!allowedPeer(id)||!window.RTCPeerConnection)return null;
  if(peers.has(id))return peers.get(id);
  const pc=new RTCPeerConnection({iceServers:ice});
  const audio=el("audio");audio.autoplay=true;audio.playsInline=true;audio.hidden=true;document.body.append(audio);
  const direction=member.kind==="radio"?(member.host===self?"sendonly":"recvonly"):"sendrecv";
- const tx=initiate?pc.addTransceiver("audio",{direction}):null,p={pc,audio,tx,direction,candidates:[],chain:Promise.resolve(),relay:voiceRelayKey(),relayUser:voiceRelayUser(),relayRestart:false};peers.set(id,p);
+ const tx=initiate?pc.addTransceiver("audio",{direction}):null,p={pc,audio,tx,direction,candidates:[],chain:Promise.resolve()};peers.set(id,p);
  if(tx&&stream&&direction!=="recvonly")tx.sender.replaceTrack(stream.getAudioTracks()[0]).catch(()=>{});
  pc.onicecandidate=e=>{if(e.candidate&&peers.get(id)===p)send("signal",{target:id,signal:{candidate:e.candidate.toJSON()}});};
  pc.ontrack=e=>{if(direction==="sendonly"||peers.get(id)!==p)return;audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.play().catch(()=>notify(tr("اضغط تشغيل الصوت.","Tap enable audio.")));};
@@ -96,8 +79,8 @@ function syncPeers(){
  const wanted=(member?.members||[]).map(p=>p.id).filter(allowedPeer);
  for(const id of [...peers.keys()])if(!wanted.includes(id))cleanupPeer(id);
  for(const id of wanted){
-  if(peers.has(id)){updateVoiceRelay(id,peers.get(id));continue;}
-  const initiate=voiceOfferer(id);
+  if(peers.has(id))continue;
+  const initiate=member.kind==="radio"?member.host===self:self.localeCompare(id)<0;
   const p=peer(id,initiate);if(!p)continue;
   if(initiate)p.chain=p.chain.then(async()=>{await p.pc.setLocalDescription(await p.pc.createOffer());if(peers.get(id)===p)send("signal",{target:id,signal:{description:p.pc.localDescription.toJSON()}});}).catch(()=>{});
  }
@@ -115,7 +98,6 @@ function signal(id,data){
    }
    for(const c of p.candidates.splice(0))await p.pc.addIceCandidate(c);
    if(data.description.type==="offer"){await p.pc.setLocalDescription(await p.pc.createAnswer());if(peers.get(id)===p)send("signal",{target:id,signal:{description:p.pc.localDescription.toJSON()}});}
-   else await restartVoiceRelay(id,p);
   }else if(data.candidate){if(p.pc.remoteDescription)await p.pc.addIceCandidate(data.candidate);else if(p.candidates.length<64)p.candidates.push(data.candidate);}
  });return p.chain;
 }

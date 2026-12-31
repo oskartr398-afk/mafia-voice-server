@@ -12,10 +12,10 @@
   let voiceContext = null;
   const voiceOutputs = new Map();
   const peers = new Map(), pendingIce = new Map(), remoteStreams = new Map();
-  const signalChains = new Map(), repairAfter = new Map(), videoProgress = new Map(), retiredAttempts = new Map();
+  const signalChains = new Map(), repairAfter = new Map(), videoProgress = new Map(), voiceProgress = new Map(), retiredAttempts = new Map();
   const defaultIceServers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
   let mediaReady=false, mediaEpoch=0, cameraWanted=false, cameraRetryAt=0, cameraMutedAt=0;
-  let localVideoProgress=null;
+  let localVideoProgress=null, cameraLite=false;
   let reconnectDelay=1000, cameraAnnouncedAt=0;
   const savedName = localStorage.getItem("mafiaAquaName") || "";
   let reconnectTimer = null, pingTimer = null;
@@ -790,6 +790,7 @@
       mayHear(audio.id.slice(6))&&audio.mafiaPlaybackBlocked&&!(voiceContext?.state==="running"&&voiceOutputs.has(audio.id.slice(6))));
   }
   function refreshRemoteAudio(){
+    for(const id of voiceProgress.keys())if(!voiceExpected(id))voiceProgress.delete(id);
     for(const audio of $("remoteAudio").querySelectorAll("audio")){
       const id=audio.id.slice(6),allowed=!remoteMuted&&mayHear(id);
       let output=voiceOutputs.get(id);
@@ -816,18 +817,25 @@
     refreshVoiceUnlock();
   }
   function cancelVideoFrame(video){
+    video.mafiaFrameTicket=(video.mafiaFrameTicket||0)+1;
     if(video.mafiaFrameCallback!=null&&typeof video.cancelVideoFrameCallback==="function"){
       try{video.cancelVideoFrameCallback(video.mafiaFrameCallback);}catch{}
     }
     video.mafiaFrameCallback=null;
   }
   function watchVideoFrame(video,id,stream){
-    if(video.mafiaFrameCallback!=null||typeof video.requestVideoFrameCallback!=="function")return;
-    try{video.mafiaFrameCallback=video.requestVideoFrameCallback(()=>{
-      video.mafiaFrameCallback=null;
-      if(video.srcObject!==stream||!stream)return;
-      video.mafiaFrameReady=true;updateSeatVideo(id);
-    });}catch{}
+    if(typeof video.requestVideoFrameCallback!=="function")return false;
+    if(video.mafiaFrameCallback!=null)return true;
+    const ticket=video.mafiaFrameTicket||0;
+    try{
+      video.mafiaFrameCallback=video.requestVideoFrameCallback(()=>{
+        if((video.mafiaFrameTicket||0)!==ticket)return;
+        video.mafiaFrameCallback=null;
+        if(video.srcObject!==stream||!stream)return;
+        video.mafiaFrameReady=video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0;updateSeatVideo(id);
+      });
+      return true;
+    }catch{video.mafiaFrameCallback=null;return false;}
   }
   function updateSeatVideo(id){
     const video=$("video-"+id);if(!video)return;
@@ -841,10 +849,10 @@
       video.mafiaEvents=true;
       for(const event of ["loadeddata","playing","resize","canplay"])video.addEventListener(event,()=>{
         if(video.srcObject&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){
-          video.mafiaFrameReady=true;updateSeatVideo(id);
+          updateSeatVideo(id);
         }
       });
-      video.addEventListener("emptied",()=>{video.mafiaFrameReady=false;updateSeatVideo(id);});
+      video.addEventListener("emptied",()=>{cancelVideoFrame(video);video.mafiaFrameReady=false;updateSeatVideo(id);});
     }
     if(video.srcObject!==stream){
       cancelVideoFrame(video);video.mafiaFrameReady=false;
@@ -853,11 +861,10 @@
     }
     // Keep a transiently muted RTC track attached. Reassigning srcObject each
     // time a packet gap mutes the track restarts the decoder and causes black video.
-    if(track?.muted)video.mafiaFrameReady=false;
+    if(track?.muted){if(video.mafiaFrameReady||video.mafiaFrameCallback!=null)cancelVideoFrame(video);video.mafiaFrameReady=false;}
     const decoded=!!stream&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0;
     if(stream&&!track.muted&&!video.mafiaFrameReady){
-      if(typeof video.requestVideoFrameCallback==="function")watchVideoFrame(video,id,stream);
-      else if(decoded)video.mafiaFrameReady=true;
+      if(!watchVideoFrame(video,id,stream)&&decoded)video.mafiaFrameReady=true;
     }
     const visible=Boolean(decoded&&video.mafiaFrameReady&&!track.muted);
     video.classList.toggle("aq-media-attached",!!stream);
@@ -873,18 +880,18 @@
         if(retired.size>8)retired.delete(retired.values().next().value);retiredAttempts.set(id,retired);
       }
       pc.ontrack=pc.onicecandidate=pc.onconnectionstatechange=pc.oniceconnectionstatechange=null;pc.close();}
-    pendingIce.delete(id);remoteStreams.delete(id);videoProgress.delete(id);
+    pendingIce.delete(id);remoteStreams.delete(id);videoProgress.delete(id);voiceProgress.delete(id);
     disconnectVoice(id);const audio=$("audio-"+id);if(audio){audio.muted=true;audio.srcObject=null;audio.remove();}updateSeatVideo(id);refreshVoiceUnlock();
   }
   function clearPeers(){
     for(const id of [...peers.keys()])dropPeer(id);
-    pendingIce.clear();remoteStreams.clear();repairAfter.clear();signalChains.clear();videoProgress.clear();
+    pendingIce.clear();remoteStreams.clear();repairAfter.clear();signalChains.clear();videoProgress.clear();voiceProgress.clear();
     for(const id of [...voiceOutputs.keys()])disconnectVoice(id);
     $("remoteAudio").replaceChildren();refreshVoiceUnlock();
   }
   function resetMedia(){
     window.rankFX.room(null);
-    mediaReady=false;mediaEpoch++;cameraWanted=false;cameraRetryAt=0;cameraMutedAt=0;holdingTalk=micOn=false;
+    mediaReady=false;mediaEpoch++;cameraWanted=false;cameraLite=false;cameraRetryAt=0;cameraMutedAt=0;holdingTalk=micOn=false;
     if(localMicStream)localMicStream.getTracks().forEach(t=>t.stop());
     localMicStream=null;pauseCamera();clearPeers();retiredAttempts.clear();
   }
@@ -918,27 +925,9 @@
       if(pc)dropPeer(id);
     }
   }
-  function relaySignature(servers){
-    // Signed static TURN usernames change with each snapshot; use provider
-    // and URLs, not the short-lived password, to trigger a new ICE attempt.
-    return (servers||[]).flatMap(s=>(Array.isArray(s.urls)?s.urls:[s.urls])).filter(u=>typeof u==="string"&&/^turns?:/i.test(u)).sort().join("|");
-  }
-  function installRelay(id,pc){
-    const servers=room?.iceServers||defaultIceServers,signature=relaySignature(servers);
-    if(!signature)return;
-    if(pc.mafiaRelay===signature){
-      // Managed credentials are stable in the cache until rotated.
-      const username=servers.find(s=>s.username&&String(s.urls).includes("turn.cloudflare.com"))?.username;
-      if(username&&pc.mafiaRelayUsername!==username){try{pc.setConfiguration({...pc.getConfiguration(),iceServers:servers});pc.mafiaRelayUsername=username;}catch{}}
-      return;
-    }
-    try{pc.setConfiguration({...pc.getConfiguration(),iceServers:servers});pc.mafiaRelay=signature;}catch{return;}
-    const connected=pc.connectionState==="connected"||["connected","completed"].includes(pc.iceConnectionState);
-    if(!connected&&offerer(id))requestRepair(id,pc,true);
-  }
   function syncPeers(){
     const ids=mediaReady?(room?.mediaIds||[]):[];
-    for(const id of [...peers.keys()])if(!ids.includes(id))dropPeer(id);else installRelay(id,peers.get(id));
+    for(const id of [...peers.keys()])if(!ids.includes(id))dropPeer(id);
     for(const id of [...pendingIce.keys()])if(!ids.includes(id))pendingIce.delete(id);
     for(const id of [...repairAfter.keys()])if(!ids.includes(id))repairAfter.delete(id);
     for(const id of ids)if(!peers.has(id)&&offerer(id)&&Date.now()>=(repairAfter.get(id)||0))createPeer(id).catch(()=>{});
@@ -947,8 +936,6 @@
     if(!mediaAllowedHere(id)||peers.has(id)||!window.RTCPeerConnection)return null;
     if(!attempt&&!offerer(id))return null;
     const pc=new RTCPeerConnection({iceServers:room.iceServers?.length?room.iceServers:defaultIceServers});
-    pc.mafiaRelay=relaySignature(room.iceServers||defaultIceServers);
-    pc.mafiaRelayUsername=room.iceServers?.find(s=>s.username&&String(s.urls).includes("turn.cloudflare.com"))?.username;
     pc.mafiaAttempt=attempt||crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
     pc.mafiaBorn=Date.now();pc.mafiaBadSince=0;
     peers.set(id,pc);
@@ -966,7 +953,7 @@
           let audio=$("audio-"+id);
           if(!audio){audio=document.createElement("audio");audio.id="audio-"+id;audio.autoplay=true;audio.playsInline=true;audio.muted=true;audio.volume=1;$("remoteAudio").appendChild(audio);}
           if(audio.srcObject!==stream){disconnectVoice(id);audio.srcObject=stream;}refreshRemoteAudio();
-          track.onunmute=()=>{if(currentPeer(id,pc))refreshRemoteAudio();};
+          track.onunmute=track.onmute=()=>{if(currentPeer(id,pc))refreshRemoteAudio();};
         }else{
           remoteStreams.set(id,stream);videoProgress.delete(id);updateSeatVideo(id);
           track.onunmute=track.onmute=()=>{if(currentPeer(id,pc))updateSeatVideo(id);};
@@ -1066,26 +1053,40 @@
     for(const [id,pc] of peers)attachLocalMedia(pc).catch(()=>{if(currentPeer(id,pc))requestRepair(id,pc);});
   }
   async function startTalking(){
-    if(holdingTalk||micRequest||!canSpeak())return;
-    window.MafiaAudio?.cue("mic");holdingTalk=true;micRequest=true;unlockVoice();refreshRemoteAudio();
-    const epoch=mediaEpoch,button=$("pushToTalk");
-    button.classList.add("pressed");button.setAttribute("aria-pressed","true");
+    if(holdingTalk||!canSpeak())return;
+    window.MafiaAudio?.cue("mic");holdingTalk=true;unlockVoice();refreshRemoteAudio();
+    const button=$("pushToTalk");button.classList.add("pressed");button.setAttribute("aria-pressed","true");
+    // A second real press during the first permission prompt must not be lost.
+    // The pending acquisition checks the latest held state before transmitting.
+    if(micRequest)return;
+    micRequest=true;const epoch=mediaEpoch;
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون.");
+      if(localMicStream?.getAudioTracks().some(t=>t.readyState==="live"&&t.muted)){
+        localMicStream.getTracks().forEach(t=>t.stop());localMicStream=null;
+      }
       if(!localMicStream?.getAudioTracks().some(t=>t.readyState==="live")){
         const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
         stream.getAudioTracks().forEach(t=>t.enabled=false);
         if(epoch!==mediaEpoch||!mediaReady){stream.getTracks().forEach(t=>t.stop());return;}
         localMicStream=stream;
-        for(const t of stream.getAudioTracks())t.onended=()=>{if(localMicStream===stream){localMicStream=null;stopTalking();}};
+        for(const t of stream.getAudioTracks()){
+          t.onended=()=>{if(localMicStream===stream){localMicStream=null;stopTalking();}};
+          t.onmute=()=>{if(localMicStream===stream&&micOn){stopTalking();toast("توقف الميكروفون مؤقتاً. اضغط مجدداً للتحدث.");}};
+        }
       }
       const track=localMicStream.getAudioTracks().find(t=>t.readyState==="live");
-      if(!track)throw new Error("لم يتم العثور على مسار صوتي.");
+      if(!track||track.muted)throw new Error("الميكروفون غير متاح حالياً. حاول مجدداً.");
       if(epoch!==mediaEpoch||!holdingTalk||!canSpeak()){if(epoch===mediaEpoch&&mediaReady&&!holdingTalk)toast("الميكروفون جاهز. اضغط باستمرار للتحدث.");return;}
       window.MafiaAudio?.mic(true);track.enabled=true;micOn=true;refreshSenders();send("toggle_mic",{micOn:true});render();
     }catch(e){
       if(epoch===mediaEpoch){stopTalking();toast(e.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من الإعدادات.":"تعذر تشغيل الميكروفون: "+e.message);}
-    }finally{micRequest=false;}
+    }finally{
+      micRequest=false;
+      // If the player switched rooms while the permission dialog was open,
+      // never reuse that capture; only acquire again for a current held press.
+      if(epoch!==mediaEpoch&&holdingTalk&&canSpeak()){holdingTalk=false;void startTalking();}
+    }
   }
   function pauseCamera(){
     cameraOn=false;cameraMutedAt=0;localVideoProgress=null;
@@ -1111,12 +1112,23 @@
     }
     updateCameraUI();
   }
+  function cameraConstraints(lite){
+    return {facingMode:"user",width:{ideal:lite?480:640},height:{ideal:lite?360:480},frameRate:lite?{ideal:12}:{ideal:15,max:20}};
+  }
+  async function captureCamera(epoch){
+    try{return await navigator.mediaDevices.getUserMedia({video:cameraConstraints(cameraLite),audio:false});}
+    catch(e){
+      if(cameraLite||!["OverconstrainedError","NotReadableError","AbortError"].includes(e.name)||epoch!==mediaEpoch||!cameraWanted||!mediaReady||!room?.canCamera)throw e;
+      cameraLite=true;
+      return navigator.mediaDevices.getUserMedia({video:cameraConstraints(true),audio:false});
+    }
+  }
   async function openCamera(manual){
     if(cameraRequest||!cameraWanted||!mediaReady||!room?.canCamera)return;
     cameraRequest=true;const epoch=mediaEpoch;
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error("الكاميرا تحتاج اتصالاً آمناً.");
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}},audio:false});
+      const stream=await captureCamera(epoch);
       const track=stream.getVideoTracks()[0];
       if(!track||epoch!==mediaEpoch||!cameraWanted||!mediaReady||!room?.canCamera){
         stream.getTracks().forEach(t=>t.stop());return;
@@ -1142,10 +1154,30 @@
       cameraWanted=false;pauseCamera();if(mediaReady&&room)send("toggle_camera",{cameraOn:false});updateCameraUI();return;
     }
     if(!mediaReady||!room?.canCamera)return;
-    cameraWanted=true;cameraRetryAt=0;updateCameraUI();openCamera(true);
+    cameraWanted=true;cameraLite=false;cameraRetryAt=0;updateCameraUI();openCamera(true);
+  }
+  function voiceExpected(id){
+    return !document.hidden&&!remoteMuted&&mayHear(id)&&Boolean(room?.players.find(p=>p.id===id)?.micOn);
+  }
+  function checkVoiceHealth(id,pc){
+    if(!voiceExpected(id)){voiceProgress.delete(id);return;}
+    if(typeof pc.getStats!=="function"||pc.mafiaVoiceStatsPending)return;
+    pc.mafiaVoiceStatsPending=true;
+    Promise.resolve().then(()=>pc.getStats()).then(stats=>{
+      if(!currentPeer(id,pc)||!voiceExpected(id))return;
+      let packets=0,bytes=0;
+      stats.forEach(report=>{if(report.type==="inbound-rtp"&&(report.kind==="audio"||report.mediaType==="audio")){packets+=Number(report.packetsReceived)||0;bytes+=Number(report.bytesReceived)||0;}});
+      const now=Date.now(),prev=voiceProgress.get(id);
+      if(!prev||prev.packets!==packets||prev.bytes!==bytes){voiceProgress.set(id,{packets,bytes,at:now});return;}
+      // Detect a connected transport that stopped delivering voice packets,
+      // independently of camera status. Silence still sends RTP or voice DTX;
+      // a generous timeout avoids repairing on brief network interruptions.
+      if(now-prev.at>=15000){voiceProgress.delete(id);requestRepair(id,pc);}
+    }).catch(()=>{}).finally(()=>{pc.mafiaVoiceStatsPending=false;});
   }
   function checkMediaHealth(){
     if(!mediaReady||!room)return;
+    if(document.hidden)voiceProgress.clear();
     syncPeers();refreshRemoteAudio();updateCameraPreference();
     const now=Date.now();
     for(const id of room.mediaIds||[]){
@@ -1155,6 +1187,7 @@
       if(!connected&&(pc.mafiaBadSince&&now-pc.mafiaBadSince>6500||now-pc.mafiaBorn>18000)){
         requestRepair(id,pc);continue;
       }
+      if(connected)checkVoiceHealth(id,pc);else voiceProgress.delete(id);
       if(document.hidden||!room.players.find(p=>p.id===id)?.cameraOn){videoProgress.delete(id);continue;}
       updateSeatVideo(id);
       const video=$("video-"+id);if(!connected||!video)continue;
@@ -1164,7 +1197,7 @@
     }
     const track=localCameraStream?.getVideoTracks()[0];
     if(cameraOn&&track?.muted&&!document.hidden){
-      cameraMutedAt||=now;if(now-cameraMutedAt>10000){pauseCamera();cameraRetryAt=now+1000;send("toggle_camera",{cameraOn:false});}
+      cameraMutedAt||=now;if(now-cameraMutedAt>10000){cameraLite=true;pauseCamera();cameraRetryAt=now+1000;send("toggle_camera",{cameraOn:false});}
     }else cameraMutedAt=0;
     if(cameraOn&&track&&!document.hidden){
       updateSeatVideo(playerId);
@@ -1172,7 +1205,7 @@
       const time=video?.srcObject?video.currentTime:-1;
       if(!localVideoProgress||time!==localVideoProgress.time)localVideoProgress={time,at:now};
       else if(now-localVideoProgress.at>18000){
-        pauseCamera();cameraRetryAt=now+1500;send("toggle_camera",{cameraOn:false});
+        cameraLite=true;pauseCamera();cameraRetryAt=now+1500;send("toggle_camera",{cameraOn:false});
       }
     }else localVideoProgress=null;
   }

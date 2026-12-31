@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const client=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
 const server=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
-const block=client.slice(client.indexOf("  function mediaAllowedHere"),client.indexOf('  $("cameraBtn").addEventListener("click",toggleCamera);'));
+const block=client.slice(client.indexOf("  function mediaAllowedHere"),client.indexOf('  const ptt=$("pushToTalk");'));
 function harness(id="A"){
   let now=10000, counter=0;const sent=[],elements=new Map();
   const el=()=>{
@@ -11,11 +11,9 @@ function harness(id="A"){
       setAttribute(){},closest(){return this.seat},querySelector(){return {}},querySelectorAll(){return children},replaceChildren(){children.length=0},appendChild(e){children.push(e)},remove(){},addEventListener(n,f){listeners.set(n,f)},emit(n){listeners.get(n)?.()},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
   };
   class PC{
-    constructor(config){this.config=config;this.signalingState="stable";this.connectionState="new";this.iceConnectionState="new";this.trans=[];this.candidates=[];}
+    constructor(){this.signalingState="stable";this.connectionState="new";this.iceConnectionState="new";this.trans=[];this.candidates=[];}
     addTransceiver(kind){const sender={track:null,async replaceTrack(t){this.track=t}};this.trans.push({sender,receiver:{track:{kind}},mid:null});}
     getTransceivers(){return this.trans}
-    getConfiguration(){return this.config||{}}
-    setConfiguration(config){this.config=config}
     async createOffer(){return {type:"offer",sdp:"o"}}
     async createAnswer(){return {type:"answer",sdp:"a"}}
     async setLocalDescription(d){this.localDescription=d;this.signalingState=d.type==="offer"?"have-local-offer":"stable"}
@@ -24,7 +22,7 @@ function harness(id="A"){
     close(){this.signalingState="closed"}
   }
   const tracks=[],getUserMedia=async()=>{const t={kind:"video",readyState:"live",enabled:true,muted:false,stop(){this.readyState="ended"}};tracks.push(t);return {getTracks:()=>[t],getVideoTracks:()=>[t]};};
-  const c={console,Date:{now:()=>now},Math,crypto:{randomUUID:()=>String(++counter)},Map,Set,Promise,RTCPeerConnection:PC,window:{RTCPeerConnection:PC,addEventListener(){}},document:{hidden:false,addEventListener(){},createElement:el},navigator:{mediaDevices:{getUserMedia}},setInterval(){},WebSocket:{OPEN:1},ws:{readyState:1},send:(type,data)=>sent.push({type,...data}),render(){},toast(){},$:id=>{if(!elements.has(id)){const e=el();if(id.startsWith("video-"))e.seat=el();elements.set(id,e)}return elements.get(id)},playerId:id,room:{id:"room",phase:"lobby",canSpeak:true,canCamera:true,mediaIds:[id==="A"?"B":"A"],players:[{id,cameraOn:false},{id:id==="A"?"B":"A",cameraOn:true}]},mediaReady:true,mediaEpoch:0,cameraWanted:false,cameraRequest:false,cameraOn:false,cameraRetryAt:0,cameraMutedAt:0,cameraAnnouncedAt:0,localCameraStream:null,localMicStream:null,micOn:false,holdingTalk:false,micRequest:false,voiceContext:null,voiceOutputs:new Map(),currentProfile:{registered:true},localVideoProgress:null,remoteMuted:false,peers:new Map(),pendingIce:new Map(),remoteStreams:new Map(),signalChains:new Map(),repairAfter:new Map(),videoProgress:new Map(),retiredAttempts:new Map(),defaultIceServers:[],canSpeak(){return c.mediaReady&&c.room.canSpeak},scheduleReconnect(){}};
+  const c={console,Date:{now:()=>now},Math,crypto:{randomUUID:()=>String(++counter)},Map,Set,Promise,RTCPeerConnection:PC,window:{RTCPeerConnection:PC,addEventListener(){}},document:{hidden:false,addEventListener(){},createElement:el},navigator:{mediaDevices:{getUserMedia}},setInterval(){},WebSocket:{OPEN:1},ws:{readyState:1},send:(type,data)=>sent.push({type,...data}),render(){},toast(){},$:id=>{if(!elements.has(id)){const e=el();if(id.startsWith("video-"))e.seat=el();elements.set(id,e)}return elements.get(id)},playerId:id,room:{id:"room",phase:"lobby",canSpeak:true,canCamera:true,mediaIds:[id==="A"?"B":"A"],players:[{id,cameraOn:false},{id:id==="A"?"B":"A",cameraOn:true}]},mediaReady:true,mediaEpoch:0,cameraWanted:false,cameraRequest:false,cameraOn:false,cameraRetryAt:0,cameraMutedAt:0,cameraAnnouncedAt:0,localCameraStream:null,localMicStream:null,micOn:false,holdingTalk:false,micRequest:false,voiceContext:null,voiceOutputs:new Map(),currentProfile:{registered:true},localVideoProgress:null,cameraLite:false,remoteMuted:false,peers:new Map(),pendingIce:new Map(),remoteStreams:new Map(),signalChains:new Map(),repairAfter:new Map(),videoProgress:new Map(),voiceProgress:new Map(),retiredAttempts:new Map(),defaultIceServers:[],canSpeak(){return c.mediaReady&&c.room.canSpeak},scheduleReconnect(){}};
   vm.createContext(c);vm.runInContext(block,c);
   return {c,sent,tracks,advance:ms=>now+=ms};
 }
@@ -61,13 +59,14 @@ test("camera preference pauses actual capture during forbidden phase and resumes
   c.toggleCamera();c.room.canCamera=false;c.updateCameraPreference();c.room.canCamera=true;c.updateCameraPreference();
   assert.equal(c.cameraWanted,false);assert.equal(c.cameraOn,false);assert.equal(tracks.length,2);
 });
-test("TURN optional configuration and phase media authorization",()=>{
-  const c={process:{env:{}},managedTurn:{get:()=>[]},crypto,Date,isMafia:p=>p.role==="mafia",Map,WeakMap};
+test("direct connection ignores any legacy TURN settings and phase media remains private",()=>{
+  const c={process:{env:{}},crypto,Date,isMafia:p=>p.role==="mafia",Map,WeakMap};
   vm.createContext(c);
   vm.runInContext(server.slice(server.indexOf("function iceServersFor"),server.indexOf("function cancelDisconnect"))+server.slice(server.indexOf("function canSpeak"),server.indexOf("function eligibleVote")),c);
   assert.equal(c.iceServersFor("A").length,2);
   c.process.env={TURN_URLS:"turn:relay.example:3478,turns:relay.example:5349",TURN_SHARED_SECRET:"test-secret"};
-  const turn=c.iceServersFor("A")[2];assert.equal(turn.urls.length,2);assert.ok(turn.username.endsWith(":A"));assert.equal(turn.credential,crypto.createHmac("sha1","test-secret").update(turn.username).digest("base64"));
+  assert.equal(c.iceServersFor("A").length,2);
+  assert.ok(c.iceServersFor("A").every(s=>s.urls.startsWith("stun:")&&!s.username&&!s.credential));
   const a={id:"A",alive:true,connected:true,role:"mafia"},b={id:"B",alive:true,connected:true,role:"citizen"};
   assert.equal(c.mediaAllowed({phase:"night",nightStep:"meeting"},a,b),false);
   assert.equal(c.canCamera({phase:"night",nightStep:"meeting"},b),false);
@@ -101,12 +100,44 @@ test("blocked audio exposes a retry button, hidden when listening not permitted"
   c.room.mediaIds=[];c.refreshRemoteAudio();assert.equal(c.$("voiceUnlockBtn").hidden,true);
 });
 
-test("an arriving TURN relay rebuilds an unconnected peer; connected media is not dropped",async()=>{
- const {c}=harness();await c.createPeer("B");const first=c.peers.get("B");
- c.room.iceServers=[{urls:"turn:turn.cloudflare.com:3478?transport=udp",username:"u",credential:"c"}];
- c.syncPeers();await new Promise(setImmediate);
- const second=c.peers.get("B");assert.notEqual(first,second);assert.equal(second.config.iceServers[0].username,"u");
- second.connectionState="connected";
- c.room.iceServers=[{urls:"turns:turn.cloudflare.com:443?transport=tcp",username:"new",credential:"new-secret"}];
- c.syncPeers();assert.equal(c.peers.get("B"),second);assert.equal(second.config.iceServers[0].username,"new");
+test("camera waits for new frame; a stale frame callback cannot show a new or muted stream",()=>{
+  const {c}=harness(),video=c.$("video-B"),callbacks=[];
+  video.requestVideoFrameCallback=fn=>{callbacks.push(fn);return callbacks.length;};video.cancelVideoFrameCallback=()=>{};
+  const track={readyState:"live",muted:false},stream={getVideoTracks:()=>[track]};
+  c.remoteStreams.set("B",stream);c.updateSeatVideo("B");
+  video.readyState=2;video.videoWidth=640;video.videoHeight=480;video.emit("loadeddata");
+  assert.equal(video.classList.contains("visible"),false);
+  callbacks[0]();assert.equal(video.classList.contains("visible"),true);
+  track.muted=true;c.updateSeatVideo("B");assert.equal(video.classList.contains("visible"),false);
+  track.muted=false;c.updateSeatVideo("B");assert.equal(video.classList.contains("visible"),false);
+  callbacks[0]();assert.equal(video.classList.contains("visible"),false);
+  callbacks[1]();assert.equal(video.classList.contains("visible"),true);
+  c.room.mediaIds=[];c.updateSeatVideo("B");callbacks[1]();assert.equal(video.srcObject,null);assert.equal(video.classList.contains("visible"),false);
+});
+test("camera retries with lighter supported constraints after device capture error",async()=>{
+  const {c,tracks}=harness(),original=c.navigator.mediaDevices.getUserMedia,calls=[];
+  c.navigator.mediaDevices.getUserMedia=async opts=>{calls.push(opts);if(calls.length===1){const err=new Error("device capture error");err.name="OverconstrainedError";throw err;}return original(opts);};
+  c.cameraWanted=true;await c.openCamera(true);
+  assert.equal(calls.length,2);assert.equal(calls[0].video.width.ideal,640);assert.equal(calls[1].video.width.ideal,480);assert.equal(c.cameraLite,true);assert.equal(c.cameraOn,true);assert.equal(tracks.length,1);
+});
+test("release and re-press during permission prompt only transmits for latest active press",async()=>{
+  const {c,sent}=harness();let release;
+  const track={kind:"audio",readyState:"live",enabled:true,muted:false,stop(){this.readyState="ended"}};
+  const stream={getTracks:()=>[track],getAudioTracks:()=>[track]};
+  c.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>release=resolve);
+  const first=c.startTalking();c.stopTalking();await c.startTalking();assert.equal(c.holdingTalk,true);assert.equal(c.micOn,false);
+  release(stream);await first;
+  assert.equal(c.micOn,true);assert.equal(track.enabled,true);assert.equal(sent.at(-1).micOn,true);
+  track.muted=true;track.onmute();assert.equal(c.micOn,false);assert.equal(track.enabled,false);assert.equal(sent.at(-1).micOn,false);
+});
+test("voice recovery detects stale RTP only while current peer is speaking",async()=>{
+  const {c,advance}=harness();await c.createPeer("B");
+  const pc=c.peers.get("B");pc.connectionState="connected";pc.iceConnectionState="connected";let packets=10;
+  pc.getStats=async()=>new Map([["audio",{type:"inbound-rtp",kind:"audio",packetsReceived:packets,bytesReceived:packets*50}]]);
+  c.room.players.find(p=>p.id==="B").micOn=true;
+  const check=async()=>{c.checkVoiceHealth("B",pc);await new Promise(setImmediate);};
+  await check();advance(9000);packets++;await check();advance(12000);await check();assert.equal(c.peers.get("B"),pc);
+  advance(4000);await check();assert.notEqual(c.peers.get("B"),pc);
+  const next=c.peers.get("B");c.room.players.find(p=>p.id==="B").micOn=false;next.getStats=()=>{throw new Error("not expected")};
+  c.checkVoiceHealth("B",next);assert.equal(next.mafiaVoiceStatsPending,undefined);
 });
