@@ -1,12 +1,12 @@
 (function(){
 "use strict";
 const base="/cinema/fx/";
-const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",phase:"referee-phase-v4.mp3",turn:"referee-turn-v4.mp3",out:"referee-out-v4.mp3",recap:"referee-recap-v4.mp3",extra:"referee-extra-v4.mp3"};
+const paths={night:"night.mp3",day:"day.mp3",stamp:"stamp.mp3",win:"win.mp3",main:"referee-main-v5.mp3",turn:"referee-turn-v5.mp3",out:"referee-out-v5.mp3",recap:"referee-recap-v5.mp3"};
 // Each cue is a prerecorded line from the same actor. No device speech synthesis.
-const durations={"phase":[1.305,2.825,2.585,2.675,2.505,3.05,2.765,2.805],"turn":[2.925,2.875,2.975,2.84,2.995,3.075,2.99,3.03,3.1,2.965,3.035,3.035,3.125,3.085,3.045,3.035],"out":[2.965,2.975,2.975,2.905,2.955,2.945,2.925,3.13,2.905,2.985,3.045,2.955,3.005,3.035,2.995,3.15],"recap":[2.275,3.005,3.115,2.91,2.9,2.365,2.87,3.46,2.885,2.805,2.995,2.815,2.795],"extra":[1.265,2.445,2.325,2.215,2.695]};
-const phaseNames=["night","day","vote","revote","defense","town","mafia","elimination"];
-const extraNames=["start","intro","reveal","town","mafia"];
-const reportNames=["mafia_success","mafia_protected","mafia_overridden","mafia_none","mafia_tie","doctor_saved","doctor_missed","doctor_noattack","doctor_none","shot_hit","shot_miss","shot_none","no_elimination"];
+const durations={"main":[1.2124,1.7662,1.087,1.4408,1.3847,1.4924,2.2287,1.7357,1.79],"turn":[1.525,1.615,1.625,1.645,1.775,1.805,1.805,1.765,1.785,1.715,2.105,2.175,2.075,2.165,2.23,2.3],"out":[1.995,2.095,2.2287,2.115,1.965,1.985,2.195,2.245,2.195,2.085,2.455,2.415,2.525,2.395,2.485,2.475],"recap":[1.685,2.675,2.535,1.735,2.215,2.025,2.34,2.71,2.14,2.575,2.565,2.335,1.725,1.625,1.565]};
+// The first bank is the exact approved pronunciation preview, split into individual cues.
+const mainNames=["start","intro","night","day","vote","defense","out3","mafia","town"];
+const reportNames=["mafia_success","mafia_protected","mafia_overridden","mafia_none","mafia_tie","doctor_saved","doctor_missed","doctor_noattack","doctor_none","shot_hit","shot_miss","shot_none","no_elimination","revote","elimination"];
 window.createMafiaGameFx=function(){
  const view=document.getElementById("roomView"),banner=document.getElementById("aqRoundBanner"),pref=document.getElementById("refereeVoicePreference");
  let ctx=null,previous=null,bannerTimer=0,voiceEpoch=0,voiceSource=null,active=false,contextKey="",effectEpoch=0,voicePriority=0;
@@ -49,8 +49,7 @@ window.createMafiaGameFx=function(){
      const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;g.gain.value=volume*(window.MafiaAudio?.level()??1);src.connect(g);g.connect(ctx.destination);fxSources.add(src);src.onended=()=>fxSources.delete(src);src.start();});
  }
  function cue(key){
-   if(extraNames.includes(key))return ["extra",extraNames.indexOf(key)];
-   if(phaseNames.includes(key))return ["phase",phaseNames.indexOf(key)];
+   if(mainNames.includes(key))return ["main",mainNames.indexOf(key)];
    if(reportNames.includes(key))return ["recap",reportNames.indexOf(key)];
    const m=/^(turn|out)([1-9]|1[0-6])$/.exec(key);
    return m?[m[1],Number(m[2])-1]:null;
