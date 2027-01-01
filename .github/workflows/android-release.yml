@@ -112,7 +112,12 @@ jobs:
           import os
           import subprocess
           sdk = Path("android/variables.gradle")
-          sdk.write_text(re.sub(r"((?:compile|target)SdkVersion\s*=\s*)\d+", r"\g<1>36", sdk.read_text()))
+          levels = sdk.read_text()
+          levels, min_count = re.subn(r"(minSdkVersion\s*=\s*)\d+", r"\g<1>24", levels)
+          if min_count != 1:
+              raise RuntimeError("Could not set minSdkVersion to 24")
+          levels = re.sub(r"((?:compile|target)SdkVersion\s*=\s*)\d+", r"\g<1>36", levels)
+          sdk.write_text(levels)
           # AGP 8.10 supports API 36 with the Gradle 8.11.1 wrapper already in Capacitor 7.
           for target in ["android/build.gradle", "node_modules/@capacitor/android/capacitor/build.gradle"]:
               plugin = Path(target)
@@ -200,8 +205,11 @@ jobs:
           tools_dir="$ANDROID_HOME/build-tools/36.0.0"
           "$tools_dir/apksigner" verify "$apk"
           "$tools_dir/aapt" dump badging "$apk" > "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/mafia-aqua-badging"
           grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/mafia-aqua-badging"
           grep -F "package: name='com.mafiaaqua.game'" "$RUNNER_TEMP/mafia-aqua-badging"
+          "$tools_dir/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/mafia-aqua-manifest"
+          grep -F "com.google.android.gms.ads.APPLICATION_ID" "$RUNNER_TEMP/mafia-aqua-manifest"
           jarsigner -verify "$aab" > "$RUNNER_TEMP/mafia-aqua-bundle-verify"
           grep -F "jar verified." "$RUNNER_TEMP/mafia-aqua-bundle-verify"
 
@@ -238,8 +246,11 @@ jobs:
           "$tools_dir/zipalign" -f -P 16 4 "$apk" "$stage/app-release-unsigned.apk"
           "$tools_dir/zipalign" -c -P 16 4 "$stage/app-release-unsigned.apk"
           "$tools_dir/aapt" dump badging "$stage/app-release-unsigned.apk" > "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/mafia-aqua-badging"
           grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/mafia-aqua-badging"
           grep -F "package: name='com.mafiaaqua.game'" "$RUNNER_TEMP/mafia-aqua-badging"
+          "$tools_dir/aapt" dump xmltree "$stage/app-release-unsigned.apk" AndroidManifest.xml > "$RUNNER_TEMP/mafia-aqua-manifest"
+          grep -F "com.google.android.gms.ads.APPLICATION_ID" "$RUNNER_TEMP/mafia-aqua-manifest"
           cp "$aab" "$stage/app-release-unsigned.aab"
           cp "$tools_dir/lib/apksigner.jar" "$stage/apksigner.jar"
           (cd "$stage" && sha256sum app-release-unsigned.apk app-release-unsigned.aab apksigner.jar > SHA256SUMS)
