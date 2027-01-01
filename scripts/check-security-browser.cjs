@@ -18,6 +18,30 @@ const probe=String.raw`
   const injection=document.createElement("script");injection.textContent="window.__aquaCspProbeExecuted=true";document.body.append(injection);
   await wait(100);
   if(window.__aquaCspProbeExecuted||!blocked)throw Error("arbitrary inline JavaScript was not blocked");
+  // Exercise the actual table styles without using a live account or camera.
+  const room=document.getElementById("roomView"),grid=document.getElementById("playersGrid");
+  document.body.append(room);room.classList.remove("hidden");room.dataset.phase="night";
+  const portrait=room.querySelector(".aq-referee-avatar");
+  const checks=(condition,message)=>{if(!condition)throw Error(message);};
+  const near=(a,b)=>Math.abs(a-b)<2;
+  for(const capacity of [6,12,16]){
+   grid.dataset.capacity=String(capacity);grid.dataset.crowded=String(capacity>=13);
+   const size=capacity<=12?21-(capacity-6)*.75:16.5-(capacity-12)*.5;
+   grid.style.setProperty("--seat-size",size+"%");grid.style.setProperty("--camera-size",size+"%");
+   grid.innerHTML='<div class="player-card camera-live aq-cosmetic-host" data-arrived="true" style="left:50%;top:8%"><span class="status"></span><div class="avatar">A</div><div class="aq-camera-surface"><video class="remote-video aq-media-attached visible"></video></div><b>اسم اللاعب التجريبي</b><small>متصل</small></div>';
+   const seat=grid.firstElementChild,surface=seat.querySelector(".aq-camera-surface"),video=surface.firstElementChild,label=seat.querySelector("b");
+   const rect=element=>element.getBoundingClientRect(),g=rect(grid),r=rect(seat),f=rect(surface),v=rect(video),n=rect(label),p=rect(portrait);
+   checks(g.width>0&&near(g.height,g.width),"table must be square and visible");
+   checks(near(r.left+r.width/2,g.left+g.width*.5)&&near(r.top+r.height/2,g.top+g.height*.08),"camera seat changed position");
+   checks(near(f.height,f.width)&&near(v.width,f.width)&&near(v.height,f.height),"camera must fill a square clip");
+   checks(getComputedStyle(surface).overflow==="hidden"&&getComputedStyle(video).objectFit==="cover","camera crop incorrect");
+   checks(n.top>=f.bottom&&n.height>0,"name overlaps face");
+   checks(p.width>0&&near(p.width,p.height)&&getComputedStyle(portrait).backgroundImage.includes("referee.png"),"referee portrait must be a complete square");
+   seat.classList.add("aq-seat-concealed");
+   checks(getComputedStyle(video).display==="none","concealed player camera must be hidden");
+   seat.classList.remove("aq-seat-concealed","camera-live");video.classList.remove("visible");
+   checks(getComputedStyle(video).opacity==="0","undecoded camera must remain transparent");
+  }
   result("PASS");
  }catch(e){result("FAIL:"+e.message);}
 })();
@@ -48,7 +72,7 @@ async function run(){
   });
   const status=dom.match(/<body[^>]*data-security-smoke="([^"]+)"/)?.[1];
   assert.equal(status,"PASS","CSP browser smoke: "+status);
-  console.log("Real Chrome: game bootstrap and strict inline-script CSP PASS");
+  console.log("Real Chrome: game bootstrap, strict inline-script CSP and camera layout PASS");
  }finally{server.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
