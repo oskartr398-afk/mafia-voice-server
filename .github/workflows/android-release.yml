@@ -109,6 +109,7 @@ jobs:
           python3 <<'PY'
           from pathlib import Path
           import re
+          import os
           import subprocess
           sdk = Path("android/variables.gradle")
           sdk.write_text(re.sub(r"((?:compile|target)SdkVersion\s*=\s*)\d+", r"\g<1>36", sdk.read_text()))
@@ -141,7 +142,10 @@ jobs:
           version_code = max(2, commit_time - 1577836800)
           build = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", build, count=1)
           build = re.sub(r'versionName "[^"]+"', 'versionName "1.1"', build, count=1)
-          if "signingConfigs {" not in build:
+          have_signing = all(os.environ.get(k) for k in (
+              "ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD",
+              "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"))
+          if have_signing and "signingConfigs {" not in build:
               signing = '''
               signingConfigs {
                   release {
@@ -154,7 +158,7 @@ jobs:
           '''
               build = build.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
           match = re.search(r'(buildTypes\s*\{\s*release\s*\{)', build)
-          if match and "signingConfig signingConfigs.release" not in build:
+          if have_signing and match and "signingConfig signingConfigs.release" not in build:
               pos = match.end()
               build = build[:pos] + "\n            signingConfig signingConfigs.release" + build[pos:]
           gradle.write_text(build)
@@ -212,8 +216,39 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Explain Play signing setup when key is not configured
+      # When the owner keeps their upload key offline, build the same release
+      # variant without a signing configuration. Do not reuse or publish debug
+      # credentials. The owner can sign both files with their existing key.
+      - name: Build unsigned release for offline signing
         if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
         run: |
-          echo "::warning::Debug APK built. Add the four ANDROID_KEYSTORE_* repository secrets to produce a signed release APK and Google Play AAB."
-          
+          cd android
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Validate unsigned release and stage official signing tool
+        if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
+        shell: bash
+        run: |
+          set -eu
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          tools_dir="$ANDROID_HOME/build-tools/36.0.0"
+          stage="$RUNNER_TEMP/aqua-offline-release"
+          mkdir -p "$stage"
+          "$tools_dir/zipalign" -f -P 16 4 "$apk" "$stage/app-release-unsigned.apk"
+          "$tools_dir/zipalign" -c -P 16 4 "$stage/app-release-unsigned.apk"
+          "$tools_dir/aapt" dump badging "$stage/app-release-unsigned.apk" > "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/mafia-aqua-badging"
+          grep -F "package: name='com.mafiaaqua.game'" "$RUNNER_TEMP/mafia-aqua-badging"
+          cp "$aab" "$stage/app-release-unsigned.aab"
+          cp "$tools_dir/lib/apksigner.jar" "$stage/apksigner.jar"
+          (cd "$stage" && sha256sum app-release-unsigned.apk app-release-unsigned.aab apksigner.jar > SHA256SUMS)
+
+      - name: Publish unsigned release for owner offline signing
+        if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAFIA-AQUA-Unsigned-Offline-Release
+          path: ${{ runner.temp }}/aqua-offline-release/*
+          if-no-files-found: error
+          retention-days: 30
