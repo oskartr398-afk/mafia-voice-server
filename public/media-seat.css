@@ -1,6 +1,17 @@
-/* One stable, circular video surface. The camera icon is not proof of a decoded frame.
-   Avoid mixing a mirrored composited video, clip-path, masks, filters and animations. */
-#roomView #playersGrid .player-card > video.remote-video.aq-media-attached {
+/* Keep the hardware video surface out of the seat ornaments and name plate.
+   The outer clip is a normal painted circle; the decoder gets a plain square. */
+#roomView #playersGrid .player-card > .aq-camera-surface {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  overflow:hidden;
+  contain:paint;
+  isolation:isolate;
+  pointer-events:none;
+  z-index:1;
+}
+
+#roomView #playersGrid .player-card > .aq-camera-surface > video.remote-video.aq-media-attached {
   position:absolute!important;
   display:block!important;
   box-sizing:border-box!important;
@@ -14,7 +25,7 @@
   margin:0!important;
   padding:0!important;
   border:0!important;
-  border-radius:50%!important;
+  border-radius:0!important;
   object-fit:cover!important;
   object-position:50% 50%!important;
   aspect-ratio:1!important;
@@ -32,14 +43,57 @@
   pointer-events:none!important;
   z-index:1!important;
 }
-#roomView #playersGrid .player-card.camera-live > video.remote-video.aq-media-attached.visible {
+#roomView #playersGrid .player-card.camera-live > .aq-camera-surface > video.remote-video.aq-media-attached.visible {
   opacity:1!important;
 }
 #roomView #playersGrid .player-card.camera-live:not(.dead):not(.aq-seat-concealed){
   overflow:visible!important;
+  /* The table is square and --camera-size is its percentage seat width.
+     Center via layout, not a transform on a live video ancestor. */
+  transform:none!important;
+  margin:calc(-.5 * var(--camera-size)) 0 0 calc(-.5 * var(--camera-size))!important;
+  transition-property:border-color,box-shadow!important;
 }
-#roomView #playersGrid .player-card > video.remote-video:not(.aq-media-attached),
-#roomView #playersGrid .player-card.aq-seat-concealed > video.remote-video {
+/* Keep the face unobstructed, including seats with arrival/cosmetic frames. */
+#roomView #playersGrid .player-card.camera-live:not(.dead):not(.aq-seat-concealed)>b,
+#roomView #playersGrid .player-card[data-arrived].camera-live:not(.dead):not(.aq-seat-concealed)>b {
+  position:absolute!important;
+  left:50%!important;
+  right:auto!important;
+  top:calc(100% + 5px)!important;
+  bottom:auto!important;
+  width:max-content;
+  max-width:95%!important;
+  transform:translateX(-50%)!important;
+  padding:2px 4px!important;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:center;
+  background:#070c16e8!important;
+  color:#fff;
+  -webkit-text-fill-color:currentColor!important;
+  animation:none!important;
+  border-radius:8px;
+  z-index:8!important;
+}
+/* The bottom seat may extend beyond the table; reserve room for its label. */
+#roomView .aq-table-wrap:has(#playersGrid .camera-live:not(.dead):not(.aq-seat-concealed)){
+  margin-bottom:26px;
+}
+/* Paint the referee portrait as a normal square background, without an
+   independently composited image/drop-shadow layer beside the video. */
+#roomView .aq-table-wrap .aq-referee-main {filter:none!important;}
+#roomView .aq-table-wrap .aq-referee-avatar {
+  display:block;
+  height:auto;
+  aspect-ratio:1;
+  background:#09111b url('/referee.png') center/cover no-repeat;
+  background-clip:padding-box;
+  overflow:hidden;
+}
+#roomView #playersGrid .player-card > .aq-camera-surface > video.remote-video:not(.aq-media-attached),
+#roomView #playersGrid .player-card:is(.aq-seat-concealed,.dead) > .aq-camera-surface > video.remote-video {
   display:none!important;
 }
 #roomView #voiceUnlockBtn{display:inline-block;min-height:27px;margin-top:4px;padding:3px 7px;border:1px solid #79c7d6;border-radius:5px;background:#102b37;color:#b7f5ff;font:inherit;font-size:11px}
