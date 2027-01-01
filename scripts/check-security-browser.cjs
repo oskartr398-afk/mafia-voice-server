@@ -28,7 +28,7 @@ const probe=String.raw`
    grid.dataset.capacity=String(capacity);grid.dataset.crowded=String(capacity>=13);
    const size=capacity<=12?21-(capacity-6)*.75:16.5-(capacity-12)*.5;
    grid.style.setProperty("--seat-size",size+"%");grid.style.setProperty("--camera-size",size+"%");
-   grid.innerHTML='<div class="player-card camera-live aq-cosmetic-host" data-arrived="true" style="left:50%;top:8%"><span class="status"></span><div class="avatar">A</div><div class="aq-camera-surface"><video class="remote-video aq-media-attached visible"></video></div><b>اسم اللاعب التجريبي</b><small>متصل</small></div>';
+   grid.innerHTML='<div class="player-card camera-live aq-cosmetic-host aq-royal-player" data-arrived="true" style="left:50%;top:8%"><span class="status"></span><div class="avatar">A</div><div class="aq-camera-surface"><video class="remote-video aq-media-attached visible"></video></div><b>اسم اللاعب التجريبي</b><small>متصل</small></div>';
    const seat=grid.firstElementChild,surface=seat.querySelector(".aq-camera-surface"),video=surface.firstElementChild,label=seat.querySelector("b");
    const rect=element=>element.getBoundingClientRect(),g=rect(grid),r=rect(seat),f=rect(surface),v=rect(video),n=rect(label),p=rect(portrait);
    checks(g.width>0&&near(g.height,g.width),"table must be square and visible");
@@ -36,6 +36,7 @@ const probe=String.raw`
    checks(near(f.height,f.width)&&near(v.width,f.width)&&near(v.height,f.height),"camera must fill a square clip");
    checks(getComputedStyle(surface).overflow==="hidden"&&getComputedStyle(video).objectFit==="cover","camera crop incorrect");
    checks(n.top>=f.bottom&&n.height>0,"name overlaps face");
+   checks(getComputedStyle(label).webkitTextFillColor!=="rgba(0, 0, 0, 0)","camera name text must not be transparent");
    checks(p.width>0&&near(p.width,p.height)&&getComputedStyle(portrait).backgroundImage.includes("referee.png"),"referee portrait must be a complete square");
    seat.classList.add("aq-seat-concealed");
    checks(getComputedStyle(video).display==="none","concealed player camera must be hidden");

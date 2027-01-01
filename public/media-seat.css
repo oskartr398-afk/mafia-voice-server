@@ -72,6 +72,8 @@
   text-align:center;
   background:#070c16e8!important;
   color:#fff;
+  -webkit-text-fill-color:currentColor!important;
+  animation:none!important;
   border-radius:8px;
   z-index:8!important;
 }
